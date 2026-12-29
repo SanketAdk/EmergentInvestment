@@ -16,4 +16,4 @@ Status is one of: not started, in progress, done.
 | 8 | Review | not started | Security and quality review, serious findings fixed |
 | 9 | Launch | not started | Production Supabase and Vercel, domain, backups with a proven restore |
 
-Open points that belong to a stage are in section 11 of `docs/SPEC.md`.
+Decisions already settled for stages 4, 5 and 6 are in section 11 of `docs/SPEC.md`.

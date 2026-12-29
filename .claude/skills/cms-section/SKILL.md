@@ -21,6 +21,7 @@ Each type lives in `src/sections/[type]/` and is listed in the registry:
 - Give every type an empty state: a helpful prompt in the editor, and nothing broken on the public page.
 - Unknown or invalid content is skipped on the public page with a server log entry. It never breaks the page.
 - Images need alternative text, or are marked decorative.
+- Images on published public pages load from the public image bucket. Images in drafts and exclusive items stay in the private bucket.
 - Links allow only http, https, mailto and tel.
 - Featured research and documents show public items only.
 - Never put invented copy in defaults.

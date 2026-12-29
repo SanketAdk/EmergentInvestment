@@ -31,11 +31,11 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 
 1. The database decides. RLS on every table, no access unless a policy grants it. The server checks too. Hiding a button is never protection.
 2. Roles live in `profiles`, never in user metadata.
-3. The browser never talks to Supabase Auth or the database. Both keys are server-only: no `NEXT_PUBLIC_` key. Cookies are httpOnly, secure, sameSite lax. Only signed file links go from browser to Supabase.
-4. The secret key lives in one server-only module and is used only after the caller is confirmed as owner. Exceptions: login lookup and throttling; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if the owner has an authenticator registered); the first-owner command-line script.
+3. The browser never talks to Supabase Auth or the database. Both keys are server-only: no `NEXT_PUBLIC_` key. Cookies are httpOnly, secure, sameSite lax. From browser to Supabase go only signed file links, and images from the public image bucket. The CSP allows only that Supabase address for images.
+4. The secret key lives in one server-only module and is used only after the caller is confirmed as owner. Exceptions: login lookup and throttling; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if the owner has an authenticator registered); two command-line scripts, to create the first owner and to reset a lost owner authenticator.
 5. Every server action and route handler checks the caller itself, validates input with Zod and returns only what the screen needs.
 6. Private pages are never cached. Public pages are cached and refreshed on publish.
-7. PDFs, public ones included, and images in exclusive articles live in a private bucket. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404.
+7. PDFs, public ones included, and images in exclusive or draft items live in a private bucket. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404.
 8. A PDF viewer is not copy protection. Never claim it is.
 9. This repository is PUBLIC. Never commit secrets, `.env` files, the Word document, `.private/`, real investor names, contacts or numbers of clients, exclusive research, or database dumps. Test data is obviously fake.
 

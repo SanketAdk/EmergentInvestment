@@ -55,6 +55,7 @@ Investor sign-in
 
 Owner sign-in
 - Email, password and an authenticator app code.
+- The owner can register a second authenticator as a backup. If all are lost, see section 11.
 
 Passwords
 - The first sign-in, and the first after a reset, leads only to a change-password screen.
@@ -66,7 +67,7 @@ Passwords
 - One `publications` table holds articles and documents.
 - Visibility is `public`, `investors` (all investors) or `selected` (named investors). The database default is `selected`, so a forgotten choice never leaks.
 - Items made in `/admin` are public: that area sets `public` explicitly and does not rely on the default. Items made in `/investors` are exclusive.
-- Both areas use the same editor. Moving an item between public and exclusive needs a confirmation.
+- Both areas use the same editor. Moving an item between public and exclusive needs a confirmation. Section 11 has the steps for its images.
 - Articles are written in the editor, or imported from Markdown or HTML. Imported HTML is sanitised.
 - Documents are PDF only.
 - An article may have an optional Nepali version, written or checked by a person. There is no automatic translation.
@@ -128,24 +129,35 @@ Uploads
 
 1. **The database decides.** Row Level Security is on for every table, with no access unless a policy grants it. The server checks as well. Hiding a button is never protection.
 2. **Roles live in `profiles`**, never in user metadata, which users can edit.
-3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links.
+3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address for images.
 4. **The secret key is used in one server-only module**, and only after the caller is confirmed as owner. The exceptions are:
    - the login lookup and login throttling;
    - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is the owner and already has an authenticator registered, the code must be passed first;
-   - the command-line script that creates the first owner. It is not reachable from the web.
+   - two command-line scripts, not reachable from the web: one creates the first owner, the other resets a lost owner authenticator (section 11).
 5. **Every server action and route handler** checks the caller itself, validates input with Zod and returns only what the screen needs.
 6. **Private pages are never cached.** Public pages are cached and refreshed on publish.
-7. **Private files.** PDFs, public ones included, and images used in exclusive articles live in a private bucket. They open only through `/files/[id]`, which looks the item up as the current user, then redirects to a signed link valid for 60 seconds. If the lookup finds nothing, answer 404. The link is also signed as the current user, not with the secret key, so the bucket needs its own read policies that match the rules for the item.
+7. **Private files.** PDFs, public ones included, and images used in exclusive or draft items live in a private bucket. They open only through `/files/[id]`, which looks the item up as the current user, then redirects to a signed link valid for 60 seconds. If the lookup finds nothing, answer 404. The link is also signed as the current user, not with the secret key, so the bucket needs its own read policies that match the rules for the item.
 8. **A PDF viewer is not copy protection.** Never claim it is.
 9. **The GitHub repository is public.** Never commit secrets, `.env` files, the Word document, `.private/`, real investor names or contacts, exclusive research, or database dumps. Test data is obviously fake.
 
-## 11. Open points for later stages
+## 11. Settled decisions for later stages
 
-These are not decided. Settle each one in the plan for its stage.
+**Images on public pages (stage 5)**
+- The browser may load them directly from a separate public Supabase bucket. This is a deliberate exception to rule 3, only for images that are already public.
+- PDFs, and images in exclusive or draft items, stay in the private bucket.
+- The Content Security Policy allows only that Supabase address for images.
 
-- **Images on public pages (stage 5).** Rule 3 allows only signed file links from browser to Supabase. Serving public images directly from a public bucket would break it as written. Either route them through the app or add an explicit exception.
-- **Images when an article moves to exclusive (stage 6).** Images it used while public must move to the private bucket, and the old public copies must stop working.
-- **Lost authenticator (stage 4).** The owner is the only person with full access, so there must be a safe, documented way back in.
+**Moving an article from public to exclusive (stage 6)**
+- In this order: copy its images to the private bucket, switch the references, then delete the public copies.
+- If any step fails, the article stays unpublished.
+- Warn the owner that copies already downloaded or cached cannot be recalled.
+- Test that the old links stop working at the source.
+
+**Lost authenticator (stage 4)**
+- A command-line script, run by Rabin with the secret key, removes the owner's authenticator, ends all the owner's sessions and writes to the activity log.
+- It must ask for confirmation before touching a remote project.
+- There is no recovery link on the website.
+- The owner can register a second authenticator as a backup.
 
 ## 12. Assumptions to confirm
 

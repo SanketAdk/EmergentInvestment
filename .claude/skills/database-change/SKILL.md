@@ -16,7 +16,7 @@ Read sections 5 and 10 of `docs/SPEC.md` first. Show Rabin the schema and polici
    - write one policy per role and action, with `with check` on writes;
    - index every foreign key and every column a policy filters on.
 3. Put helper functions in the `private` schema, which the API does not expose. Set `search_path = ''` and write full names such as `public.profiles`. Use `security definer` only when needed, and revoke execute from `public`.
-4. For a storage bucket, write policies on `storage.objects` that match the rules for the item the file belongs to. File links are signed as the current user, so these policies matter.
+4. For a storage bucket, write policies on `storage.objects` that match the rules for the item the file belongs to. File links are signed as the current user, so these policies matter. The only public bucket is the one for images that are already public; PDFs and images in exclusive or draft items never go there.
 5. Update the access test matrix: every kind of person against every kind of item, by exact list and not by count. Include the refused writes.
 6. Reset the local database from zero, run `npm run test:access`, then regenerate the TypeScript types.
 

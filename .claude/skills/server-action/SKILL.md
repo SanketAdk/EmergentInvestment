@@ -22,9 +22,13 @@ Use it only through its one server-only module, and only after the caller is con
 
 - login lookup and login throttling;
 - any signed-in user changing their own password. Take the account id from the session, never from input. Check the current password first. If the owner already has an authenticator registered, the code must be passed first;
-- the command-line script that creates the first owner.
+- two command-line scripts, never reachable from the web: one creates the first owner, the other resets a lost owner authenticator. Both ask for confirmation before touching a remote project.
 
 A new exception needs Rabin's approval and a change to `docs/SPEC.md`.
+
+## Moving an article from public to exclusive
+
+Copy its images to the private bucket, switch the references, then delete the public copies. If any step fails, the article stays unpublished. Warn the owner that copies already downloaded or cached cannot be recalled. Test that the old links stop working at the source.
 
 ## Tests
 
