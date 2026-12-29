@@ -187,7 +187,7 @@ isOneToOne: false
 { Args: { "opened_revision": string,"target_page": string }; Returns: undefined
                            },
 "save_menu":
-{ Args: { "new_menu": Json,"opened": string,"page_labels": Json,"removed_pages": string[] }; Returns: string
+{ Args: { "new_menu": Json,"opened": string,"page_labels": Json,"removed_pages": (string)[] }; Returns: string
                            },
 "save_page_draft":
 { Args: { "new_content": Json,"opened_revision": string,"target_page": string }; Returns: string
