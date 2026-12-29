@@ -137,7 +137,16 @@ This overrides any stage prompt that says otherwise.
   - whether it is secret;
   - which Vercel environments need it;
   - how to confirm it worked without showing the value.
-- Local Supabase in Docker is Claude's to run and test.
+- Local Supabase in Docker is also Rabin's to run, unless Claude is asked to.
+
+Who runs and tests the work
+
+This overrides the stage prompts.
+- Rabin runs and tests everything: the development server, builds, typecheck, lint, all tests, local Supabase and screenshots. Claude does not, unless asked.
+- Claude writes the tests, and never weakens or skips one.
+- `npm run check` runs typecheck, lint, unit tests and the build in order, and stops at the first failure.
+- Each stage ends with the exact commands to run in order, what Rabin should see, and a short list of things to check in the browser. The work is marked "not tested yet" until Rabin reports the results.
+- Rabin pastes only the failing part. Claude fixes the cause and names the single command to run again.
 
 ## 10. Security rules
 
