@@ -41,14 +41,14 @@ isOneToOne: false
                   ]
                 },"pages": {
                   Row: {
-                    "created_at": string,"hidden": boolean,"id": string,"published_at": string | null,"search_description": string | null,"search_title": string | null,"sections": Json,"slug": string,"status": string,"title": string,"updated_at": string
+                    "created_at": string,"hidden": boolean,"id": string,"published_at": string | null,"search_description": string | null,"search_title": string | null,"sections": NonNullable<Json>,"slug": string,"status": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: Json,"slug": string,"status"?: string,"title": string,"updated_at"?: string
+                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: NonNullable<Json>,"slug": string,"status"?: string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: Json,"slug"?: string,"status"?: string,"title"?: string,"updated_at"?: string
+                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: NonNullable<Json>,"slug"?: string,"status"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -121,14 +121,14 @@ isOneToOne: false
                   ]
                 },"revisions": {
                   Row: {
-                    "content": Json,"id": string,"number": number,"page_id": string | null,"publication_id": string | null,"published_at": string | null,"saved_at": string,"saved_by": string | null
+                    "content": NonNullable<Json>,"id": string,"number": number,"page_id": string | null,"publication_id": string | null,"published_at": string | null,"saved_at": string,"saved_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "content": Json,"id"?: string,"number": number,"page_id"?: string | null,"publication_id"?: string | null,"published_at"?: string | null,"saved_at"?: string,"saved_by"?: string | null
+                    "content": NonNullable<Json>,"id"?: string,"number": number,"page_id"?: string | null,"publication_id"?: string | null,"published_at"?: string | null,"saved_at"?: string,"saved_by"?: string | null
                   }
                   Update: {
-                    "content"?: Json,"id"?: string,"number"?: number,"page_id"?: string | null,"publication_id"?: string | null,"published_at"?: string | null,"saved_at"?: string,"saved_by"?: string | null
+                    "content"?: NonNullable<Json>,"id"?: string,"number"?: number,"page_id"?: string | null,"publication_id"?: string | null,"published_at"?: string | null,"saved_at"?: string,"saved_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -153,14 +153,14 @@ isOneToOne: false
                   ]
                 },"site_settings": {
                   Row: {
-                    "key": string,"updated_at": string,"value": Json
+                    "key": string,"updated_at": string,"value": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "key": string,"updated_at"?: string,"value": Json
+                    "key": string,"updated_at"?: string,"value": NonNullable<Json>
                   }
                   Update: {
-                    "key"?: string,"updated_at"?: string,"value"?: Json
+                    "key"?: string,"updated_at"?: string,"value"?: NonNullable<Json>
                   }
                   Relationships: [
                     
