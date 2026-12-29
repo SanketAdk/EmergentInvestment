@@ -2,8 +2,14 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
+type Props = { header?: ReactNode; footer?: ReactNode; children: ReactNode };
+
 /** Header, main content and footer, with a skip link for keyboard users. */
-export function SiteShell({ children }: { children: ReactNode }) {
+export function SiteShell({
+  header = <SiteHeader />,
+  footer = <SiteFooter />,
+  children,
+}: Props) {
   return (
     <>
       <a
@@ -12,11 +18,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <SiteHeader />
+      {header}
       <main id="main" tabIndex={-1} className="flex-1">
         {children}
       </main>
-      <SiteFooter />
+      {footer}
     </>
   );
 }
