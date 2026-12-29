@@ -33,7 +33,7 @@ A new exception needs Rabin's approval and a change to `docs/SPEC.md`.
 
 ## Moving an item between public and exclusive
 
-Stop if a page or another item uses the same images, and tell the owner where. Otherwise one database function takes the item off the site, clears its named readers and changes its kind, all or nothing. Images of research open only through `/files/[id]`, so there are no public copies to delete. Warn the owner that copies already downloaded cannot be recalled. Test that the old addresses stop working.
+`move_publication` does it, all or nothing, and stops if the other side uses the same images. The rules are in section 11 of the specification. Images of research open only through `/files/[id]`, so there are no public copies to delete. Warn the owner that copies already downloaded cannot be recalled. Test that the old addresses stop working.
 
 ## Tests
 

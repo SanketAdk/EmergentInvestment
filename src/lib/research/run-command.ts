@@ -2,6 +2,8 @@ import "server-only";
 import { isDeepStrictEqual } from "node:util";
 import { logActivity, notLogged } from "@/lib/activity-log";
 import type { Json } from "@/lib/database.types";
+import { exclusiveImageMessage, exclusiveImageProblem, sharedImageCode } from "@/lib/images/exclusive-uses";
+import { removeUnusedCopies } from "@/lib/images/public-copies";
 import { addressProblem } from "@/lib/pages/address";
 import { formatFullDate } from "@/lib/research-list";
 import { safeReason } from "@/lib/supabase/safe-reason";
@@ -10,7 +12,7 @@ import { type Area, areas, readingPath } from "./area";
 import { cleanUpPdfs } from "./clean-up-pdfs";
 import type { Command, Reply } from "./commands";
 import { dayInKathmandu } from "./dates";
-import { checkDraft, hasDamagedText, type ItemDraft, newDraft, readStored } from "./draft";
+import { checkDraft, hasDamagedText, imagesOf, type ItemDraft, newDraft, readStored } from "./draft";
 import { findItem, findPdf, findVersion, type StoredItem } from "./read";
 import { hasNoReaders, readersText } from "./readers";
 
@@ -27,6 +29,8 @@ const notDone: Reply = {
 };
 // It may be an item of the other area, which this one does not show. That is no secret to the owner.
 const taken = { address: "Another item already uses this address." };
+const imageIsPublic =
+  "An image here is also used on the public site. Take it out there first, or add it again here as a new file.";
 const pdfGone = { file: "This PDF no longer exists. Upload it again." };
 
 // From the functions in the database.
@@ -109,6 +113,15 @@ async function publish(area: Area, request: Extract<Command, { do: "publish" }>)
   if ("reply" in stored) return stored.reply;
 
   const { version } = stored.item;
+  const notPublished = (reason: string): Reply => ({
+    result: "failed",
+    message: `Your draft is saved, but it was not published. ${reason}`,
+    version,
+  });
+  if (area === "public") {
+    const problem = await exclusiveImageProblem(imagesOf(draft).map(({ mediaId }) => mediaId));
+    if (problem) return notPublished(problem);
+  }
   const { error } = await (await userClient()).rpc("publish_publication", {
     target_publication: item.id,
     opened_revision: version.id,
@@ -117,13 +130,12 @@ async function publish(area: Area, request: Extract<Command, { do: "publish" }>)
     const now = await findItem(area, item.id);
     return now ? { result: "saved-elsewhere", version: now.version } : gone;
   }
+  if (error?.code === sharedImageCode) {
+    return notPublished(area === "public" ? exclusiveImageMessage([]) : imageIsPublic);
+  }
   if (error) {
     failed("Publishing an item", error);
-    return {
-      result: "failed",
-      message: "Your draft is saved, but it was not published. Try again.",
-      version,
-    };
+    return notPublished("Try again.");
   }
   const isLater = draft.date > dayInKathmandu();
   return {
@@ -224,6 +236,54 @@ async function move(area: Area, { id, address, confirmed }: Extract<Command, { d
   };
 }
 
+const placeText = ({ place, title }: { place: string; title: string }) =>
+  place === "research" ? `the item “${title}”` : place === "page" ? `the page “${title}”` : "the settings of the site";
+
+/** To the other side, as a draft without readers. The owner publishes it there again. */
+async function switchSide(
+  area: Area,
+  { id, confirmed }: Extract<Command, { do: "switch" }>,
+): Promise<Reply> {
+  const item = await findItem(area, id);
+  if (!item) return gone;
+  if (!confirmed) {
+    return { result: "problems", problems: { confirmed: "Tick this box to move the item." } };
+  }
+  const { move: texts } = areas[area];
+  // An image of a page that was changed long ago may still have a public copy.
+  if (texts.to === "exclusive") await removeUnusedCopies();
+  const { data, error } = await (await userClient()).rpc("move_publication", {
+    target_publication: id,
+    to_public: texts.to === "public",
+  });
+  if (error) return failed("Moving an item", error);
+  if (data.some(({ place }) => place === "public copy")) {
+    return {
+      result: "failed",
+      message: "Nothing was changed. An image of this item is still public, and could not be taken back. Try again.",
+    };
+  }
+  if (data.length > 0) {
+    return {
+      result: "failed",
+      message: `Nothing was changed. An image of this item, or of an older version of it, is also used in ${data.map(placeText).join(", ")}. ${
+        texts.to === "public"
+          ? "An image of exclusive research cannot be public. Add it there again as a new file, or make a new item without it."
+          : "Take the image out there and publish that first."
+      }`,
+    };
+  }
+  return {
+    result: "done",
+    message: await logged(
+      texts.to === "public" ? "research.made-public" : "research.made-exclusive",
+      item,
+      texts.done,
+    ),
+    state: "draft",
+  };
+}
+
 /** Works at once, and is not part of the draft. */
 async function setReaders(
   area: Area,
@@ -304,6 +364,8 @@ export async function runCommand(area: Area, request: Command): Promise<Reply> {
         return await unpublish(area, request);
       case "readers":
         return await setReaders(area, request);
+      case "switch":
+        return await switchSide(area, request);
       case "move":
         return await move(area, request);
       case "delete":

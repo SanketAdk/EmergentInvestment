@@ -189,6 +189,8 @@ describe.each(everyoneElse)("%s", (who) => {
         new_everyone: false,
         new_investors: [granted.id],
       }),
+      clients[who].rpc("move_publication", { target_publication: items.investors, to_public: true }),
+      clients[who].rpc("exclusive_image_uses", { images: [files.investors.imageId] }),
     ];
     for (const { error } of await Promise.all(calls)) expect(error?.code).toBe(refused);
   });

@@ -21,7 +21,7 @@ export async function SettingsScreen({ area, params }: Props) {
     <PrivateShell area={shell} menu={ownerMenu} current={owner} logOutTo={owner}>
       <TextLink href={home}>{title}</TextLink>
       <div className="mt-4 mb-10">
-        <PageHeading title={`Address or delete: ${item.title}`} />
+        <PageHeading title={`Address, move or delete: ${item.title}`} />
       </div>
       <ItemSettings
         area={area}

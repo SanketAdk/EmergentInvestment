@@ -28,9 +28,11 @@ export async function makePublic(
     const { data, error } = await client.from("media").select("id, path").in("id", ids);
     if (error) throw error;
     if (data.length < ids.length) return "missing";
-    for (const { path } of data) await copy(client, path);
+    // The mark first. The database refuses it for an image of exclusive research,
+    // and the clean-up finds a copy by its mark, so none is ever left unseen.
     const marked = await client.from("media").update({ visibility: "public" }).in("id", ids);
     if (marked.error) throw marked.error;
+    for (const { path } of data) await copy(client, path);
     return "done";
   } catch (error) {
     console.error("Images were not made public:", safeReason(error));

@@ -206,6 +206,16 @@ isOneToOne: false
 "end_sessions":
 { Args: { "user_id": string }; Returns: undefined
                            },
+"exclusive_image_uses":
+{ Args: { "images": (string)[] }; Returns: {
+              "title": string
+            }[]
+                           },
+"move_publication":
+{ Args: { "target_publication": string,"to_public": boolean }; Returns: {
+              "place": string,"title": string
+            }[]
+                           },
 "publish_page":
 { Args: { "opened_revision": string,"target_page": string }; Returns: undefined
                            },

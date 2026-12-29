@@ -2,10 +2,12 @@ import "server-only";
 import { isDeepStrictEqual } from "node:util";
 import { logActivity, notLogged } from "@/lib/activity-log";
 import type { Json } from "@/lib/database.types";
+import { exclusiveImageMessage, exclusiveImageProblem, sharedImageCode } from "@/lib/images/exclusive-uses";
 import { makePageImagesPublic, makePublic, removeUnusedCopies } from "@/lib/images/public-copies";
 import { saveMenu } from "@/lib/menu/save";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
+import { sectionImages } from "@/sections/registry";
 import { addressProblem, homeSlug, pathOf } from "./address";
 import type { Command, Expected, Reply } from "./commands";
 import { checkDraft, type PageDraft, readStored } from "./draft";
@@ -122,6 +124,9 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
       version,
     };
   };
+  // Hidden sections too: they are on the page, and may be shown later.
+  const problem = await exclusiveImageProblem(checked.draft.sections.flatMap(sectionImages));
+  if (problem) return notPublished(problem);
   // Before the page changes, so that it never shows an image that is not there.
   // A hidden page gets them when it is shown again.
   const images = hidden ? "done" : await makePublic(checked.draft.sections);
@@ -140,7 +145,7 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
   }
   if (error) {
     failed("Publishing a page", error);
-    return notPublished("Try again.");
+    return notPublished(error.code === sharedImageCode ? exclusiveImageMessage([]) : "Try again.");
   }
   refreshFor(page, pathOf(page.slug));
 
@@ -257,6 +262,10 @@ async function hide({ id, hidden }: { id: string; hidden: boolean }): Promise<Re
     .update({ hidden })
     .eq("id", id)
     .select("id");
+  if (error?.code === sharedImageCode) {
+    const more = (await imagesLeft()) ? ` ${imageMayBePublic}` : "";
+    return { result: "failed", message: `${exclusiveImageMessage([])}${more}` };
+  }
   if (error) return failed("Hiding or showing a page", error);
   if (data.length === 0) return gone;
   const path = pathOf(page.slug);

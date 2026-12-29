@@ -21,6 +21,8 @@ export const command = z.discriminatedUnion("do", [
   // Exclusive items only. `opened` is what the owner saw before the change.
   z.object({ do: z.literal("readers"), id, opened: readersShape, readers: readersShape }),
   z.object({ do: z.literal("move"), id, address, confirmed: z.boolean() }),
+  // To the other side: from public to exclusive, or back.
+  z.object({ do: z.literal("switch"), id, confirmed: z.boolean() }),
   z.object({ do: z.literal("delete"), id, title: z.string().max(500) }),
   // `from` is the old version. `opened` is the newest one that the owner saw.
   z.object({ do: z.literal("restore"), id, opened: id, from: id }),

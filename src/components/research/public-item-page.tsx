@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { type ItemKind, itemPath, kinds } from "@/lib/research/kinds";
 import { readLiveItem } from "@/lib/research/live";
 import { site } from "@/lib/site";
+import { StructuredData } from "@/components/structured-data";
 import { ReadingView } from "./reading-view";
 
 type Props = { kind: ItemKind; slug: string };
@@ -20,6 +21,7 @@ export async function publicItemMetadata(props: Props): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: { canonical: `${site.url}${itemPath(props.kind, props.slug)}` },
     // What other sites show when someone shares the page.
     openGraph: { type: "article", siteName: site.name, title, description, publishedTime: date },
   };
@@ -28,12 +30,24 @@ export async function publicItemMetadata(props: Props): Promise<Metadata> {
 export async function PublicItemPage(props: Props) {
   const item = await find(props);
   const { list, all } = kinds[props.kind];
+  const address = `${site.url}${itemPath(props.kind, props.slug)}`;
   return (
     <div className="mx-auto max-w-page px-gutter py-section">
+      <StructuredData
+        data={{
+          "@type": props.kind === "article" ? "Article" : "Report",
+          headline: item.title,
+          description: item.summary || undefined,
+          datePublished: item.date,
+          url: address,
+          author: { "@type": "Organization", name: site.name, url: site.url },
+          publisher: { "@type": "Organization", name: site.name, url: site.url },
+        }}
+      />
       <ReadingView
         {...item}
         list={{ href: list, label: all }}
-        shareAddress={`${site.url}${itemPath(props.kind, props.slug)}`}
+        shareAddress={address}
       />
     </div>
   );

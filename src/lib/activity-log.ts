@@ -24,6 +24,8 @@ type Action =
   | "research.unpublished"
   | "research.address-changed"
   | "research.readers-changed"
+  | "research.made-public"
+  | "research.made-exclusive"
   | "research.deleted"
   | "owner.password-changed"
   | "owner.authenticator-added"

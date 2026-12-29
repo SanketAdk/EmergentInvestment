@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { ImageSources } from "@/components/content-image";
+import { pathOf } from "./address";
 import { publicImagesAddress } from "@/lib/security-headers";
 import { setting } from "@/lib/supabase/settings";
 import { unavailable, visitorClient } from "@/lib/supabase/visitor-client";
@@ -45,6 +46,13 @@ export const readLivePage = cache(async (slug: string): Promise<LivePage | null>
     images: await publicImages(client, sections),
   };
 });
+
+/** Every page that a visitor can open, for the sitemap. */
+export async function listLivePages(): Promise<{ path: string; publishedAt: string | null }[]> {
+  const { data, error } = await visitorClient().from("pages").select("slug, published_at").order("slug");
+  if (error) unavailable(error);
+  return (data ?? []).map((row) => ({ path: pathOf(row.slug), publishedAt: row.published_at }));
+}
 
 async function publicImages(
   client: ReturnType<typeof visitorClient>,

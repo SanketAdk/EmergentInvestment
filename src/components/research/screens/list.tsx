@@ -62,10 +62,10 @@ export async function ResearchListScreen({ area }: { area: Area }) {
                 </a>
                 <a
                   href={`${home}/${id}/settings`}
-                  aria-label={`Address or delete: ${name}`}
+                  aria-label={`Address, move or delete: ${name}`}
                   className={buttonStyle("outline", "small")}
                 >
-                  Address or delete
+                  Address, move or delete
                 </a>
               </div>
             </li>

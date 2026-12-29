@@ -310,12 +310,23 @@ To settle when stage 7 is planned:
 - Give the contact section a fixed place name for the menu link. Today's link uses the id of the "Get in touch" section, and breaks if that section is deleted.
 - Rabin verifies the domain at Resend, in the DNS settings, and checks that its free plan is enough.
 
-**Moving an article from public to exclusive (stage 6)**
-- First check whether a page or another item uses any of the same images. If so, stop the move and tell the owner where each one is used, until they replace it there.
-- Then one function of the database takes the item off the site, clears its named readers and changes its kind, all or nothing. The owner then publishes it again. There are no public copies to delete.
-- Publishing a page is refused if it uses an image of an exclusive item.
-- Warn the owner that copies already downloaded or cached cannot be recalled.
-- Test that the old links stop working at the source.
+**Images of exclusive research (stage 6)**
+- An image that any saved version of an exclusive item uses can never become public. Old versions count too.
+- The database refuses it (EI420) when a page or a public item is published, when a hidden page is shown, when a setting is saved, when an image is marked public, and when a file is copied to the public bucket. The server checks first, so that the owner reads which item it is.
+- The other way round too: an exclusive item is not published while the public site uses one of its images.
+- The way out is to add the image again as a new file.
+
+**Moving between public and exclusive (stage 6)**
+- It is a step of its own, with a warning and a box to tick, under "Address, move or delete".
+- `move_publication` does it all or nothing: off the site or out of the portal, no readers, the other kind, and a draft that the owner publishes again.
+- It stops, and says where, if the other side uses an image of any version of the item. To exclusive, it also stops while a public copy of an image is left.
+- It adds a new saved version, so a tab from before the move cannot publish.
+- The owner is warned that copies already downloaded or kept elsewhere cannot be recalled.
+
+**Sitemap, feed and search data (stage 6)**
+- `/sitemap.xml` and `/feed.xml` are read as a visitor and made on every visit, like the lists of research. The feed holds titles, dates and summaries of the newest 50 public items.
+- The page of a public item has search data (schema.org) and its address on `emergentinvestment.com`. The portal has neither.
+- `/robots.txt` names no private area, because that would tell strangers where to look. Private pages ask not to be listed.
 
 **Nonces in the Content Security Policy (stage 4)**
 - `/login`, `/portal`, `/admin`, `/investors` and `/files` get a new nonce on every request from `src/proxy.ts`, and do not allow `'unsafe-inline'` scripts.

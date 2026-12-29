@@ -170,7 +170,7 @@ export function ItemEditor(props: Props) {
             History
           </a>
           <a href={`${editor}/settings`} className={link}>
-            Address or delete
+            Address, move or delete
           </a>
           {/* The owner cannot open the portal. The preview shows an exclusive item. */}
           {area === "public" && (state === "live" || state === "changed") ? (

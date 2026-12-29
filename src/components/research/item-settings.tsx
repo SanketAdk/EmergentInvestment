@@ -37,10 +37,19 @@ function Outcome({ reply, button }: { reply: Reply | undefined; button: string }
   return null;
 }
 
-/** The address and delete forms. Once the item is deleted, only the result is left. */
+/** The forms for address, moving and deleting. After the last two, only the result is left. */
 export function ItemSettings(item: Props) {
   const [deleted, setDeleted] = useState("");
-  const { home, title, takeOff } = areas[item.area];
+  const [moved, setMoved] = useState("");
+  const { home, title, takeOff, move } = areas[item.area];
+  if (moved) {
+    return (
+      <div className="space-y-8">
+        <Notice tone="done" title={moved} />
+        <TextLink href={`${areas[move.to].home}/${item.id}`}>Open the item there</TextLink>
+      </div>
+    );
+  }
   if (deleted) {
     return (
       <div className="space-y-8">
@@ -54,6 +63,10 @@ export function ItemSettings(item: Props) {
       <section className="space-y-6">
         <h2 className="text-title font-bold">Address</h2>
         <AddressForm {...item} />
+      </section>
+      <section className="space-y-6">
+        <h2 className="text-title font-bold">{move.action}</h2>
+        <MoveForm {...item} onMoved={setMoved} />
       </section>
       <section className="space-y-6">
         <h2 className="text-title font-bold">Delete</h2>
@@ -114,6 +127,37 @@ function AddressForm({ area, id, kind, slug, isDraft }: Props) {
       )}
       <Button type="submit" variant="outline" working={working} disabled={!hydrated}>
         Change address
+      </Button>
+    </form>
+  );
+}
+
+function MoveForm({ area, id, onMoved }: Props & { onMoved: (message: string) => void }) {
+  const hydrated = useHydrated();
+  const { run, working, reply, problems } = useCommand(area);
+  const { action, warning, confirm } = areas[area].move;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const confirmed = new FormData(event.currentTarget).get("move-confirmed") === "on";
+    const answer = await run({ do: "switch", id, confirmed });
+    if (answer.result === "done") onMoved(answer.message);
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-6">
+      <Outcome reply={reply} button={action} />
+      <Notice title="Read this first">
+        <p>{warning}</p>
+      </Notice>
+      <CheckField
+        id="move-confirmed"
+        name="move-confirmed"
+        label={confirm}
+        error={problems.confirmed}
+      />
+      <Button type="submit" variant="outline" working={working} disabled={!hydrated}>
+        {action}
       </Button>
     </form>
   );
