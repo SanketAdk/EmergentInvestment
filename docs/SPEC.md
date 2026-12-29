@@ -24,6 +24,7 @@ One thing is never simplified: access control. Exclusive research must not reach
 - React Hook Form only for the section editor.
 - shadcn/ui only for admin forms and tables.
 - Lucide for icons.
+- ESLint 9, although it no longer gets updates. Three plugins inside `eslint-config-next` (react, import and jsx-a11y) do not declare support for ESLint 10. Move to 10 when they do.
 - Any other dependency needs Rabin's approval first.
 
 ## 3. Four areas
