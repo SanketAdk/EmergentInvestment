@@ -10,18 +10,23 @@ import { ImageField } from "@/components/pages/image-field";
 import { LoggedOut } from "@/components/pages/logged-out";
 import type { Reply, Version } from "@/lib/research/commands";
 import { type ItemDraft, type Problems, splitTags } from "@/lib/research/draft";
+import type { ItemKind } from "@/lib/research/kinds";
 import type { PdfFile } from "@/lib/research/pdf-rules";
 import { type ItemState, stateLabels } from "@/lib/research/state";
+import { ArticleText } from "./article-text";
 import { PdfField } from "./pdf-field";
 import { send } from "./send";
 
 type Props = {
   id: string;
+  kind: ItemKind;
   path: string;
   state: ItemState;
   version: Version;
   item: ItemDraft;
   pdf: PdfFile | null;
+  /** A saved text could not be read, and is missing here. */
+  isDamaged: boolean;
   categories: readonly string[];
 };
 
@@ -39,7 +44,7 @@ const link = "underline decoration-2 underline-offset-4";
  * on the screen as it is.
  */
 export function ItemEditor(props: Props) {
-  const { id, path } = props;
+  const { id, kind, path } = props;
   const editor = `/admin/research/${id}`;
   const hydrated = useHydrated();
   const [values, setValues] = useState<Values>(() => ({
@@ -186,6 +191,14 @@ export function ItemEditor(props: Props) {
         ) : null}
       </div>
 
+      {props.isDamaged ? (
+        <Notice tone="error" title="A text of this item is damaged and is missing below.">
+          <p>
+            Older versions are in the history. If you save now, the damaged version stays there too.
+          </p>
+        </Notice>
+      ) : null}
+
       <section className="space-y-6">
         <h2 className="text-title font-bold">About this item</h2>
         <FormField
@@ -239,8 +252,43 @@ export function ItemEditor(props: Props) {
         />
       </section>
 
+      {kind === "article" ? (
+        <section className="space-y-6">
+          <h2 className="text-title font-bold">Text</h2>
+          <ArticleText
+            id="body"
+            label="Text of the article"
+            value={values.body}
+            error={problems.body}
+            onChange={(body) => set({ body })}
+          />
+        </section>
+      ) : null}
+
       <section className="space-y-6">
-        <h2 className="text-title font-bold">File</h2>
+        <h2 className="text-title font-bold">
+          {kind === "article" ? "PDF version" : "File"}
+        </h2>
+        {kind === "article" ? (
+          <div className="space-y-2">
+            <p className="max-w-text">
+              You may leave it out. Whoever can read the article can download it.
+            </p>
+            {pdf ? (
+              <Button
+                size="small"
+                variant="outline"
+                disabled={uploading}
+                onClick={() => {
+                  setPdf(null);
+                  set({ fileId: null });
+                }}
+              >
+                Remove the PDF
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <PdfField
           item={id}
           value={pdf}
@@ -267,7 +315,7 @@ export function ItemEditor(props: Props) {
       <section className="space-y-6">
         <h2 className="text-title font-bold">In Nepali</h2>
         <p className="max-w-text">
-          You may leave both empty. Write or check these yourself: nothing is translated by itself.
+          You may leave this empty. Write or check it yourself: nothing is translated by itself.
         </p>
         <FormField
           name="titleNe"
@@ -286,6 +334,16 @@ export function ItemEditor(props: Props) {
           onChange={(event) => set({ summaryNe: event.target.value })}
           error={problems.summaryNe}
         />
+        {kind === "article" ? (
+          <ArticleText
+            id="bodyNe"
+            label="Text in Nepali"
+            lang="ne"
+            value={values.bodyNe}
+            error={problems.bodyNe}
+            onChange={(bodyNe) => set({ bodyNe })}
+          />
+        ) : null}
       </section>
     </div>
   );

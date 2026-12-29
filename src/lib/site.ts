@@ -1,6 +1,8 @@
 /** Company details from section 8 of docs/SPEC.md. */
 export const site = {
   name: "Emergent Investment",
+  /** Without a slash at the end. For links that people pass on. */
+  url: "https://emergentinvestment.com",
   address: "Dillibazar Height, Kathmandu",
   email: "investmentemergent@gmail.com",
   phone: "+977 9840329488",

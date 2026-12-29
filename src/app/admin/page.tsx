@@ -24,7 +24,7 @@ export default async function AdminPage() {
         <h2 className="text-title font-bold">
           <TextLink href="/admin/research">Public research</TextLink>
         </h2>
-        <p>Upload and publish the PDFs that everyone can read.</p>
+        <p>Write articles and upload PDFs that everyone can read.</p>
       </section>
       <section className="mt-10 max-w-text border-t-2 border-ink pt-6">
         <h2 className="text-title font-bold">

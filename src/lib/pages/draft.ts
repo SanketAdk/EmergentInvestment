@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { linkHelp } from "@/lib/links";
+import { cannotKeep } from "@/lib/rich-text/schema";
 import {
   contentIssues,
   missingIn,
@@ -56,8 +57,6 @@ const outer = z.object({
   sections: z.array(z.unknown()),
 });
 
-const cannotKeep =
-  "Some of this cannot be saved. Undo your last paste, or remove what you added last.";
 
 function sectionProblems(raw: unknown, position: number): Problems {
   const id = z.object({ id: z.uuid() }).safeParse(raw);

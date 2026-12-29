@@ -25,6 +25,7 @@ export default async function ItemSettingsPage({ params }: { params: Promise<{ i
       </div>
       <ItemSettings
         id={item.id}
+        kind={item.kind}
         title={item.title}
         slug={item.slug}
         isDraft={item.state === "draft"}

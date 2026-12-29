@@ -294,6 +294,56 @@ describe("publishing", () => {
     expect(await canSign(visitor, "private-files", other.path)).toBe(false);
   });
 
+  test("an article opens with the images in its text, and with a PDF only if it has one", async () => {
+    const article = await call("create_publication", {
+      new_kind: "article",
+      new_visibility: "public",
+      new_slug: "access-test-article",
+      new_content: { title: "TEST article" },
+    });
+    const pdf = await addPdf(article);
+    const [inText, inNepali] = [await addImage(), await addImage()];
+    const text = (mediaId: string) => ({
+      type: "doc",
+      content: [
+        {
+          type: "blockquote",
+          content: [{ type: "image", attrs: { mediaId, alt: "TEST", decorative: false } }],
+        },
+      ],
+    });
+    const publishWith = async (fileId: string | null) => {
+      const [newestOne] = queryRows<{ id: string }>(`
+        select id from public.revisions where publication_id = ${lit(article)}
+        order by number desc limit 1
+      `);
+      const opened_revision = await call("save_publication_draft", {
+        target_publication: article,
+        opened_revision: newestOne?.id,
+        new_content: content("TEST article", fileId, {
+          body: text(inText.id),
+          bodyNe: text(inNepali.id),
+        }),
+      });
+      await call("publish_publication", { target_publication: article, opened_revision });
+    };
+    const opens = () =>
+      Promise.all([
+        canSign(visitor, "private-pdfs", pdf.path),
+        canSign(visitor, "private-files", inText.path),
+        canSign(visitor, "private-files", inNepali.path),
+      ]);
+
+    expect(await opens()).toEqual([false, false, false]);
+    await publishWith(null);
+    expect(await opens()).toEqual([false, true, true]);
+    await publishWith(pdf.id);
+    expect(await opens()).toEqual([true, true, true]);
+    // The PDF follows the article: once it is exclusive, both are closed.
+    runSql(`update public.publications set visibility = 'investors' where id = ${lit(article)};`);
+    expect(await opens()).toEqual([false, false, false]);
+  });
+
   test("a later date hides the item and its files", async () => {
     const pdf = await addPdf();
     await save(content("TEST later", pdf.id, { date: "2999-01-31" }));

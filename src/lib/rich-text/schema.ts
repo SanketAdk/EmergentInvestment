@@ -82,6 +82,10 @@ export const richText = z.object({
 });
 export type RichTextDoc = { type: "doc"; content: Block[] };
 
+/** For the owner, when the check refuses a text. */
+export const cannotKeep =
+  "Some of this cannot be saved. Undo your last paste, or remove what you added last.";
+
 export const emptyRichText = (): RichTextDoc => ({ type: "doc", content: [] });
 
 /** Every block, also those inside lists, quotes and tables. */

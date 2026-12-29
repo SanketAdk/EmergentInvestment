@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeading } from "@/components/page-heading";
 import { ResearchList } from "@/components/research-list";
-import { listLiveDocuments } from "@/lib/research/live";
+import { listLiveItems } from "@/lib/research/live";
 
 // Never stored, unlike the other public pages. See "Public research pages" in
 // section 11 of docs/SPEC.md.
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DocumentsPage() {
-  const items = await listLiveDocuments();
+  const items = await listLiveItems("document");
   return (
     <div className="mx-auto max-w-page px-gutter py-section">
       <PageHeading title="Documents" />

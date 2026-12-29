@@ -15,7 +15,7 @@ const id = z.uuid();
 const address = z.string().max(500).transform(tidyAddress);
 
 export const command = z.discriminatedUnion("do", [
-  z.object({ do: z.literal("add"), title: itemTitle, address }),
+  z.object({ do: z.literal("add"), kind: z.enum(["article", "document"]), title: itemTitle, address }),
   z.object({ do: z.literal("save"), id, opened: id, item: z.unknown() }),
   z.object({ do: z.literal("publish"), id, opened: id, item: z.unknown() }),
   z.object({ do: z.literal("unpublish"), id }),

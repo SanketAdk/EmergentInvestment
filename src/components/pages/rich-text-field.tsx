@@ -55,12 +55,14 @@ type Props = {
   label: string;
   hint?: string;
   error?: string;
+  /** The language of the text, when it is not English. */
+  lang?: string;
   /** Read once. After that the editor holds the text. */
   initial: RichTextDoc;
   onChange: (doc: unknown) => void;
 };
 
-export function RichTextField({ id, label, hint, error, initial, onChange }: Props) {
+export function RichTextField({ id, label, hint, error, lang, initial, onChange }: Props) {
   const editorProps = useMemo(() => {
     const describedBy = [hint && `${id}-hint`, error && `${id}-message`].filter(Boolean).join(" ");
     const attributes: Record<string, string> = {
@@ -71,8 +73,9 @@ export function RichTextField({ id, label, hint, error, initial, onChange }: Pro
     };
     if (describedBy) attributes["aria-describedby"] = describedBy;
     if (error) attributes["aria-invalid"] = "true";
+    if (lang) attributes.lang = lang;
     return { attributes };
-  }, [id, hint, error]);
+  }, [id, hint, error, lang]);
 
   const editor = useEditor({
     extensions,

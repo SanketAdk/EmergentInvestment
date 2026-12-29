@@ -6,6 +6,7 @@ import { StorageNotice } from "@/components/research/storage-notice";
 import { TextLink } from "@/components/text-link";
 import { requireOwner } from "@/lib/auth/session";
 import { formatFullDate } from "@/lib/research-list";
+import { itemPath, kinds } from "@/lib/research/kinds";
 import { listItems, storageUsed } from "@/lib/research/read";
 import { stateLabels } from "@/lib/research/state";
 
@@ -24,14 +25,17 @@ export default async function ResearchPage() {
         </PageHeading>
       </div>
       <div className="mt-8 space-y-6">
-        <ButtonLink href="/admin/research/new">Add a PDF</ButtonLink>
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href="/admin/research/new?kind=article">Add an article</ButtonLink>
+          <ButtonLink href="/admin/research/new">Add a PDF</ButtonLink>
+        </div>
         <StorageNotice used={used} />
       </div>
       {items.length === 0 ? (
         <p className="mt-10 text-muted">There is nothing here yet.</p>
       ) : (
         <ul className="mt-10 divide-y divide-line border-t-2 border-ink">
-          {items.map(({ id, title, date, slug, state, savedAt }) => (
+          {items.map(({ id, kind, title, date, slug, state, savedAt }) => (
             <li
               key={id}
               className="grid gap-x-8 gap-y-3 py-6 wrap-break-word md:grid-cols-[2fr_2fr_auto] md:items-center"
@@ -39,9 +43,10 @@ export default async function ResearchPage() {
               <div className="min-w-0">
                 <h2 className="text-title font-bold">{title}</h2>
                 <p className="text-small text-muted">
-                  PDF{date ? `, ${formatFullDate(date)}` : ""}
+                  {kinds[kind].name}
+                  {date ? `, ${formatFullDate(date)}` : ""}
                 </p>
-                <p className="text-small text-muted">/documents/{slug}</p>
+                <p className="text-small text-muted">{itemPath(kind, slug)}</p>
               </div>
               <div className="min-w-0">
                 <p className="font-bold">{stateLabels[state]}</p>

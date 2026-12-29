@@ -32,6 +32,7 @@ export function ResearchList({
                   {item.href ? (
                     <Link
                       href={item.href}
+                      prefetch={false}
                       className="underline-offset-4 hover:underline"
                     >
                       {item.title}

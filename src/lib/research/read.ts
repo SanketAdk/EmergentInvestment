@@ -3,19 +3,21 @@ import { z } from "zod";
 import { dateAndTime } from "@/lib/dates";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
+import { type ItemKind, isKind } from "./kinds";
 import type { PdfFile } from "./pdf-rules";
 import { type ItemState, itemState } from "./state";
 
 /*
  * Research with its drafts, read as the signed-in owner, so the database checks
- * again. Only what belongs to /admin is found here: public PDFs. An exclusive
- * item is "not found", so that nothing in /admin can change it by mistake.
+ * again. Only what belongs to /admin is found here: public items. An exclusive
+ * one is "not found", so that nothing in /admin can change it by mistake.
  */
 
-const here = { kind: "document", visibility: "public" } as const;
+const here = { visibility: "public" } as const;
 
 const item = z.object({
   id: z.string(),
+  kind: z.string().refine(isKind),
   slug: z.string(),
   title: z.string(),
   status: z.string(),
@@ -29,7 +31,7 @@ const listRow = item.extend({
 });
 const fullRow = item.extend({ revisions: z.array(latest.extend({ content: z.unknown() })).max(1) });
 
-const itemColumns = "id, slug, title, status, published_at";
+const itemColumns = "id, kind, slug, title, status, published_at";
 const newestFirst = { referencedTable: "revisions", ascending: false } as const;
 const onlyOne = { referencedTable: "revisions" } as const;
 
@@ -37,6 +39,7 @@ const savedText = (time: string | undefined) => (time ? dateAndTime.format(new D
 
 export type ListedItem = {
   id: string;
+  kind: ItemKind;
   slug: string;
   /** Title and date as in the latest draft. */
   title: string;
@@ -63,6 +66,7 @@ export async function listItems(): Promise<ListedItem[]> {
       const newest = row.revisions[0];
       return {
         id: row.id,
+        kind: row.kind,
         slug: row.slug,
         title: newest?.title ?? row.title,
         date: newest?.date ?? "",
@@ -75,6 +79,7 @@ export async function listItems(): Promise<ListedItem[]> {
 
 export type StoredItem = {
   id: string;
+  kind: ItemKind;
   slug: string;
   title: string;
   state: ItemState;
@@ -100,6 +105,7 @@ export async function findItem(id: string): Promise<StoredItem | null> {
   const title = z.object({ title: z.string() }).safeParse(newest.content);
   return {
     id: row.id,
+    kind: row.kind,
     slug: row.slug,
     title: title.success ? title.data.title : row.title,
     state: itemState(row, newest.published_at !== null),
@@ -149,13 +155,14 @@ export async function findVersion(
   return data && { savedAt: savedText(data.saved_at), content: data.content };
 }
 
-/** Null when there is none, or when it is gone. */
-export async function findPdf(fileId: string | null): Promise<PdfFile | null> {
+/** Null when there is none, when it is gone, or when it belongs to another item. */
+export async function findPdf(itemId: string, fileId: string | null): Promise<PdfFile | null> {
   if (!fileId) return null;
   const { data, error } = await (await userClient())
     .from("pdf_files")
     .select("id, name, size_bytes")
     .eq("id", fileId)
+    .eq("publication_id", itemId)
     .maybeSingle();
   if (error) throw error;
   return data && { id: data.id, name: data.name, bytes: data.size_bytes };

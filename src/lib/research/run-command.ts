@@ -9,7 +9,8 @@ import { userClient } from "@/lib/supabase/user-client";
 import { cleanUpPdfs } from "./clean-up-pdfs";
 import type { Command, Reply } from "./commands";
 import { dayInKathmandu } from "./dates";
-import { checkDraft, type ItemDraft, newDraft, readStored } from "./draft";
+import { checkDraft, hasDamagedText, type ItemDraft, newDraft, readStored } from "./draft";
+import { itemPath } from "./kinds";
 import { findItem, findPdf, findVersion, type StoredItem } from "./read";
 
 /*
@@ -68,10 +69,10 @@ async function store(
 }
 
 async function save(request: Extract<Command, { do: "save" }>): Promise<Reply> {
-  const checked = checkDraft(request.item, { complete: false });
-  if ("problems" in checked) return { result: "problems", problems: checked.problems };
   const item = await findItem(request.id);
   if (!item) return gone;
+  const checked = checkDraft(request.item, { kind: item.kind, complete: false });
+  if ("problems" in checked) return { result: "problems", problems: checked.problems };
   const stored = await store(item, request.opened, checked.draft);
   if ("reply" in stored) return stored.reply;
   return {
@@ -83,12 +84,15 @@ async function save(request: Extract<Command, { do: "save" }>): Promise<Reply> {
 }
 
 async function publish(request: Extract<Command, { do: "publish" }>): Promise<Reply> {
-  const checked = checkDraft(request.item, { complete: true });
-  if ("problems" in checked) return { result: "problems", problems: checked.problems };
-  const { draft } = checked;
   const item = await findItem(request.id);
   if (!item) return gone;
-  if (!(await findPdf(draft.fileId))) return { result: "problems", problems: pdfGone };
+  const checked = checkDraft(request.item, { kind: item.kind, complete: true });
+  if ("problems" in checked) return { result: "problems", problems: checked.problems };
+  const { draft } = checked;
+  // The database would publish an article without its PDF, and say nothing.
+  if (draft.fileId && !(await findPdf(item.id, draft.fileId))) {
+    return { result: "problems", problems: pdfGone };
+  }
   const stored = await store(item, request.opened, draft);
   if ("reply" in stored) return stored.reply;
 
@@ -128,8 +132,8 @@ async function restore(request: Extract<Command, { do: "restore" }>): Promise<Re
   const item = await findItem(request.id);
   const old = item && (await findVersion(item.id, request.from));
   if (!item || !old) return gone;
-  const checked = checkDraft(readStored(old.content), { complete: false });
-  if ("problems" in checked) {
+  const checked = checkDraft(readStored(old.content), { kind: item.kind, complete: false });
+  if ("problems" in checked || hasDamagedText(old.content)) {
     return { result: "failed", message: "This version is damaged and cannot be restored." };
   }
   const stored = await store(item, request.opened, checked.draft);
@@ -142,11 +146,11 @@ async function restore(request: Extract<Command, { do: "restore" }>): Promise<Re
   };
 }
 
-async function add({ title, address }: Extract<Command, { do: "add" }>): Promise<Reply> {
+async function add({ kind, title, address }: Extract<Command, { do: "add" }>): Promise<Reply> {
   const problem = addressProblem(address);
   if (problem) return { result: "problems", problems: { address: problem } };
   const { data, error } = await (await userClient()).rpc("create_publication", {
-    new_kind: "document",
+    new_kind: kind,
     // Said here on purpose, and not left to the default of the database.
     new_visibility: "public",
     new_slug: address,
@@ -204,7 +208,7 @@ async function move({ id, address, confirmed }: Extract<Command, { do: "move" }>
     message: await logged(
       "research.address-changed",
       item,
-      `The address is now /documents/${address}.`,
+      `The address is now ${itemPath(item.kind, address)}.`,
     ),
   };
 }

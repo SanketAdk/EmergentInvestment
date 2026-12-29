@@ -1,9 +1,9 @@
 import { FileText } from "lucide-react";
 
-type Props = { href: string; title: string; label?: string };
+type Props = { href: string; title: string };
 
 /** Downloads the file, so it is a plain link: Next.js must not fetch it early. */
-export function PdfLink({ href, title, label = "PDF" }: Props) {
+export function PdfLink({ href, title }: Props) {
   return (
     <a
       href={href}
@@ -11,7 +11,7 @@ export function PdfLink({ href, title, label = "PDF" }: Props) {
     >
       <FileText aria-hidden="true" className="size-5 shrink-0" />
       <span>
-        {label}
+        Download PDF
         <span className="sr-only">: {title}</span>
       </span>
     </a>

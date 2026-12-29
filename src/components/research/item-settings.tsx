@@ -8,9 +8,10 @@ import { Notice } from "@/components/notice";
 import { LoggedOut } from "@/components/pages/logged-out";
 import { TextLink } from "@/components/text-link";
 import type { CommandInput, Reply } from "@/lib/research/commands";
+import { type ItemKind, itemPath } from "@/lib/research/kinds";
 import { send } from "./send";
 
-type Props = { id: string; title: string; slug: string; isDraft: boolean };
+type Props = { id: string; kind: ItemKind; title: string; slug: string; isDraft: boolean };
 
 function useCommand() {
   const [working, setWorking] = useState(false);
@@ -64,7 +65,7 @@ export function ItemSettings(item: Props) {
   );
 }
 
-function AddressForm({ id, slug, isDraft }: Props) {
+function AddressForm({ id, kind, slug, isDraft }: Props) {
   const hydrated = useHydrated();
   const { run, working, reply, problems } = useCommand();
 
@@ -93,7 +94,7 @@ function AddressForm({ id, slug, isDraft }: Props) {
       <FormField
         name="address"
         label="Address"
-        hint="The last part, after /documents/."
+        hint={`The last part, after ${itemPath(kind, "")}.`}
         defaultValue={slug}
         autoCapitalize="none"
         autoComplete="off"

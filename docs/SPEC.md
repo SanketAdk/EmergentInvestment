@@ -252,6 +252,14 @@ This overrides the stage prompts.
 - An item changes only through the functions of the database, also for the owner: `create_publication`, `save_publication_draft`, `publish_publication`, `unpublish_publication` and `set_publication_address`. The owner's direct insert and update were taken away.
 - `marked` may be added to read Markdown. Approved on 29 December 2026.
 
+**Articles (stage 6)**
+- An article has a text, an optional text in Nepali and an optional PDF version. The PDF follows the article: whoever can read the article can download it, and nobody else.
+- The text is checked by `src/lib/rich-text/schema.ts` when it is saved and again when it is shown.
+- A Markdown or HTML file is read in the owner's browser. Nothing in it is run or loaded, and the server checks the result like any other text. Images in a file are always left out. So are scripts, embedded parts and links that are not full addresses. The owner is told what was left out.
+- A main heading at the very top of the file is left out, because the page shows the title of the item.
+- `/insights/[address]` and `/documents/[address]` use one reading page. Wide screens: category, date, "Download PDF" and the full list on the left, the text in the middle, the share icons on the right. Phones: one column.
+- Sharing is by plain links to LinkedIn, Facebook, X and email, and a button that copies the address. No script or image comes from those sites. Only public items have them, and the portal never does. They always use the address on `emergentinvestment.com`.
+
 **Design notes for stage 6**
 
 Reuse as it is:

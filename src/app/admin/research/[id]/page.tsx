@@ -7,8 +7,8 @@ import { ItemEditor } from "@/components/research/item-editor";
 import { StorageNotice } from "@/components/research/storage-notice";
 import { TextLink } from "@/components/text-link";
 import { requireOwner } from "@/lib/auth/session";
-import { readStored } from "@/lib/research/draft";
-import { documentPath } from "@/lib/research/live";
+import { hasDamagedText, readStored } from "@/lib/research/draft";
+import { itemPath } from "@/lib/research/kinds";
 import { warnFromBytes } from "@/lib/research/pdf-rules";
 import { findItem, findPdf, storageUsed, usedCategories } from "@/lib/research/read";
 
@@ -23,7 +23,7 @@ export default async function EditItemPage({ params }: { params: Promise<{ id: s
 
   const item = readStored(found.content);
   const [pdf, categories, used] = await Promise.all([
-    findPdf(item.fileId),
+    findPdf(found.id, item.fileId),
     usedCategories(),
     storageUsed(),
   ]);
@@ -36,7 +36,9 @@ export default async function EditItemPage({ params }: { params: Promise<{ id: s
       </div>
       <ItemEditor
         id={found.id}
-        path={documentPath(found.slug)}
+        kind={found.kind}
+        isDamaged={hasDamagedText(found.content)}
+        path={itemPath(found.kind, found.slug)}
         state={found.state}
         version={found.version}
         item={item}

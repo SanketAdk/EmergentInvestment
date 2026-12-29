@@ -8,9 +8,10 @@ import { Notice } from "@/components/notice";
 import { LoggedOut } from "@/components/pages/logged-out";
 import { suggestAddress } from "@/lib/pages/address";
 import type { Reply } from "@/lib/research/commands";
+import { type ItemKind, itemPath } from "@/lib/research/kinds";
 import { send } from "./send";
 
-export function AddItemForm() {
+export function AddItemForm({ kind }: { kind: ItemKind }) {
   const hydrated = useHydrated();
   const [working, setWorking] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
@@ -25,6 +26,7 @@ export function AddItemForm() {
     setWorking(true);
     const answer = await send({
       do: "add",
+      kind,
       title: String(form.get("title") ?? ""),
       address: String(form.get("address") ?? ""),
     });
@@ -55,7 +57,7 @@ export function AddItemForm() {
       <FormField
         name="address"
         label="Address"
-        hint="The last part of its address, after /documents/. It is suggested from the title, and you can change it."
+        hint={`The last part of its address, after ${itemPath(kind, "")}. It is suggested from the title, and you can change it.`}
         value={address}
         onChange={(event) => {
           setAddress(event.target.value);

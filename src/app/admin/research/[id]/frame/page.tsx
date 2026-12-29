@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { StillLinks } from "@/components/pages/still-links";
-import { DocumentView } from "@/components/research/document-view";
+import { ReadingView } from "@/components/research/reading-view";
 import { LiveHeaderOrLogin } from "@/components/site-header";
 import { SiteShell } from "@/components/site-shell";
 import { ownerGate } from "@/lib/auth/session";
 import { privateImages } from "@/lib/images/draft-images";
 import { privateFile } from "@/lib/images/private-file";
-import { readStored } from "@/lib/research/draft";
+import { imagesOf, readStored } from "@/lib/research/draft";
+import { itemPath, kinds } from "@/lib/research/kinds";
 import { findItem, findVersion } from "@/lib/research/read";
+import { site } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Preview", robots: { index: false, follow: false } };
@@ -35,13 +37,16 @@ export default async function PreviewedItem({ params, searchParams }: Props) {
   if (!saved) notFound();
 
   const draft = readStored(saved.content);
+  const { list, all } = kinds[item.kind];
   return (
     <StillLinks>
       <SiteShell header={<LiveHeaderOrLogin />}>
-        <DocumentView
+        <ReadingView
           {...draft}
-          images={await privateImages(draft.cover ? [draft.cover.mediaId] : [])}
+          images={await privateImages(imagesOf(draft).map(({ mediaId }) => mediaId))}
           pdfHref={draft.fileId ? privateFile(draft.fileId) : undefined}
+          list={{ href: list, label: all }}
+          shareAddress={`${site.url}${itemPath(item.kind, item.slug)}`}
         />
       </SiteShell>
     </StillLinks>
