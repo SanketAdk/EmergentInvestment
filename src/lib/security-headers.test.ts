@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { config } from "@/proxy";
 import {
   privateContentSecurityPolicy,
+  privateFilesAddress,
   privatePaths,
   publicContentSecurityPolicy,
+  publicImagesAddress,
   publicSource,
   securityHeaders,
 } from "./security-headers";
@@ -31,10 +33,44 @@ describe.each(Object.entries(policies))("the %s policy", (_name, policy) => {
 });
 
 describe("security headers", () => {
+  it("lets public pages load images from the public bucket and nothing else from there", () => {
+    const address = publicImagesAddress("https://project.example.com");
+    expect(address).toBe("https://project.example.com/storage/v1/object/public/public-images/");
+    const parts = publicContentSecurityPolicy(false, address).split("; ");
+    expect(parts.filter((part) => part.includes("project.example.com"))).toEqual([
+      `img-src 'self' data: ${address}`,
+    ]);
+    expect(publicImagesAddress(undefined)).toBeUndefined();
+    expect(publicImagesAddress("nonsense")).toBeUndefined();
+  });
+
   it("runs only scripts with the nonce on private pages", () => {
     const scripts = scriptsOf(policies.private(false));
     expect(scripts).toContain("'nonce-abc123'");
     expect(scripts).not.toContain("'unsafe-inline'");
+  });
+
+  it("lets only the preview hold a frame, and only its own page be in one", () => {
+    const at = (path: string) => privateContentSecurityPolicy("abc123", false, path);
+    expect(at("/admin/pages/1/preview")).toContain("frame-src 'self'; frame-ancestors 'none'");
+    expect(at("/admin/pages/1/frame")).toContain("frame-src 'none'; frame-ancestors 'self'");
+    for (const path of ["/admin", "/admin/pages/1", "/admin/pages/1/frame/x", "/login", "/files/1"]) {
+      expect(at(path), path).toContain("frame-src 'none'; frame-ancestors 'none'");
+    }
+  });
+
+  it("lets only /admin load private images and send new ones", () => {
+    const files = privateFilesAddress("https://project.example.com");
+    const at = (path: string) => privateContentSecurityPolicy("abc123", false, path, files);
+    const storage = "https://project.example.com/storage/v1/object";
+    for (const path of ["/admin", "/admin/pages/1", "/admin/pages/1/frame"]) {
+      expect(at(path)).toContain(`img-src 'self' data: ${storage}/sign/private-files/;`);
+      expect(at(path)).toContain(`connect-src 'self' ${storage}/upload/sign/private-files/;`);
+    }
+    for (const path of ["/portal", "/investors", "/login", "/files/1", "/administrator"]) {
+      expect(at(path), path).not.toContain("project.example.com");
+    }
+    expect(privateFilesAddress(undefined)).toBeUndefined();
   });
 
   it("sends every header we promise", () => {

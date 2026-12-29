@@ -16,6 +16,10 @@ Anyone can call these directly with any input. A page or layout check does not p
 5. **Refresh the right pages.** Only the public pages affected. Private pages are never cached.
 6. **Return a small typed result**: success, or a safe message. No database errors, no whole rows, no hint that a hidden item exists.
 
+## Screens with long text
+
+The page editor uses a route handler and not a server action, because `requireOwner()` redirects, and an owner whose session has ended would lose what they typed. Use `ownerGate()` there, answer "signed-out", and check the `Origin` header, which Next.js checks only for server actions. See `src/app/admin/pages/request/route.ts`.
+
 ## Secret key
 
 Use it only through its one server-only module, and only after the caller is confirmed as owner. The full list of exceptions:

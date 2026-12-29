@@ -16,29 +16,65 @@ export const privatePaths = ["login", "portal", "admin", "investors", "files"] a
 /** Every address except the private ones, for `headers()` in next.config.ts. */
 export const publicSource = `/((?!(?:${privatePaths.join("|")})(?:/|$)).*)`;
 
-function policy(scripts: string, isDev: boolean): string {
+/** The one place images may come from besides this site: our public bucket. */
+export function publicImagesAddress(supabaseUrl: string | undefined): string | undefined {
+  if (!supabaseUrl || !URL.canParse(supabaseUrl)) return undefined;
+  return `${new URL(supabaseUrl).origin}/storage/v1/object/public/public-images/`;
+}
+
+type Files = { read: string; upload: string };
+
+/** Where /files sends the browser, and where the owner's browser sends a new image. */
+export function privateFilesAddress(supabaseUrl: string | undefined): Files | undefined {
+  if (!supabaseUrl || !URL.canParse(supabaseUrl)) return undefined;
+  const storage = `${new URL(supabaseUrl).origin}/storage/v1/object`;
+  return {
+    read: `${storage}/sign/private-files/`,
+    upload: `${storage}/upload/sign/private-files/`,
+  };
+}
+
+/** Our own preview screen shows this address in a frame, at phone and desktop width. */
+export const frameSource = "/admin/pages/:id/frame";
+const isFramed = (path: string) => /^\/admin\/pages\/[^/]+\/frame\/?$/.test(path);
+const isPreview = (path: string) => /^\/admin\/pages\/[^/]+\/preview\/?$/.test(path);
+
+type Allowed = { images?: string; uploads?: string; frames?: boolean; framed?: boolean };
+
+function policy(scripts: string, isDev: boolean, allowed: Allowed = {}): string {
   return [
     "default-src 'self'",
     // React needs eval for its error messages in development only.
     `script-src 'self' ${scripts}${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    `img-src 'self' data:${allowed.images ? ` ${allowed.images}` : ""}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${allowed.uploads ? ` ${allowed.uploads}` : ""}`,
     "object-src 'none'",
-    "frame-src 'none'",
-    "frame-ancestors 'none'",
+    `frame-src ${allowed.frames ? "'self'" : "'none'"}`,
+    `frame-ancestors ${allowed.framed ? "'self'" : "'none'"}`,
     "base-uri 'self'",
     "form-action 'self'",
   ].join("; ");
 }
 
-export function publicContentSecurityPolicy(isDev: boolean): string {
-  return policy("'unsafe-inline'", isDev);
+export function publicContentSecurityPolicy(isDev: boolean, images?: string): string {
+  return policy("'unsafe-inline'", isDev, { images });
 }
 
-export function privateContentSecurityPolicy(nonce: string, isDev: boolean): string {
-  return policy(`'nonce-${nonce}' 'strict-dynamic'`, isDev);
+export function privateContentSecurityPolicy(
+  nonce: string,
+  isDev: boolean,
+  path = "",
+  files?: Files,
+): string {
+  const isAdmin = /^\/admin(\/|$)/.test(path);
+  return policy(`'nonce-${nonce}' 'strict-dynamic'`, isDev, {
+    images: isAdmin ? files?.read : undefined,
+    uploads: isAdmin ? files?.upload : undefined,
+    frames: isPreview(path),
+    framed: isFramed(path),
+  });
 }
 
 /** Sent with every response. The policy is set apart, so each page has exactly one. */

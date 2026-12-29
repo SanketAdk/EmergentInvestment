@@ -137,9 +137,9 @@ describe("a visitor", () => {
     ).toEqual([]);
   });
 
-  test("cannot read any table but publications, or write to any", async () => {
+  test("cannot read people, grants, the log or saved versions, or add research", async () => {
     const visitor = visitorClient();
-    for (const table of ["profiles", "publication_access", "activity_log"]) {
+    for (const table of ["profiles", "publication_access", "activity_log", "revisions"]) {
       const { error } = await visitor.from(table).select("*");
       expect(error?.code, table).toBe(refused);
     }
@@ -260,7 +260,10 @@ describe("the owner", () => {
   });
 });
 
-test("the secret key cannot read research or grants", async () => {
+test("the secret key cannot read research, grants, pages, saved versions or images", async () => {
+  for (const table of ["pages", "revisions", "media", "site_settings"]) {
+    expect((await admin.from(table).select("*")).error?.code, table).toBe(refused);
+  }
   expect((await admin.from("publications").select("id")).error?.code).toBe(refused);
   expect((await admin.from("publication_access").select("investor_id")).error?.code).toBe(refused);
 });

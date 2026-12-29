@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Your account", robots: { index: fals
 export default async function AccountPage() {
   const investor = await requireInvestor();
   return (
-    <PrivateShell area="Investor portal" menu={portalMenu} logOutTo="/login">
+    <PrivateShell area="Investor portal" menu={portalMenu} current="/portal/account" logOutTo="/login">
       <PageHeading title="Your account" />
       <div className="mt-12 space-y-16">
         <section className="max-w-text space-y-2 wrap-break-word">

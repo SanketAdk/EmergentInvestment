@@ -1,19 +1,7 @@
 import type { Metadata } from "next";
-import { Archivo, Noto_Sans_Devanagari } from "next/font/google";
 import type { ReactNode } from "react";
+import { fontVariables } from "./fonts";
 import "./globals.css";
-
-const archivo = Archivo({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-archivo",
-});
-
-// Archivo has no Devanagari. The browser fetches this only for Nepali text.
-const devanagari = Noto_Sans_Devanagari({
-  subsets: ["devanagari"],
-  variable: "--font-devanagari",
-  preload: false,
-});
 
 export const metadata: Metadata = {
   title: {
@@ -25,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${devanagari.variable}`}>
+    <html lang="en" className={fontVariables}>
       <body className="theme-light flex min-h-dvh flex-col font-sans text-body antialiased">
         {children}
       </body>

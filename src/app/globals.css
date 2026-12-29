@@ -57,6 +57,84 @@
   color-scheme: dark;
 }
 
+/* The owner screens and the portal. The giant type is for the public site only. */
+:root {
+  --heading-width: 18ch;
+}
+
+.compact {
+  --heading-width: 36ch;
+  --text-body: 1rem;
+  --text-lead: 1.125rem;
+  --text-title: 1.25rem;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.25;
+  --text-display: clamp(1.625rem, 1.4rem + 0.9vw, 2.125rem);
+  --text-display--line-height: 1.2;
+  --spacing-section: clamp(2rem, 4vw, 3.5rem);
+}
+
+/* The buttons of the page editor stay at the top and must not cover the field in use. */
+html:has(#page-editor) {
+  scroll-padding-top: 12rem;
+}
+
+/* Text while it is being written. Close to what src/components/rich-text.tsx draws. */
+.rich-editor .ProseMirror {
+  min-height: 10rem;
+  padding: 1rem;
+  overflow-wrap: break-word;
+}
+.rich-editor .ProseMirror > * + * {
+  margin-top: 1rem;
+}
+.rich-editor h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.rich-editor h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.rich-editor ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+.rich-editor ol {
+  list-style: decimal;
+  padding-left: 2rem;
+}
+.rich-editor blockquote {
+  border-left: 4px solid var(--ink);
+  padding-left: 1.5rem;
+}
+.rich-editor a {
+  text-decoration: underline;
+}
+.rich-editor table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rich-editor th,
+.rich-editor td {
+  border: 1px solid var(--control);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+.rich-editor img {
+  max-width: 100%;
+  max-height: 20rem;
+}
+.rich-editor img.ProseMirror-selectednode {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.rich-editor .selectedCell {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
 @layer base {
   .theme-light,
   .theme-dark {

@@ -19,6 +19,14 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+const fakeMenu = {
+  links: Array.from({ length: 8 }, (_, index) => ({
+    label: index % 2 ? "FAKE short" : "FAKE label with exactly forty characters",
+    href: index === 1 ? "/dev/components" : `/fake-${index}`,
+  })),
+  login: "Investor Login",
+};
+
 const fakeItems: ResearchItem[] = [
   {
     id: "1",
@@ -148,6 +156,8 @@ export default function ComponentsPage() {
 
   return (
     <>
+      {/* Eight links, some with the longest label. Then the login alone. */}
+      <SiteHeader menu={fakeMenu} />
       <SiteHeader />
       <main>
         <div className="mx-auto max-w-page px-gutter py-16">

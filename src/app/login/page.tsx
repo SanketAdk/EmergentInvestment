@@ -5,6 +5,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import { Notice } from "@/components/notice";
 import { PageHeading } from "@/components/page-heading";
 import { PrivateShell } from "@/components/private-shell";
+import { LiveHeaderOrLogin } from "@/components/site-header";
 import { SiteShell } from "@/components/site-shell";
 import { TextLink } from "@/components/text-link";
 import { messages } from "@/lib/auth/messages";
@@ -35,7 +36,7 @@ export default async function LoginPage() {
   }
 
   return (
-    <SiteShell>
+    <SiteShell header={<LiveHeaderOrLogin />}>
       <section className="mx-auto max-w-page px-gutter py-section">
         <PageHeading title="Investor Login" />
         <div className="mt-12 space-y-12">

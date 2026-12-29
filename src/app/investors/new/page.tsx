@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Add an investor", robots: { index: f
 export default async function NewInvestorPage() {
   await requireOwner("/investors");
   return (
-    <PrivateShell area="Investor management" menu={ownerMenu} logOutTo="/investors">
+    <PrivateShell area="Investor management" menu={ownerMenu} current="/investors" logOutTo="/investors">
       <PageHeading title="Add an investor" />
       <div className="mt-12">
         <AddInvestorForm />

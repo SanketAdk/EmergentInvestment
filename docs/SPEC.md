@@ -31,12 +31,12 @@ One thing is never simplified: access control. Exclusive research must not reach
 
 | Area | For | Address | What it holds |
 |---|---|---|---|
-| Public site | everyone | `/` | home, research list and article, documents, contact, disclaimer, privacy, any page the owner adds |
+| Public site | everyone | `/` | home with the contact section, `/insights` with public articles, `/documents` with public PDFs, disclaimer, privacy, any page the owner adds |
 | Investor portal | investors | `/login`, then `/portal` | one dated list of what they may read, reading page, account page |
 | Site management | owner | `/admin` | pages and layout, public research, media, menus and settings, activity log |
 | Investor management | owner | `/investors` | investor accounts and passwords, exclusive articles and documents, who can read what |
 
-- The public menu always shows "Investor Login", linking to `/login`.
+- The public menu always ends with a link to `/login`. The owner can change its label, "Investor Login", but cannot remove it.
 - `/investors` belongs to the owner. Investors never use it.
 - Nothing public links to `/admin` or `/investors`.
 - One owner account opens both `/admin` and `/investors`. Signed out, each shows the owner login.
@@ -89,7 +89,7 @@ Eight section types
 5. Featured research
 6. Featured documents
 7. Call to action
-8. Contact with map
+8. Contact, with map, social links and a message form (section 11)
 
 What stays with the developer
 - Fonts, spacing, new section types, login and permission rules.
@@ -161,7 +161,7 @@ This overrides the stage prompts.
 
 1. **The database decides.** Row Level Security is on for every table, with no access unless a policy grants it. The server checks as well. Hiding a button is never protection.
 2. **Roles live in `profiles`**, never in user metadata, which users can edit.
-3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address for images.
+3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, signed uploads by the owner (section 9), and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address, for images everywhere and for uploads in `/admin`.
 4. **The secret key is used in one server-only module**, and only after the caller is confirmed as owner. The exceptions are:
    - the login lookup and login throttling;
    - checking a password and refreshing a session, because Supabase accepts the visitor's address only with this key (section 11). Both answer with an ordinary user session, still under Row Level Security;
@@ -180,11 +180,100 @@ This overrides the stage prompts.
 - The owner menu shows clearly which area is open, and "Site" becomes "Website".
 - The development server runs on port 3100. The browser tests keep port 3000.
 
+**Pages, drafts and saved versions (stage 5)**
+- A draft lives only in `revisions`, never beside live content. The live row changes only through `publish_page`.
+- Each editor remembers the version it opened. The database refuses a save or publish if a newer version exists, and the owner chooses which to keep. Nothing is lost, because every save stays in history.
+- The latest 30 versions of each item are kept, and every published one.
+- The home page is made by a migration, because the seed is only for fake local data. It cannot be deleted, hidden, unpublished or moved: the database enforces it.
+- Changing the address of a page takes effect at once, with no redirect from the old one. For a live page the owner is warned first.
+- Public pages are made on their first visit and then stored, so a build needs no database. `SUPABASE_URL` must be set when building.
+- If the database cannot be read, the page answers 500 with "temporarily unavailable". That is never stored, and never turned into "not found".
+- A damaged or unknown section is left out of the public page and logged by page and place only, never its content. The editor tells the owner about it.
+- The page screens send every change to one owner-only request handler, `/admin/pages/request`, and not to server actions. A server action would redirect an owner whose session has ended, and what they typed would be lost. The handler checks that the request comes from this site, checks the owner, validates, and never redirects.
+- If the owner's session ends while editing, a refused save keeps everything on the screen and says how to log in again in another tab.
+- Next.js refreshes a public page after the answer has been sent, and does not report a failure. So after each change the owner's browser opens the public address and compares its publish time. If the site does not show the change, the owner is told that it is saved but may not show yet, with a "Refresh the site" button. The button is also always at the end of the list of pages.
+- A draft may be unfinished. Publishing asks for everything that visitors will see. Hidden sections are not asked for.
+- A damaged section must be removed before the page can be saved again. The old version stays in history.
+- Preview saves the draft first, then shows it in a frame at phone and desktop width. Only that one address may be framed, and only by our own site.
+- Restoring an old version makes it the newest draft. Nothing is removed from history, and visitors see nothing until it is published. Damaged sections are left out, and the owner is told.
+- No screen uses the words slug, revision, JSON or bucket.
+
+**The public menu (stage 5)**
+- Every page but the home page has a tick box "Show in the menu", ticked for new pages. It works at once and is not part of the draft. A ticked page has its link while visitors can see the page.
+- The order, the web links and the label of the login are in the `menu` row of `site_settings`, which visitors may read. For a page that row holds only the id. The title, address, tick and label are in `pages`, so the rules of the database hide them for a draft or a hidden page.
+- So nothing has to be copied when a page is hidden, moved, renamed or deleted: its link follows. A page without a place yet goes last, before the login.
+- `/admin/menu` saves the whole menu through `save_menu`, or nothing. It refuses if the menu was saved elsewhere since.
+- A web link is an https address, a mailto: link, or an address on this site that starts with one `/`. Everything else is refused, on the screen and on the server, and so are `/admin` and `/investors`. The address of one of the owner's pages is refused too, because that link would not follow the page. Built-in addresses are allowed, so the menu can link to `/insights` and `/documents` without a change to its code.
+- The menu is stored with each public page, so a change to it refreshes all of them. The owner's browser then checks the home page for the new menu.
+- If the menu cannot be read, a public page answers 500 as above and is not stored. `/login` still opens, with the login link only. "Page not found" in the private areas is made at build time, so it has the login link only.
+- "Contact" points to "Get in touch" on the home page. Stage 7 points it to the contact section. There is no separate contact page.
+
 **Images on public pages (stage 5)**
 - The browser may load them directly from a separate public Supabase bucket. This is a deliberate exception to rule 3, only for images that are already public.
 - PDFs, and images in exclusive or draft items, stay in the private bucket.
 - Draft images are private, so publishing a public item copies its images to the public bucket.
 - The Content Security Policy allows only that Supabase address for images.
+- The owner's browser draws each image again, at most 2000 pixels on its longer side, before sending it. This also removes hidden details such as the place where a photo was taken.
+- It goes to the private bucket by a signed link for one new file. The server then reads the file itself, and removes it if it is not a real JPEG, PNG or WebP. Only after that can a page use it.
+- Publishing makes the public copies before the page changes. If a copy fails, the live page stays as it was. Images in a hidden section stay private.
+- After publishing, hiding, unpublishing or deleting a page, a public copy is removed when no live page shows it. Every live page is checked. This is finished before the owner gets an answer. If a copy could not be removed, the owner is told that an image is still public, with a "Try again" button. A copy that someone already downloaded, or that a browser still keeps (up to an hour), cannot be recalled.
+- When an image is added, private uploads older than 7 days that no saved version uses are removed, and also files whose upload was not finished within a day.
+- Stage 6 must add public research to the check in `src/lib/images/public-copies.ts`, and investors and PDFs to `/files/[id]`.
+
+**The menu at launch (stages 6 and 7)**
+- Home, Insights, Documents, Contact, Investor Login, in this order.
+- Home is a link to `/`. The home page keeps no tick box, because the database refuses one. The owner can add the link at `/admin/menu` as a web link with the address `/`.
+- Contact scrolls to the contact section on the home page.
+
+**Public research (stage 6)**
+- `/insights` lists the public articles and `/documents` lists the public PDFs. They replace the single `/research` list that was planned before.
+- Only the owner uploads, from `/admin`.
+- An exclusive item never appears in either list, not even its title. It appears only in the portal, to those it was opened to.
+
+**Design notes for stage 6**
+
+Reuse as it is:
+- `RichTextField` in `src/components/pages/rich-text-field.tsx` for the body of an article, with `src/lib/rich-text/schema.ts` as the check on the server, and `RichText` in `src/components/rich-text.tsx` to show it. The schema is what keeps text safe, not the editor.
+- `uploadImage()`, `ImageUpload` and `ImageField` in `src/components/pages/`, with `/admin/images/request` and `src/lib/images/`.
+- `refuseUnlessOwner()` in `src/lib/auth/owner-request.ts`: one request handler that never redirects, as in `/admin/pages/request`. Also `LoggedOut`, `SiteCheck` and `useAskBeforeLeaving()`.
+- `refresh()` and `refreshAll()` in `src/lib/pages/refresh.ts`, and `visitorClient()` for all public reading.
+- `ResearchList` for both public lists and for the portal, which already shows it empty.
+
+Follow the pattern, but do not reuse the code:
+- `PageEditor`, `toPage()` and `src/lib/pages/run-command.ts` are made for pages with sections. An article is one text with a title, summary, category, tags and date. Write a smaller editor.
+- `save_page_draft`, `publish_page` and `unpublish_page` handle pages only. `revisions.publication_id` is ready, and publications need functions of their own with the same rules: a check of the version that was opened, 30 versions kept, and drafts only in `revisions`. Today the owner may also write `publications` directly. Decide whether to take that grant away.
+- `makePublic()` and `draftImages()` take sections. For an article, get the images with `imagesIn()` from the rich text schema.
+- `PreviewFrame` can show any address, but the security policy lets only `/admin/pages/[id]/frame` be framed. Extend `src/lib/security-headers.ts` by one exact address. `VersionList` sends page commands.
+
+Must change:
+- `/files/[id]` opens images for the owner only. It needs PDFs, investors, and visitors for public PDFs. Keep its order: look up as the current user, sign as the current user, 60 seconds, and the same 404 for every refusal.
+- The policies on `storage.objects` let only the owner read `private-files`, so nobody else can sign a link yet. Add policies that follow the rules of the publication the file belongs to, and test them for every kind of person.
+- `private-files` accepts only images of up to 5 MB. PDFs need another type and a higher limit, in that bucket or in a private one of their own. The hosted plan allows 50 MB per upload. A PDF goes by a signed upload link, and the server then checks that it really is a PDF.
+- The clean-up of unfinished uploads in `src/lib/images/clean-up.ts` knows only the names of images, so it skips PDFs.
+- `removeUnusedCopies()` must count the images of public articles as used. Otherwise publishing any page removes them from the site.
+- `insights` is not a reserved address yet. Add it to `reservedAddresses` and to `pages_slug_not_reserved` together: a unit test compares them. The migration fails if a page already has that address. Keep `research` reserved.
+- Public lists are stored, and `published_at` may be in the future. Such an item does not appear by itself when its time comes, so refuse future dates or refresh on time.
+- Every page of the portal, and everything about an exclusive item, is rendered on each request and never stored.
+
+Open question for Rabin, before planning:
+- Section 3 has the owner make exclusive items at `/investors`, while uploads are now "from `/admin`". Does that cover exclusive items too, or only public ones? The security policy allows uploads and private images in `/admin` only. If exclusive items stay at `/investors`, it must allow them there as well.
+
+**Contact section (stage 7)**
+- On the home page: address, phone, email, map, social links and a message form. There is no separate contact page.
+- The form has name, email, subject, which is a text field, and message.
+- The message is saved first. Then the owner gets an email through Resend. If the email fails, the message stays saved.
+- Only the owner reads messages, at `/admin/messages`, and can delete them. Visitors can never read one, not even their own.
+- The email comes from an address on our own domain and goes only to the owner, with `Reply-To` set to the visitor. The visitor gets no automatic copy: otherwise a stranger could use the form to send mail to others.
+- Everything typed is treated as plain text, on the screen and in the email.
+- The number of messages from one network address is limited. A hidden field catches simple spam programs. A short privacy note stands beside the form.
+- The Resend key is server-only. Rabin sets it. Without a key the form still saves messages.
+
+To settle when stage 7 is planned:
+- How a visitor's message is written. The secret key may not be used for it without a new exception in section 10. A database function that also applies the limit, like the one for logins, needs none.
+- Which address of the owner receives the email. Never the private address used to sign in, unless Rabin chooses it, and never one written in this repository.
+- The map. The security policy blocks frames and images from other sites, so an embedded map needs an exception. A link to a map does not.
+- Give the contact section a fixed place name for the menu link. Today's link uses the id of the "Get in touch" section, and breaks if that section is deleted.
+- Rabin verifies the domain at Resend, in the DNS settings, and checks that its free plan is enough.
 
 **Moving an article from public to exclusive (stage 6)**
 - First check whether another public page or item uses any of the same images. If so, stop the move and tell the owner where each one is used, until they replace it there.

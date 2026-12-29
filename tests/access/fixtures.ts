@@ -35,6 +35,8 @@ export const admin = adminClient();
 export function removeTestData(): void {
   runSql(`
     delete from public.publications where slug like ${lit(`${slugPrefix}%`)};
+    delete from public.pages where slug like ${lit(`${slugPrefix}%`)};
+    delete from public.media where alt like 'TEST access%';
     delete from public.activity_log where action like 'access-test%';
     delete from auth.users where raw_app_meta_data ? 'access_test';
   `);

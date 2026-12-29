@@ -17,7 +17,7 @@ export default async function InvestorsPage() {
   const [investors, lastSignIn] = await Promise.all([listInvestors(), lastSignInTexts(owner)]);
 
   return (
-    <PrivateShell area="Investor management" menu={ownerMenu} logOutTo="/investors">
+    <PrivateShell area="Investor management" menu={ownerMenu} current="/investors" logOutTo="/investors">
       <PageHeading title="Investors" />
       <ButtonLink href="/investors/new" className="mt-10">
         Add an investor

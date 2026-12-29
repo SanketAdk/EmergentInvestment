@@ -4,7 +4,7 @@ import { TextLink } from "./text-link";
 
 export function SiteFooter() {
   return (
-    <footer className="theme-dark">
+    <footer id="contact" className="theme-dark">
       <div className="mx-auto grid max-w-page gap-10 px-gutter py-16 md:grid-cols-2">
         <Logo />
         <div className="space-y-2">

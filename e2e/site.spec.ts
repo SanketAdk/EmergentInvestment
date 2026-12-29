@@ -1,4 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+const button = (page: Page) => page.getByRole("navigation", { name: "Main" }).locator("summary");
+
+/** By its address: the owner can change its label. */
+const loginLink = (page: Page) =>
+  page.getByRole("navigation", { name: "Main" }).locator('a[href="/login"]:visible');
+
+/** On a phone the links are behind a button. The menu may have any number of them. */
+async function openMenu(page: Page): Promise<void> {
+  if (await button(page).isVisible()) await button(page).click();
+}
 
 test("home page shows the company, contact details and no owner links", async ({
   page,
@@ -23,7 +34,8 @@ test("home page shows the company, contact details and no owner links", async ({
 
 test("Investor Login leads to the login page", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Investor Login" }).click();
+  await openMenu(page);
+  await loginLink(page).click();
   await expect(page).toHaveURL("/login");
   await expect(
     page.getByRole("heading", { level: 1, name: "Investor Login" }),
@@ -40,8 +52,16 @@ test("the keyboard reaches the content and the login link", async ({ page }) => 
   await expect(page.getByRole("main")).toBeFocused();
 
   await page.goto("/");
-  for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
-  const login = page.getByRole("link", { name: "Investor Login" });
+  // Past the skip link and the logo. On a phone, Enter then opens the menu.
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  if (await button(page).isVisible()) {
+    await expect(button(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  const login = loginLink(page);
+  await expect(login).toBeVisible();
+  const isFocused = () => login.evaluate((element) => element === document.activeElement);
+  for (let i = 0; i < 60 && !(await isFocused()); i++) await page.keyboard.press("Tab");
   await expect(login).toBeFocused();
   await expect(login).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");

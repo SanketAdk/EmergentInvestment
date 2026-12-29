@@ -7,11 +7,9 @@ export const site = {
   phoneHref: "tel:+9779840329488",
 } as const;
 
-/** Add an item only when its page exists. */
-export const mainMenu = [{ label: "Contact", href: "/#contact" }] as const;
-
 /**
  * A full page load, so use a plain <a> and not <Link>. The login has a stricter
  * Content Security Policy, and a policy belongs to the page that was loaded.
+ * The owner chooses its label, never its address.
  */
-export const investorLogin = { label: "Investor Login", href: "/login" } as const;
+export const loginAddress = "/login";

@@ -8,13 +8,15 @@ type Props = {
   /** Shown beside the logo, so the owner knows which area this is. */
   area: string;
   menu?: readonly { label: string; href: string }[];
+  /** The menu item that is open: its address. */
+  current?: string;
   /** The login to show after logging out. Without it there is no button. */
   logOutTo?: "/login" | "/admin" | "/investors";
   children: ReactNode;
 };
 
 /** The frame of the portal and of both owner areas. */
-export function PrivateShell({ area, menu = [], logOutTo, children }: Props) {
+export function PrivateShell({ area, menu = [], current, logOutTo, children }: Props) {
   const header = (
     <header className="theme-light border-b border-line">
       <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-8 gap-y-3 px-gutter py-5">
@@ -31,7 +33,10 @@ export function PrivateShell({ area, menu = [], logOutTo, children }: Props) {
                 <li key={href}>
                   <Link
                     href={href}
-                    className="inline-flex min-h-11 items-center text-small font-bold underline-offset-4 hover:underline"
+                    aria-current={href === current ? "true" : undefined}
+                    className={`inline-flex min-h-11 items-center border-b-4 text-small font-bold underline-offset-4 hover:underline ${
+                      href === current ? "border-ink" : "border-transparent"
+                    }`}
                   >
                     {label}
                   </Link>
@@ -50,7 +55,7 @@ export function PrivateShell({ area, menu = [], logOutTo, children }: Props) {
   );
   return (
     <SiteShell header={header} footer={null}>
-      <div className="mx-auto max-w-page px-gutter py-section">{children}</div>
+      <div className="compact mx-auto max-w-page px-gutter py-section text-body">{children}</div>
     </SiteShell>
   );
 }
@@ -61,7 +66,7 @@ export const portalMenu = [
 ] as const;
 
 export const ownerMenu = [
-  { label: "Site", href: "/admin" },
+  { label: "Website", href: "/admin" },
   { label: "Investors", href: "/investors" },
   { label: "Your account", href: "/admin/account" },
 ] as const;

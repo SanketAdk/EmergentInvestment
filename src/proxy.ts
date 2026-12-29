@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { privateContentSecurityPolicy } from "@/lib/security-headers";
+import { privateContentSecurityPolicy, privateFilesAddress } from "@/lib/security-headers";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { createUserClient } from "@/lib/supabase/user-client";
 import { visitorAddress } from "@/lib/supabase/visitor-address";
@@ -11,7 +11,12 @@ import { visitorAddress } from "@/lib/supabase/visitor-address";
  */
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const policy = privateContentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
+  const policy = privateContentSecurityPolicy(
+    nonce,
+    process.env.NODE_ENV === "development",
+    request.nextUrl.pathname,
+    privateFilesAddress(process.env.SUPABASE_URL),
+  );
 
   // Next.js reads the nonce from the request and puts it on its own scripts.
   const answer = () => {

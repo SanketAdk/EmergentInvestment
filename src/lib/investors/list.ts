@@ -1,5 +1,6 @@
 import "server-only";
 import type { ReadyOwner } from "@/lib/auth/types";
+import { dateAndTime } from "@/lib/dates";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { lastSignIns } from "@/lib/supabase/secret";
 import { userClient } from "@/lib/supabase/user-client";
@@ -54,12 +55,6 @@ export async function findInvestor(id: string): Promise<Investor | null> {
   if (error) throw error;
   return data && toInvestor(data);
 }
-
-const dateAndTime = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "long",
-  timeStyle: "short",
-  timeZone: "Asia/Kathmandu",
-});
 
 /** Ready to show, by account id. A failure must not hide the list itself. */
 export async function lastSignInTexts(owner: ReadyOwner): Promise<(id: string) => string> {
