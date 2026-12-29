@@ -19,6 +19,40 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"media": {
+                  Row: {
+                    "alt": string,"created_at": string,"decorative": boolean,"height": number,"id": string,"mime_type": string,"path": string,"publication_id": string | null,"visibility": string,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alt"?: string,"created_at"?: string,"decorative"?: boolean,"height": number,"id"?: string,"mime_type": string,"path": string,"publication_id"?: string | null,"visibility"?: string,"width": number
+                  }
+                  Update: {
+                    "alt"?: string,"created_at"?: string,"decorative"?: boolean,"height"?: number,"id"?: string,"mime_type"?: string,"path"?: string,"publication_id"?: string | null,"visibility"?: string,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "media_publication_id_fkey"
+      columns: ["publication_id"]
+isOneToOne: false
+      referencedRelation: "publications"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pages": {
+                  Row: {
+                    "created_at": string,"hidden": boolean,"id": string,"published_at": string | null,"search_description": string | null,"search_title": string | null,"sections": Json,"slug": string,"status": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: Json,"slug": string,"status"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: Json,"slug"?: string,"status"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"phone": string | null,"role": string,"status": string,"updated_at": string
@@ -85,6 +119,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"revisions": {
+                  Row: {
+                    "content": Json,"id": string,"number": number,"page_id": string | null,"publication_id": string | null,"published_at": string | null,"saved_at": string,"saved_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": Json,"id"?: string,"number": number,"page_id"?: string | null,"publication_id"?: string | null,"published_at"?: string | null,"saved_at"?: string,"saved_by"?: string | null
+                  }
+                  Update: {
+                    "content"?: Json,"id"?: string,"number"?: number,"page_id"?: string | null,"publication_id"?: string | null,"published_at"?: string | null,"saved_at"?: string,"saved_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "revisions_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "revisions_publication_id_fkey"
+      columns: ["publication_id"]
+isOneToOne: false
+      referencedRelation: "publications"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "revisions_saved_by_fkey"
+      columns: ["saved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"site_settings": {
+                  Row: {
+                    "key": string,"updated_at": string,"value": Json
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"updated_at"?: string,"value": Json
+                  }
+                  Update: {
+                    "key"?: string,"updated_at"?: string,"value"?: Json
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -97,8 +177,20 @@ isOneToOne: false
 "clear_login_attempts":
 { Args: { "account_hash": string,"ip_hash": string }; Returns: undefined
                            },
+"create_page":
+{ Args: { "new_slug": string,"new_title": string }; Returns: string
+                           },
 "end_sessions":
 { Args: { "user_id": string }; Returns: undefined
+                           },
+"publish_page":
+{ Args: { "opened_revision": string,"target_page": string }; Returns: undefined
+                           },
+"save_page_draft":
+{ Args: { "new_content": Json,"opened_revision": string,"target_page": string }; Returns: string
+                           },
+"unpublish_page":
+{ Args: { "target_page": string }; Returns: undefined
                            }
           }
           Enums: {

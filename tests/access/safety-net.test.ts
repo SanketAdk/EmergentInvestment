@@ -12,6 +12,13 @@ const publicationWrite = [
 ];
 const publicationRead = ["id", ...publicationWrite, "created_at", "updated_at"];
 
+const pageChange = ["slug", "hidden"];
+const mediaVisitor = [
+  "id", "path", "alt", "decorative", "mime_type", "width", "height", "visibility",
+];
+const mediaAdd = ["path", "alt", "decorative", "mime_type", "width", "height", "publication_id"];
+const mediaEdit = ["alt", "decorative", "visibility", "publication_id"];
+
 const columns = (role: string, action: string, table: string, names: string[]) =>
   names.map((name) => `${role} ${action} ${table}.${name}`);
 
@@ -57,6 +64,14 @@ test("whole-table grants are exactly these", () => {
       "authenticated DELETE public.publication_access",
       "authenticated SELECT public.activity_log",
       "service_role SELECT public.activity_log",
+      "anon SELECT public.pages",
+      "authenticated SELECT public.pages",
+      "authenticated DELETE public.pages",
+      "authenticated SELECT public.revisions",
+      "authenticated SELECT public.media",
+      "authenticated DELETE public.media",
+      "anon SELECT public.site_settings",
+      "authenticated SELECT public.site_settings",
     ].sort(),
   );
 });
@@ -80,6 +95,11 @@ test("column grants are exactly these", () => {
       ...columns("authenticated", "UPDATE", "publications", publicationWrite),
       ...columns("authenticated", "INSERT", "publication_access", ["publication_id", "investor_id"]),
       ...columns("authenticated", "INSERT", "activity_log", ["action", "target_id", "target_label"]),
+      ...columns("authenticated", "UPDATE", "pages", pageChange),
+      ...columns("anon", "SELECT", "media", mediaVisitor),
+      ...columns("authenticated", "INSERT", "media", mediaAdd),
+      ...columns("authenticated", "UPDATE", "media", mediaEdit),
+      ...columns("authenticated", "UPDATE", "site_settings", ["value"]),
       ...columns("service_role", "INSERT", "activity_log", ["actor", "action", "target_id", "target_label"]),
     ].sort(),
   );
@@ -102,11 +122,31 @@ test("our functions can be run by exactly these roles", () => {
       "authenticated private.is_active_investor",
       "authenticated private.has_live_session",
       "authenticated private.has_grant",
+      "authenticated public.create_page",
+      "authenticated public.save_page_draft",
+      "authenticated public.publish_page",
+      "authenticated public.unpublish_page",
       "service_role public.end_sessions",
       "service_role public.begin_login_attempt",
       "service_role public.clear_login_attempts",
     ].sort(),
   );
+});
+
+test("files are guarded by exactly these policies", () => {
+  const rows = queryRows<{ line: string }>(`
+    select cmd || ' ' || array_to_string(roles, ',') || ': ' || policyname as line
+    from pg_policies where schemaname = 'storage' and tablename = 'objects'
+  `);
+  expect(rows.map((row) => row.line).sort()).toEqual([
+    "DELETE authenticated: The owner deletes files",
+    "INSERT authenticated: The owner adds files",
+    "SELECT authenticated: The owner reads files",
+  ]);
+  expect(queryRows("select id, public from storage.buckets order by id")).toEqual([
+    { id: "private-files", public: false },
+    { id: "public-images", public: true },
+  ]);
 });
 
 test("these tools refuse an address that is not on this computer", () => {
