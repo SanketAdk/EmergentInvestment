@@ -16,6 +16,9 @@ type Action =
   | "page.shown"
   | "page.address-changed"
   | "page.deleted"
+  | "page.added-to-menu"
+  | "page.removed-from-menu"
+  | "menu.changed"
   | "owner.password-changed"
   | "owner.authenticator-added"
   | "owner.authenticator-removed";

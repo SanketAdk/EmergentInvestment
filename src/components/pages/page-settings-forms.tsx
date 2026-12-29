@@ -11,7 +11,7 @@ import { LoggedOut } from "./logged-out";
 import { send } from "./send";
 import { SiteCheck } from "./site-check";
 
-type Props = { id: string; title: string; slug: string; isDraft: boolean };
+type Props = { id: string; title: string; slug: string; isDraft: boolean; inMenu: boolean };
 
 function useCommand() {
   const [working, setWorking] = useState(false);
@@ -35,7 +35,7 @@ function Problem({ reply, button }: { reply: Reply | undefined; button: string }
   return null;
 }
 
-/** The address and delete forms. Once the page is deleted, only the result is left. */
+/** The address, menu and delete forms. Once the page is deleted, only the result is left. */
 export function PageSettingsForms(page: Props) {
   const [deleted, setDeleted] = useState<Extract<Reply, { result: "done" }> | null>(null);
   if (deleted) {
@@ -51,6 +51,10 @@ export function PageSettingsForms(page: Props) {
       <section className="space-y-6">
         <h2 className="text-title font-bold">Address</h2>
         <AddressForm {...page} />
+      </section>
+      <section id="menu" className="space-y-6">
+        <h2 className="text-title font-bold">Menu</h2>
+        <MenuForm {...page} />
       </section>
       <section className="space-y-6">
         <h2 className="text-title font-bold">Delete</h2>
@@ -116,6 +120,36 @@ function AddressForm({ id, slug, isDraft }: Props) {
         Change address
       </Button>
     </form>
+  );
+}
+
+/** Works at once. The box changes only when the server says that it is done. */
+function MenuForm(page: Props) {
+  const hydrated = useHydrated();
+  const { run, working, reply, round } = useCommand();
+  const [inMenu, setInMenu] = useState(page.inMenu);
+
+  async function change(ticked: boolean) {
+    const answer = await run({ do: "in-menu", id: page.id, inMenu: ticked });
+    if (answer.result === "done") setInMenu(ticked);
+  }
+
+  return (
+    <div className="space-y-6">
+      <Problem reply={reply} button="Show in the menu" />
+      {reply?.result === "done" ? <SiteCheck key={round} reply={reply} /> : null}
+      <CheckField
+        id="in-menu"
+        label="Show in the menu"
+        checked={inMenu}
+        disabled={!hydrated || working}
+        onChange={(event) => void change(event.target.checked)}
+      />
+      <p className="max-w-text">
+        This changes at once. Visitors see the link only while they can see the page. Its place and its
+        label are on the <TextLink href="/admin/menu">menu screen</TextLink>.
+      </p>
+    </div>
   );
 }
 

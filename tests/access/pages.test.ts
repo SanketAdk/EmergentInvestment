@@ -197,6 +197,7 @@ describe.each(everyoneElse)("%s", (who) => {
     for (const { error } of await Promise.all(calls)) expect(error?.code).toBe(refused);
 
     await clients[who].from("pages").update({ hidden: true }).eq("id", page);
+    await clients[who].from("pages").update({ in_menu: false }).eq("id", page);
     await clients[who].from("pages").delete().eq("id", page);
     expect(
       queryRows(`select title, status, hidden from public.pages where slug = ${lit(live)}`),
@@ -233,6 +234,108 @@ describe.each(everyoneElse)("%s", (who) => {
     const before = queryRows("select key, value from public.site_settings order by key");
     await clients[who].from("site_settings").update({ value: {} }).neq("key", "");
     expect(queryRows("select key, value from public.site_settings order by key")).toEqual(before);
+  });
+});
+
+describe("the menu", () => {
+  const label = "TEST secret label";
+  const menuRow = () =>
+    queryRows<{ value: object; updated_at: string }>(
+      "select value, updated_at from public.site_settings where key = 'menu'",
+    )[0];
+  /** What the person who runs these tests had in the menu. */
+  let before: object | undefined;
+
+  const saveMenu = (client: Client, change: object = {}) =>
+    client.rpc("save_menu", {
+      opened: menuRow()?.updated_at,
+      new_menu: before,
+      page_labels: {},
+      removed_pages: [],
+      ...change,
+    });
+  const inMenu = (slug: string) =>
+    queryRows(`select in_menu, menu_label from public.pages where slug = ${lit(slug)}`)[0];
+
+  beforeAll(() => {
+    before = menuRow()?.value;
+    expect(before).toBeDefined();
+  });
+  afterAll(() => {
+    if (!before) return;
+    const value = lit(JSON.stringify(before));
+    runSql(`update public.site_settings set value = ${value} where key = 'menu';`);
+  });
+
+  test("the owner saves labels, which nobody else reads for a draft or a hidden page", async () => {
+    const labels = Object.fromEntries([live, hidden, draft].map((slug) => [ids[slug], label]));
+    const { data, error } = await saveMenu(asOwner, { page_labels: labels });
+    expect(error).toBeNull();
+    expect(new Date(String(data))).toEqual(new Date(String(menuRow()?.updated_at)));
+
+    for (const who of everyoneElse) {
+      const seen = await clients[who].from("pages").select("slug").eq("menu_label", label);
+      expect(seen.data, who).toEqual([{ slug: live }]);
+      const settings = await clients[who].from("site_settings").select("value").eq("key", "menu");
+      expect(settings.data, who).toHaveLength(1);
+      expect(JSON.stringify(settings.data), who).not.toContain(label);
+    }
+  });
+
+  test("nobody else saves it", async () => {
+    const row = menuRow();
+    const change = { new_menu: {}, page_labels: { [String(ids[live])]: "x" }, removed_pages: [ids[live]] };
+    for (const who of everyoneElse) {
+      expect((await saveMenu(clients[who], change)).error?.code, who).toBe(refused);
+    }
+    expect(menuRow()).toEqual(row);
+    expect(inMenu(live)).toEqual({ in_menu: true, menu_label: label });
+  });
+
+  test("a second tab cannot overwrite it, and a refused save changes nothing", async () => {
+    const opened = menuRow()?.updated_at;
+    expect((await saveMenu(asOwner, { opened })).error).toBeNull();
+    const row = menuRow();
+    const labels = { [String(ids[live])]: "TEST late" };
+    const late = await saveMenu(asOwner, { opened, new_menu: {}, page_labels: labels });
+    expect(late.error?.code).toBe(savedElsewhere);
+    // One label is too long, so the menu and the other label are not saved either.
+    const long = { ...labels, [String(ids[draft])]: "x".repeat(41) };
+    const refusedSave = await saveMenu(asOwner, { new_menu: {}, page_labels: long });
+    expect(refusedSave.error?.code).toBe(brokenRule);
+    expect(menuRow()).toEqual(row);
+    expect(inMenu(live)).toEqual({ in_menu: true, menu_label: label });
+  });
+
+  test("removing a link unticks the page and leaves it on the site", async () => {
+    const page = String(ids[live]);
+    const { error } = await saveMenu(asOwner, { page_labels: { [page]: " " }, removed_pages: [page] });
+    expect(error).toBeNull();
+    expect(inMenu(live)).toEqual({ in_menu: false, menu_label: null });
+    expect(livePage(live)?.status).toBe("published");
+    const back = await asOwner.from("pages").update({ in_menu: true }).eq("id", page).select("id");
+    expect(back.data).toHaveLength(1);
+  });
+
+  test("a new page is ticked unless the owner says no, and the home page never is", async () => {
+    await newPage("access-test-ticked", "TEST ticked");
+    await call("create_page", {
+      new_slug: "access-test-unticked", new_title: "TEST unticked", show_in_menu: false,
+    });
+    expect(inMenu("access-test-ticked")).toEqual({ in_menu: true, menu_label: null });
+    expect(inMenu("access-test-unticked")).toEqual({ in_menu: false, menu_label: null });
+
+    const [home] = queryRows<{ id: string }>("select id from public.pages where slug = 'home'");
+    const ticked = await asOwner.from("pages").update({ in_menu: true }).eq("id", home?.id).select("id");
+    expect(ticked.data).toEqual([]);
+    expect((await saveMenu(asOwner, { page_labels: { [String(home?.id)]: "x" } })).error).toBeNull();
+    expect(inMenu("home")).toEqual({ in_menu: false, menu_label: null });
+    expect(() => runSql("update public.pages set in_menu = true where slug = 'home';")).toThrow();
+  });
+
+  test("a label cannot be written past the function", async () => {
+    const direct = await asOwner.from("pages").update({ menu_label: "x" }).eq("id", ids[live]);
+    expect(direct.error?.code).toBe(refused);
   });
 });
 

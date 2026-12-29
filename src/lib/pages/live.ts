@@ -1,17 +1,10 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import type { ImageSources } from "@/components/content-image";
-import type { Database } from "@/lib/database.types";
 import { publicImagesAddress } from "@/lib/security-headers";
-import { safeReason } from "@/lib/supabase/safe-reason";
 import { setting } from "@/lib/supabase/settings";
+import { unavailable, visitorClient } from "@/lib/supabase/visitor-client";
 import { readSections, type Section, sectionImages } from "@/sections/registry";
-
-/*
- * Reads what a visitor may read, as a visitor: no cookies and no secret key. So
- * a page made here and stored for everyone can never hold anything private.
- */
 
 export type LivePage = {
   title: string;
@@ -22,25 +15,6 @@ export type LivePage = {
   sections: Section[];
   images: ImageSources;
 };
-
-// No cache option on purpose: `no-store` would make every public page dynamic,
-// and without an option Next.js 16 does not keep the answer beyond the page.
-const withTimeLimit: typeof fetch = (input, init) =>
-  fetch(input, { ...init, signal: AbortSignal.timeout(8_000) });
-
-function visitorClient() {
-  return createClient<Database>(setting("SUPABASE_URL"), setting("SUPABASE_PUBLISHABLE_KEY"), {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    // The visitor is waiting, so say at once that the page is unavailable.
-    db: { retry: false },
-    global: { fetch: withTimeLimit },
-  });
-}
-
-/** Never treat a failure as "no such page": that answer would be stored. */
-function unavailable(error: unknown): never {
-  throw new Error(`A public page could not be read: ${safeReason(error)}`);
-}
 
 /** Null means that there is no such page. It throws when the database cannot be read. */
 export const readLivePage = cache(async (slug: string): Promise<LivePage | null> => {

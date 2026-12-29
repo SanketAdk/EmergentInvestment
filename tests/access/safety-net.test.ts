@@ -12,7 +12,7 @@ const publicationWrite = [
 ];
 const publicationRead = ["id", ...publicationWrite, "created_at", "updated_at"];
 
-const pageChange = ["slug", "hidden"];
+const pageChange = ["slug", "hidden", "in_menu"];
 const mediaVisitor = [
   "id", "path", "alt", "decorative", "mime_type", "width", "height", "visibility",
 ];
@@ -126,6 +126,7 @@ test("our functions can be run by exactly these roles", () => {
       "authenticated public.save_page_draft",
       "authenticated public.publish_page",
       "authenticated public.unpublish_page",
+      "authenticated public.save_menu",
       "service_role public.end_sessions",
       "service_role public.begin_login_attempt",
       "service_role public.clear_login_attempts",

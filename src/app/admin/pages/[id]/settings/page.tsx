@@ -10,7 +10,7 @@ import { homeSlug } from "@/lib/pages/address";
 import { findPage } from "@/lib/pages/read";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Change address or delete", robots: { index: false } };
+export const metadata: Metadata = { title: "Address, menu or delete", robots: { index: false } };
 
 export default async function PageSettingsPage({ params }: { params: Promise<{ id: string }> }) {
   await requireOwner("/admin");
@@ -27,7 +27,8 @@ export default async function PageSettingsPage({ params }: { params: Promise<{ i
       <div className="mt-10">
         {page.slug === homeSlug ? (
           <p className="max-w-text">
-            The home page is always at the start of the site. It cannot be moved or deleted.
+            The home page is always at the start of the site. It cannot be moved or deleted, and
+            the logo links to it, so it is not in the menu.
           </p>
         ) : (
           <PageSettingsForms
@@ -35,6 +36,7 @@ export default async function PageSettingsPage({ params }: { params: Promise<{ i
             title={page.title}
             slug={page.slug}
             isDraft={page.state === "draft"}
+            inMenu={page.inMenu}
           />
         )}
       </div>

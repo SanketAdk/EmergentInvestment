@@ -2,7 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/button";
-import { FormField } from "@/components/form-field";
+import { CheckField, FormField } from "@/components/form-field";
 import { useHydrated } from "@/components/investors/hydrated";
 import { Notice } from "@/components/notice";
 import { suggestAddress } from "@/lib/pages/address";
@@ -27,6 +27,7 @@ export function AddPageForm() {
       do: "add",
       title: String(form.get("title") ?? ""),
       address: String(form.get("address") ?? ""),
+      inMenu: form.get("inMenu") === "on",
     });
     if (answer.result === "done" && answer.id) {
       // The full page load is needed. After router.push() the browser's Back button
@@ -67,6 +68,12 @@ export function AddPageForm() {
         spellCheck={false}
         error={problems.address}
         required
+      />
+      <CheckField
+        id="inMenu"
+        name="inMenu"
+        label="Show in the menu when it is published"
+        defaultChecked
       />
       <Button type="submit" working={working} disabled={!hydrated}>
         Add page

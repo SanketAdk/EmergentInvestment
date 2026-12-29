@@ -41,14 +41,14 @@ isOneToOne: false
                   ]
                 },"pages": {
                   Row: {
-                    "created_at": string,"hidden": boolean,"id": string,"published_at": string | null,"search_description": string | null,"search_title": string | null,"sections": NonNullable<Json>,"slug": string,"status": string,"title": string,"updated_at": string
+                    "created_at": string,"hidden": boolean,"id": string,"in_menu": boolean,"menu_label": string | null,"published_at": string | null,"search_description": string | null,"search_title": string | null,"sections": NonNullable<Json>,"slug": string,"status": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: NonNullable<Json>,"slug": string,"status"?: string,"title": string,"updated_at"?: string
+                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"in_menu"?: boolean,"menu_label"?: string | null,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: NonNullable<Json>,"slug": string,"status"?: string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: NonNullable<Json>,"slug"?: string,"status"?: string,"title"?: string,"updated_at"?: string
+                    "created_at"?: string,"hidden"?: boolean,"id"?: string,"in_menu"?: boolean,"menu_label"?: string | null,"published_at"?: string | null,"search_description"?: string | null,"search_title"?: string | null,"sections"?: NonNullable<Json>,"slug"?: string,"status"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -178,13 +178,16 @@ isOneToOne: false
 { Args: { "account_hash": string,"ip_hash": string }; Returns: undefined
                            },
 "create_page":
-{ Args: { "new_slug": string,"new_title": string }; Returns: string
+{ Args: { "new_slug": string,"new_title": string,"show_in_menu"?: boolean }; Returns: string
                            },
 "end_sessions":
 { Args: { "user_id": string }; Returns: undefined
                            },
 "publish_page":
 { Args: { "opened_revision": string,"target_page": string }; Returns: undefined
+                           },
+"save_menu":
+{ Args: { "new_menu": Json,"opened": string,"page_labels": Json,"removed_pages": string[] }; Returns: string
                            },
 "save_page_draft":
 { Args: { "new_content": Json,"opened_revision": string,"target_page": string }; Returns: string

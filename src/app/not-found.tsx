@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import { ButtonLink } from "@/components/button";
-import { PageHeading } from "@/components/page-heading";
+import { PageNotFound } from "@/components/page-not-found";
 import { SiteShell } from "@/components/site-shell";
 
 export const metadata: Metadata = { title: "Page not found" };
 
+/** For the private areas. It is made at build time, without a database, so it has no menu. */
 export default function NotFound() {
   return (
     <SiteShell>
-      <section className="mx-auto max-w-page px-gutter py-section">
-        <PageHeading title="Page not found" />
-        <ButtonLink href="/" className="mt-10">
-          Go to the home page
-        </ButtonLink>
-      </section>
+      <PageNotFound />
     </SiteShell>
   );
 }

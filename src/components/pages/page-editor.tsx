@@ -23,6 +23,7 @@ type Props = {
   path: string;
   isHome: boolean;
   state: PageState;
+  inMenu: boolean;
   version: Version;
   values: EditorValues;
 };
@@ -191,6 +192,24 @@ export function PageEditor(props: Props) {
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-small">
           <p>{stateLabels[state]}</p>
+          <p>
+            <span>
+              {isHome ? "Not in the menu: the logo links here" : menuText(props.inMenu, state)}
+            </span>
+            {isHome ? null : (
+              <>
+                {" "}
+                {/* Not a new tab: this asks first if something is not saved. */}
+                <a
+                  href={`${editor}/settings#menu`}
+                  aria-label="Change whether this page is in the menu"
+                  className="underline decoration-2 underline-offset-4"
+                >
+                  Change
+                </a>
+              </>
+            )}
+          </p>
           <p className="text-muted">Last saved: {version.savedAt}</p>
           <UnsavedChanges control={form.control} saved={saved} leaving={leaving !== null} />
           {/* A full page load, for the same reason as above. */}
@@ -312,6 +331,12 @@ export function PageEditor(props: Props) {
       </section>
     </div>
   );
+}
+
+function menuText(inMenu: boolean, state: PageState): string {
+  if (!inMenu) return "Not in the menu";
+  if (state === "draft") return "In the menu once it is published";
+  return state === "hidden" ? "In the menu once it is shown again" : "In the menu";
 }
 
 type OutcomeProps = {

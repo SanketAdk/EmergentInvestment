@@ -32,6 +32,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
         path={pathOf(page.slug)}
         isHome={page.slug === homeSlug}
         state={page.state}
+        inMenu={page.inMenu}
         version={page.version}
         values={{
           ...rest,

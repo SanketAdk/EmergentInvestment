@@ -1,14 +1,12 @@
 import { z } from "zod";
-import { safeLink } from "@/lib/links";
+import { storedMenu } from "@/lib/menu/schema";
 
 const line = z.string().trim().max(300);
 const socialLink = z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(500)]);
 
-/** What each row of site_settings holds. Stage 7 adds the screen that edits them. */
+/** What each row of site_settings holds. The menu has its screen; stage 7 adds the others. */
 export const settingSchemas = {
-  menu: z.object({
-    items: z.array(z.object({ label: line.min(1), href: safeLink })).max(12),
-  }),
+  menu: storedMenu,
   footer: z.object({ note: line }),
   company: z.object({
     name: line.min(1),

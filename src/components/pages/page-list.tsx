@@ -71,10 +71,10 @@ export function PageList({ pages }: { pages: readonly Item[] }) {
                   )}
                   <a
                     href={`/admin/pages/${id}/settings`}
-                    aria-label={`Change address or delete ${title}`}
+                    aria-label={`Address, menu or delete: ${title}`}
                     className={buttonStyle("outline", "small")}
                   >
-                    Change address or delete
+                    Address, menu or delete
                   </a>
                 </>
               )}

@@ -1,4 +1,11 @@
-import { type CommandInput, commandAddress, type Expected, publishedMark, type Reply } from "@/lib/pages/commands";
+import {
+  type CommandInput,
+  commandAddress,
+  type Expected,
+  menuMarkName,
+  publishedMark,
+  type Reply,
+} from "@/lib/pages/commands";
 
 /** Sends one request from a page screen. It never throws and never leaves the page. */
 export async function send(command: CommandInput): Promise<Reply> {
@@ -17,25 +24,37 @@ export async function send(command: CommandInput): Promise<Reply> {
   }
 }
 
-/** What a visitor gets at this address now: its publish time, or null for "not found". */
-async function look(path: string): Promise<string | null | undefined> {
+type Seen = { publishedAt?: string | null; menu?: string };
+
+/** What a visitor gets at this address now. Null as publish time means "not found". */
+async function look(path: string): Promise<Seen | null> {
   try {
     const response = await fetch(path, { cache: "no-store", credentials: "omit" });
-    if (response.status === 404) return null;
-    if (!response.ok) return undefined;
+    if (response.status === 404) return { publishedAt: null };
+    if (!response.ok) return null;
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
-    return page.querySelector(`meta[name="${publishedMark}"]`)?.getAttribute("content") ?? undefined;
+    return {
+      publishedAt: page.querySelector(`meta[name="${publishedMark}"]`)?.getAttribute("content") ?? undefined,
+      menu: page.querySelector(`[${menuMarkName}]`)?.getAttribute(menuMarkName) ?? undefined,
+    };
   } catch {
-    return undefined;
+    return null;
   }
 }
+
+const isAsExpected = (seen: Seen | null, { publishedAt, menu }: Expected) =>
+  seen !== null &&
+  (publishedAt === undefined || seen.publishedAt === publishedAt) &&
+  (menu === undefined || seen.menu === menu);
 
 /** Looks a few times, because the site refreshes just after the change. */
 export async function siteShows(expected: readonly Expected[]): Promise<boolean> {
   for (const wait of [0, 700, 1500, 3000]) {
     await new Promise((done) => setTimeout(done, wait));
-    const found = await Promise.all(expected.map(({ path }) => look(path)));
-    if (found.every((time, index) => time === expected[index]?.publishedAt)) return true;
+    const found = await Promise.all(
+      expected.map(async (page) => isAsExpected(await look(page.path), page)),
+    );
+    if (found.every(Boolean)) return true;
   }
   return false;
 }

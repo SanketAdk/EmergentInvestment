@@ -20,6 +20,12 @@ export default async function AdminPage() {
         </h2>
         <p>Write, arrange and publish the pages of the public site.</p>
       </section>
+      <section className="mt-10 max-w-text border-t-2 border-ink pt-6">
+        <h2 className="text-title font-bold">
+          <TextLink href="/admin/menu">Menu</TextLink>
+        </h2>
+        <p>Choose the order and the labels of the links at the top of the site.</p>
+      </section>
     </PrivateShell>
   );
 }

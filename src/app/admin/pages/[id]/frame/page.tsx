@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { StillLinks } from "@/components/pages/still-links";
+import { LiveHeaderOrLogin } from "@/components/site-header";
 import { SiteShell } from "@/components/site-shell";
 import { ownerGate } from "@/lib/auth/session";
 import { draftImages } from "@/lib/images/draft-images";
@@ -36,7 +37,7 @@ export default async function PreviewedPage({ params, searchParams }: Props) {
   const good = sections.flatMap((result) => ("section" in result ? [result.section] : []));
   return (
     <StillLinks>
-      <SiteShell>
+      <SiteShell header={<LiveHeaderOrLogin />}>
         <PageSections title={title} sections={good} images={await draftImages(good)} />
       </SiteShell>
     </StillLinks>

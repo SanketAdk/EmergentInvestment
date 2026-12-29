@@ -66,6 +66,14 @@ describe("the request handler of the page screens", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("puts a new page in the menu unless the owner says no", async () => {
+    const add = { do: "add", title: "TEST", address: "test" };
+    await ask(add);
+    expect(run).toHaveBeenLastCalledWith({ ...add, inMenu: true });
+    await ask({ ...add, inMenu: false });
+    expect(run).toHaveBeenLastCalledWith({ ...add, inMenu: false });
+  });
+
   it("puts a missing title beside its field", async () => {
     const response = await ask({ do: "add", title: " ", address: "x" });
     expect(await response.json()).toEqual({

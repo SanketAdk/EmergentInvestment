@@ -1,15 +1,16 @@
 import "server-only";
 import { isDeepStrictEqual } from "node:util";
-import { revalidatePath } from "next/cache";
 import { logActivity, notLogged } from "@/lib/activity-log";
 import type { Json } from "@/lib/database.types";
 import { makePageImagesPublic, makePublic, removeUnusedCopies } from "@/lib/images/public-copies";
+import { saveMenu } from "@/lib/menu/save";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
 import { addressProblem, homeSlug, pathOf } from "./address";
 import type { Command, Expected, Reply } from "./commands";
 import { checkDraft, type PageDraft, readStored } from "./draft";
 import { findPage, findVersion, type StoredPage } from "./read";
+import { expectedMenu, refresh, refreshAll } from "./refresh";
 
 /*
  * Runs one request from the page screens, as the signed-in owner, so the
@@ -39,17 +40,16 @@ const codes = { noSuchPage: "EI404", savedElsewhere: "EI409", taken: "23505" } a
 const isOnSite = ({ state }: StoredPage) => state === "live" || state === "changed";
 
 /**
- * Asks Next.js to make this address again on its next visit. It does so after
- * the answer has been sent, and does not report a failure. So the owner's
- * browser looks at the site afterwards, and offers "Refresh the site".
+ * Refreshes what a change to this page touches. Every public page shows the
+ * menu, so a page that is in it is on all of them.
  */
-function refresh(path: string): void {
-  try {
-    revalidatePath(path);
-  } catch (error) {
-    console.error("A public page was not refreshed:", safeReason(error));
-  }
+function refreshFor(page: StoredPage, ...paths: string[]): void {
+  for (const path of paths) refresh(path);
+  if (page.inMenu) refreshAll();
 }
+
+/** For the browser to check that the menu is right too. */
+const menuFor = async (page: StoredPage) => (page.inMenu ? [await expectedMenu()] : []);
 
 async function logged(
   action: Parameters<typeof logActivity>[0],
@@ -142,7 +142,7 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
     failed("Publishing a page", error);
     return notPublished("Try again.");
   }
-  refresh(pathOf(page.slug));
+  refreshFor(page, pathOf(page.slug));
 
   // It is published now, whatever happens below.
   const now = await findPage(page.id).catch(() => null);
@@ -159,7 +159,9 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
     version,
     state: hidden ? "hidden" : "live",
     expected:
-      hidden || !now ? [] : [{ path: pathOf(now.slug), publishedAt: now.publishedAt }],
+      hidden || !now
+        ? []
+        : [{ path: pathOf(now.slug), publishedAt: now.publishedAt }, ...(await menuFor(now))],
   };
 }
 
@@ -197,6 +199,7 @@ async function add(request: Extract<Command, { do: "add" }>): Promise<Reply> {
   const { data, error } = await (await userClient()).rpc("create_page", {
     new_slug: request.address,
     new_title: request.title,
+    show_in_menu: request.inMenu,
   });
   if (error?.code === codes.taken) return { result: "problems", problems: taken };
   if (error) return failed("Adding a page", error);
@@ -213,7 +216,7 @@ async function unpublish({ id }: { id: string }): Promise<Reply> {
   const client = await userClient();
   const { error } = await client.rpc("unpublish_page", { target_page: id });
   if (error) return failed("Taking a page off the site", error);
-  refresh(pathOf(page.slug));
+  refreshFor(page, pathOf(page.slug));
   // So that publishing it again shows it, and does not leave it hidden.
   if (page.state === "hidden") {
     const shown = await client.from("pages").update({ hidden: false }).eq("id", id);
@@ -228,7 +231,7 @@ async function unpublish({ id }: { id: string }): Promise<Reply> {
     ),
     imagesLeft: await imagesLeft(),
     state: "draft",
-    expected: [{ path: pathOf(page.slug), publishedAt: null }],
+    expected: [{ path: pathOf(page.slug), publishedAt: null }, ...(await menuFor(page))],
   };
 }
 
@@ -257,14 +260,14 @@ async function hide({ id, hidden }: { id: string; hidden: boolean }): Promise<Re
   if (error) return failed("Hiding or showing a page", error);
   if (data.length === 0) return gone;
   const path = pathOf(page.slug);
-  refresh(path);
+  refreshFor(page, path);
   return {
     result: "done",
     message: hidden
       ? await logged("page.hidden", page, `“${page.title}” is hidden from visitors.`)
       : await logged("page.shown", page, `Visitors can see “${page.title}” again.`),
     imagesLeft: hidden && (await imagesLeft()),
-    expected: [{ path, publishedAt: hidden ? null : page.publishedAt }],
+    expected: [{ path, publishedAt: hidden ? null : page.publishedAt }, ...(await menuFor(page))],
   };
 }
 
@@ -297,18 +300,47 @@ async function move(request: Extract<Command, { do: "move" }>): Promise<Reply> {
 
   const from = pathOf(page.slug);
   const to = pathOf(address);
-  refresh(from);
-  refresh(to);
+  refreshFor(page, from, to);
   const expected: Expected[] = isOnSite(page)
     ? [
         { path: from, publishedAt: null },
         { path: to, publishedAt: page.publishedAt },
+        ...(await menuFor(page)),
       ]
     : [];
   return {
     result: "done",
     message: await logged("page.address-changed", page, `The address is now ${to}.`),
     expected,
+  };
+}
+
+async function setInMenu({ id, inMenu }: { id: string; inMenu: boolean }): Promise<Reply> {
+  const page = await findPage(id);
+  if (!page) return gone;
+  if (page.slug === homeSlug) {
+    return { result: "failed", message: "The logo already links to the home page." };
+  }
+  const { data, error } = await (await userClient())
+    .from("pages")
+    .update({ in_menu: inMenu })
+    .eq("id", id)
+    .select("id");
+  if (error) return failed("Changing whether a page is in the menu", error);
+  if (data.length === 0) return gone;
+  const isSeen = isOnSite(page);
+  if (isSeen) refreshAll();
+  const later = page.state === "hidden" ? "when you show the page again" : "when you publish the page";
+  return {
+    result: "done",
+    message: inMenu
+      ? await logged(
+          "page.added-to-menu",
+          page,
+          isSeen ? `“${page.title}” is in the menu.` : `The link appears in the menu ${later}.`,
+        )
+      : await logged("page.removed-from-menu", page, `“${page.title}” is not in the menu.`),
+    expected: isSeen ? [await expectedMenu()] : [],
   };
 }
 
@@ -334,12 +366,12 @@ async function remove({ id, title }: { id: string; title: string }): Promise<Rep
   if (error) return failed("Deleting a page", error);
   if (data.length === 0) return gone;
   const path = pathOf(page.slug);
-  refresh(path);
+  refreshFor(page, path);
   return {
     result: "done",
     message: await logged("page.deleted", page, `“${page.title}” is deleted.`),
     imagesLeft: await imagesLeft(),
-    expected: isOnSite(page) ? [{ path, publishedAt: null }] : [],
+    expected: isOnSite(page) ? [{ path, publishedAt: null }, ...(await menuFor(page))] : [],
   };
 }
 
@@ -362,9 +394,13 @@ export async function runCommand(request: Command): Promise<Reply> {
         return await remove(request);
       case "restore":
         return await restore(request);
+      case "in-menu":
+        return await setInMenu(request);
+      case "menu":
+        return await saveMenu(request);
       case "refresh":
         // Every public page, for when one of them did not refresh.
-        revalidatePath("/", "layout");
+        refreshAll();
         return {
           result: "done",
           message: "The site is being refreshed.",
