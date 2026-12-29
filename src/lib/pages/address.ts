@@ -29,6 +29,18 @@ export function tidyAddress(typed: string): string {
   return typed.trim().toLowerCase().replace(/^\/+|\/+$/g, "");
 }
 
+/** An address made from a title: "Our Café & Team" becomes "our-cafe-team". */
+export function suggestAddress(title: string): string {
+  return title
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 80)
+    .replace(/^-+|-+$/g, "");
+}
+
 /** What is wrong with an address for the owner to read, or null. */
 export function addressProblem(slug: string): string | null {
   if (!slug) return "Enter an address.";

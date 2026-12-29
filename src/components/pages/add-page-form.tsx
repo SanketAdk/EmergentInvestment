@@ -5,6 +5,7 @@ import { Button } from "@/components/button";
 import { FormField } from "@/components/form-field";
 import { useHydrated } from "@/components/investors/hydrated";
 import { Notice } from "@/components/notice";
+import { suggestAddress } from "@/lib/pages/address";
 import type { Reply } from "@/lib/pages/commands";
 import { LoggedOut } from "./logged-out";
 import { send } from "./send";
@@ -13,6 +14,9 @@ export function AddPageForm() {
   const hydrated = useHydrated();
   const [working, setWorking] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
+  const [address, setAddress] = useState("");
+  // From then on the title no longer changes it.
+  const [isOwnAddress, setIsOwnAddress] = useState(false);
   const problems = reply?.result === "problems" ? reply.problems : {};
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -39,11 +43,25 @@ export function AddPageForm() {
     <form onSubmit={submit} className="space-y-8">
       {reply?.result === "signed-out" ? <LoggedOut then="press “Add page” again" /> : null}
       {reply?.result === "failed" ? <Notice tone="error" title={reply.message} /> : null}
-      <FormField name="title" label="Title" maxLength={120} error={problems.title} required />
+      <FormField
+        name="title"
+        label="Title"
+        maxLength={120}
+        onChange={(event) => {
+          if (!isOwnAddress) setAddress(suggestAddress(event.target.value));
+        }}
+        error={problems.title}
+        required
+      />
       <FormField
         name="address"
         label="Address"
-        hint="The part after the first slash. For the page /about-us, type about-us."
+        hint="The part after the first slash. It is suggested from the title, and you can change it."
+        value={address}
+        onChange={(event) => {
+          setAddress(event.target.value);
+          setIsOwnAddress(true);
+        }}
         autoCapitalize="none"
         autoComplete="off"
         spellCheck={false}

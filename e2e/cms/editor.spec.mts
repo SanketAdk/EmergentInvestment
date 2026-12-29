@@ -158,6 +158,21 @@ test("a page is written, arranged, published, seen by a visitor, and taken off a
   expect(loggedActions(id)).toEqual(["page.added", "page.published", "page.unpublished"]);
 });
 
+test("the address is suggested from the title until the owner changes it", async ({ browser }) => {
+  const { page } = await newOwner(browser);
+  await page.goto("/admin/pages/new");
+  await expect(button(page, "Add page")).toBeEnabled();
+  const title = page.getByLabel("Title");
+  const field = page.getByLabel("Address");
+  await title.fill("E2E Our Team");
+  await expect(field).toHaveValue("e2e-our-team");
+  await title.fill("E2E Our Team & Friends");
+  await expect(field).toHaveValue("e2e-our-team-friends");
+  await field.fill("e2e-mine");
+  await title.fill("E2E Something else");
+  await expect(field).toHaveValue("e2e-mine");
+});
+
 test("a save after the session has ended keeps the text, and works after logging in again", async ({ browser }) => {
   const { person, page } = await newOwner(browser);
   const id = await addPage(page, "E2E session", address("session"));

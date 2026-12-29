@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { privatePaths } from "@/lib/security-headers";
-import { addressProblem, pathOf, reservedAddresses, slugFromPath, tidyAddress } from "./address";
+import { addressProblem, pathOf, reservedAddresses, slugFromPath, suggestAddress, tidyAddress } from "./address";
 
 describe("page addresses", () => {
   it("finds the home page only at /", () => {
@@ -25,6 +25,15 @@ describe("page addresses", () => {
     }
     expect(pathOf("home")).toBe("/");
     expect(pathOf("about-us")).toBe("/about-us");
+  });
+
+  it("suggests an address that can be used, or none", () => {
+    expect(suggestAddress("Our Café & Team")).toBe("our-cafe-team");
+    expect(suggestAddress("  What’s new, 2026? ")).toBe("whats-new-2026");
+    expect(suggestAddress("नेपाली")).toBe("");
+    for (const title of ["a".repeat(200), `${"a".repeat(79)} b`, "-- x --"]) {
+      expect(addressProblem(suggestAddress(title)), title).toBeNull();
+    }
   });
 
   it("reserves the same addresses as the database, and all that the site uses", () => {
