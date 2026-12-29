@@ -5,6 +5,7 @@
 A website for a small, early-stage investment research company in Kathmandu, Nepal. It publishes research to the public and exclusive research to investors. It is a research library, not a financial platform: no payments, trading, portfolios, market data or calculations, and no buy or sell recommendations. Keep the engineering small: one Next.js app, one Supabase project. The one thing never simplified is access control: exclusive research must not reach anyone it was not opened to.
 
 - Full decisions: `docs/SPEC.md`. Read the relevant section before planning work.
+- Launch, backups, rollback: `docs/DEPLOY.md`.
 - Stages and status: `docs/ROADMAP.md`. Work only on the stage Rabin asks for.
 - Rabin is responsible for all development and approves plans.
 

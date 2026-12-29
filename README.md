@@ -4,6 +4,7 @@ The website of a small investment research company in Kathmandu, Nepal. It publi
 
 - What we build and why: [docs/SPEC.md](docs/SPEC.md)
 - Stages and status: [docs/ROADMAP.md](docs/ROADMAP.md)
+- How to launch, back up and go back: [docs/DEPLOY.md](docs/DEPLOY.md)
 
 ## Setup
 

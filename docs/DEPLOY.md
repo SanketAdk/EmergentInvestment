@@ -1,0 +1,141 @@
+# Launch
+
+Steps for Rabin. Nothing here has been done yet, and Claude does none of it: see section 9 of `docs/SPEC.md`. Do the steps in order. Labels in the dashboards may differ a little.
+
+Never paste a key, a password or a database address into a chat, a commit or a screenshot. This file holds names only.
+
+## 1. Before you start
+
+1. Every automatic check passes on the commit that will be live: `npm run check`, `npm run test:access`, `npm run test:e2e`, one after the other.
+2. The browser checklists are done.
+3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`. The checks on GitHub are green.
+4. Read Vercel's fair use page. The free Hobby plan is for personal, non-commercial use. A company site may need the paid plan. Decide this before launch.
+5. Have a password manager ready for: the database password, the secret key, the login secret, the Resend key.
+
+## 2. Supabase
+
+1. In the dashboard, make a new project: region Mumbai (`ap-south-1`), PostgreSQL 17. Let it make the database password, and save that.
+2. Set every value in `docs/SUPABASE-SETTINGS.md`, also **Enable IP address forwarding**.
+3. In a terminal, in this project:
+
+   ```
+   npx supabase login
+   npx supabase link --project-ref <the id in the address of the dashboard>
+   npx supabase db push --remote --dry-run
+   ```
+
+   The dry run lists every file in `supabase/migrations`, and nothing else. Without `--remote` these commands work on the local database.
+4. If the list is right: `npx supabase db push --remote`. Then `npx supabase migration list --remote` shows each migration on both sides.
+5. In the dashboard:
+   - **Table editor**: every table says that RLS is on.
+   - **Storage**: `private-files` and `private-pdfs` are private, `public-images` is public.
+   - **Advisors > Security**: read each warning. Send Claude the text if one is not clear. It holds no secrets.
+
+Never run `npm run db:seed` or `db reset` for this project. The seed is fake data.
+
+## 3. Settings in Vercel
+
+1. Make a project from the GitHub repository. Leave the build command as it is. Node comes from `package.json`.
+2. **Settings > Functions > Region**: Mumbai (`bom1`), next to the database.
+3. **Settings > Environment Variables**. Add each one for **Production** only. A preview then has no key and cannot reach the real data.
+
+| Name | Where the value comes from | Secret |
+|---|---|---|
+| `SUPABASE_URL` | Supabase, the address of the project. Needed when building too | no |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase, API keys, starts with `sb_publishable_` | no |
+| `SUPABASE_SECRET_KEY` | Supabase, API keys, starts with `sb_secret_`. Not the old `service_role` key | yes |
+| `LOGIN_THROTTLE_SECRET` | make a new one: `openssl rand -base64 32` | yes |
+| `RESEND_API_KEY` | Resend, step 5. The site works without it | yes |
+| `CONTACT_EMAIL_FROM` | an address on the domain, step 5 | no |
+| `CONTACT_EMAIL_TO` | where you want to read the messages. Better not the address you sign in with | private |
+
+Mark the secret ones as **Sensitive**. To check them, look that each name is there. You need not see a value again.
+
+A change to a setting works only after a new deployment.
+
+4. Deploy `main`. Open the address that Vercel gives: the home page and `/insights` load.
+
+## 4. The domain at Namecheap
+
+1. In Vercel, **Settings > Domains**: add `emergentinvestment.com` and `www.emergentinvestment.com`. Let `www` redirect to the one without.
+2. Vercel shows the records it wants: an A record for the domain, and a CNAME for `www`. Use its values, not values from a guide.
+3. At Namecheap: **Domain List > Manage > Advanced DNS**.
+   - Delete the parking records: the `URL Redirect` for `@` and the CNAME for `www` to a parking page. Change nothing else.
+   - Add an A record, host `@`, and a CNAME record, host `www`.
+4. Wait until Vercel says that both are valid. It can take from minutes to a day. Vercel then makes the certificate by itself.
+
+## 5. Email with Resend
+
+1. Make an account and add the domain `emergentinvestment.com`. You only need sending, not receiving.
+2. Resend shows a few records, TXT and MX. Copy them to **Advanced DNS** at Namecheap. Leave the domain out of the host: `send`, and not `send.emergentinvestment.com`.
+3. The MX record is under **Mail Settings > Custom MX**. If email for the domain is already received or forwarded somewhere, stop here first: this choice would replace it.
+4. When Resend says that the domain is verified, make an API key with **Sending access** only, for this domain only.
+5. Put the three settings in Vercel and deploy again.
+6. Send yourself a message with the form. It is at `/admin/messages` and in your mailbox. Press Reply: it goes to the visitor's address. If only the email is missing, look in the log of Vercel for "A message was saved, but its email".
+7. Look at the limits of the free plan. When one is reached, messages are still saved.
+
+## 6. The first owner
+
+The script works on the project named in `.env.local`.
+
+1. Keep a copy of your local `.env.local`. Put the hosted `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in it.
+2. Run `npm run owner:create`. It says REMOTE and asks for the address of the project. Use a private email address, not the one on the site.
+3. Put the local values back at once.
+4. Open `https://emergentinvestment.com/admin`, log in with the temporary password, choose a new one, and register the authenticator.
+5. Register a second authenticator under "Your account", on another device. Without one, a lost phone needs `npm run owner:reset`, in the same way as above.
+
+## 7. Backups
+
+The free plan of Supabase has none, so you make them: once a week, and before every migration. A backup holds investors' names, contacts, logins and research. Keep it encrypted, outside this repository, in two places.
+
+1. Make an empty folder outside the repository, with the date as its name, and run in this project:
+
+   ```
+   B=/path/to/that/folder
+   npx supabase db dump --remote --role-only -f "$B/roles.sql"
+   npx supabase db dump --remote -f "$B/schema.sql"
+   npx supabase db dump --remote --data-only --use-copy -x storage.buckets_vectors -x storage.vector_indexes -f "$B/data.sql"
+   npx supabase storage cp -r --remote --experimental ss:///private-files "$B/private-files"
+   npx supabase storage cp -r --remote --experimental ss:///private-pdfs "$B/private-pdfs"
+   npx supabase storage cp -r --remote --experimental ss:///public-images "$B/public-images"
+   ```
+
+2. Check it: no file is empty, `data.sql` has the line `COPY "public"."publications"`, and each folder has as many files as the dashboard shows.
+3. Before launch, prove once that a backup can be restored. Make a second, empty Supabase project and follow "Restore backup using CLI" in the Supabase documentation. The rules on `storage.objects` are not in the dump. Copy them from the migrations: `grep -l "on storage.objects" supabase/migrations/*.sql` lists the files, and the last version of each policy counts. Then upload the three folders, look at some rows and open one PDF, and delete that project.
+
+The commands of step 1 were tried on the local database on 30 December 2026, without `--remote`. The restore was not tried yet.
+
+A backup that was never restored is only a hope.
+
+## 8. The pause of the free plan
+
+Supabase pauses a free project that has too little database activity for about 7 days. It sends an email about a week before. A paused project makes the whole research library, the portal and the login unavailable. It can be resumed in the dashboard for up to a year.
+
+- The home page is stored, so visits to it do not count as activity. `/feed.xml` reads the database on every visit.
+- Set up a free monitor of your choice that opens `https://emergentinvestment.com/feed.xml` once an hour. It also tells you when the site is down.
+- Or pay for Supabase Pro. That has no pause, and daily backups that are kept for 7 days.
+- The emails go to the address of the Supabase account. Read it.
+
+## 9. Going back to an older version
+
+1. In Vercel, on the project's overview, choose **Instant Rollback**. On the Hobby plan it goes back one deployment. It takes seconds.
+2. It does not change the database, and settings of the old deployment come back with it.
+3. After a rollback Vercel no longer puts new deployments live by itself. When the fix is ready, deploy it, and promote it or undo the rollback.
+4. Undo a change to the database with a new migration, never by editing an old one. Migrations are written so that the version before them still works.
+5. For lost content: every page and item has its history in the editor. A backup is the last resort.
+
+## 10. Last check before you tell anybody
+
+On the real address, on a computer and on a phone:
+
+1. `https://www.emergentinvestment.com` and `http://emergentinvestment.com` lead to `https://emergentinvestment.com`.
+2. The home page, `/insights`, `/documents`, `/login`, `/sitemap.xml` and an address that does not exist look right.
+3. The menu, the map link, the phone, the email and the social links are yours.
+4. "Disclaimer" and "Privacy" have their real text and are linked in the footer.
+5. A message from the form arrives in both places. Delete it.
+6. The owner logs in to `/admin` and `/investors`, with the code.
+7. Make a test investor and an exclusive article for that investor only. The investor reads it. In a private window, its address and its image give "Page not found". It is not in `/insights`, `/feed.xml` or `/sitemap.xml`.
+8. Disable the test investor: the next click shows the login. Delete the investor and the article.
+9. On a phone with a slow connection, download a PDF of about 40 MB.
+10. A backup was made and restored once.
+11. The log of Vercel shows no errors.
