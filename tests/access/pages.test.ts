@@ -318,16 +318,24 @@ describe("the menu", () => {
   });
 
   test("a new page is ticked unless the owner says no, and the home page never is", async () => {
-    await newPage("access-test-ticked", "TEST ticked");
-    await call("create_page", {
-      new_slug: "access-test-unticked", new_title: "TEST unticked", show_in_menu: false,
-    });
-    expect(inMenu("access-test-ticked")).toEqual({ in_menu: true, menu_label: null });
-    expect(inMenu("access-test-unticked")).toEqual({ in_menu: false, menu_label: null });
+    const ticked = "access-test-ticked";
+    const unticked = "access-test-unticked";
+    try {
+      await newPage(ticked, "TEST ticked");
+      await call("create_page", {
+        new_slug: unticked, new_title: "TEST unticked", show_in_menu: false,
+      });
+      expect(inMenu(ticked)).toEqual({ in_menu: true, menu_label: null });
+      expect(inMenu(unticked)).toEqual({ in_menu: false, menu_label: null });
+    } finally {
+      // Also when something above fails: a later test lists every page.
+      runSql(`delete from public.pages where slug in (${lit(ticked)}, ${lit(unticked)});`);
+      delete ids[ticked];
+    }
 
     const [home] = queryRows<{ id: string }>("select id from public.pages where slug = 'home'");
-    const ticked = await asOwner.from("pages").update({ in_menu: true }).eq("id", home?.id).select("id");
-    expect(ticked.data).toEqual([]);
+    const change = await asOwner.from("pages").update({ in_menu: true }).eq("id", home?.id).select("id");
+    expect(change.data).toEqual([]);
     expect((await saveMenu(asOwner, { page_labels: { [String(home?.id)]: "x" } })).error).toBeNull();
     expect(inMenu("home")).toEqual({ in_menu: false, menu_label: null });
     expect(() => runSql("update public.pages set in_menu = true where slug = 'home';")).toThrow();
