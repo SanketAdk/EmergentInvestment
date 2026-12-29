@@ -36,7 +36,7 @@ One thing is never simplified: access control. Exclusive research must not reach
 | Site management | owner | `/admin` | pages and layout, public research, media, menus and settings, activity log |
 | Investor management | owner | `/investors` | investor accounts and passwords, exclusive articles and documents, who can read what |
 
-- The public menu always shows "Investor Login", linking to `/login`.
+- The public menu always ends with a link to `/login`. The owner can change its label, "Investor Login", but cannot remove it.
 - `/investors` belongs to the owner. Investors never use it.
 - Nothing public links to `/admin` or `/investors`.
 - One owner account opens both `/admin` and `/investors`. Signed out, each shows the owner login.
@@ -197,6 +197,16 @@ This overrides the stage prompts.
 - Preview saves the draft first, then shows it in a frame at phone and desktop width. Only that one address may be framed, and only by our own site.
 - Restoring an old version makes it the newest draft. Nothing is removed from history, and visitors see nothing until it is published. Damaged sections are left out, and the owner is told.
 - No screen uses the words slug, revision, JSON or bucket.
+
+**The public menu (stage 5)**
+- Every page but the home page has a tick box "Show in the menu", ticked for new pages. It works at once and is not part of the draft. A ticked page has its link while visitors can see the page.
+- The order, the web links and the label of the login are in the `menu` row of `site_settings`, which visitors may read. For a page that row holds only the id. The title, address, tick and label are in `pages`, so the rules of the database hide them for a draft or a hidden page.
+- So nothing has to be copied when a page is hidden, moved, renamed or deleted: its link follows. A page without a place yet goes last, before the login.
+- `/admin/menu` saves the whole menu through `save_menu`, or nothing. It refuses if the menu was saved elsewhere since.
+- A web link is an https address, a mailto: link, or an address on this site that starts with one `/`. Everything else is refused, on the screen and on the server, and so are `/admin` and `/investors`. The address of one of the owner's pages is refused too, because that link would not follow the page. Built-in addresses such as `/research` are allowed, so stage 6 needs no change here.
+- The menu is stored with each public page, so a change to it refreshes all of them. The owner's browser then checks the home page for the new menu.
+- If the menu cannot be read, a public page answers 500 as above and is not stored. `/login` still opens, with the login link only. "Page not found" in the private areas is made at build time, so it has the login link only.
+- "Contact" points to "Get in touch" on the home page until there is a contact page.
 
 **Images on public pages (stage 5)**
 - The browser may load them directly from a separate public Supabase bucket. This is a deliberate exception to rule 3, only for images that are already public.
