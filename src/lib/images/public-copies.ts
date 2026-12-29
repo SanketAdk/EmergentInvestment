@@ -21,7 +21,13 @@ const shownImages = (sections: readonly Section[]) =>
 export async function makePublic(
   sections: readonly Section[],
 ): Promise<"done" | "missing" | "failed"> {
-  const ids = [...new Set(shownImages(sections))];
+  return makeImagesPublic(shownImages(sections));
+}
+
+export async function makeImagesPublic(
+  all: readonly string[],
+): Promise<"done" | "missing" | "failed"> {
+  const ids = [...new Set(all)];
   if (ids.length === 0) return "done";
   try {
     const client = await userClient();

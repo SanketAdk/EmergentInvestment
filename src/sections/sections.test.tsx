@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { builtInDetails } from "@/lib/settings/live";
 import { PageSections } from "./display";
 import { definitions, readSections, type Section, type SectionType } from "./registry";
 
@@ -19,6 +20,16 @@ const full: Record<SectionType, unknown> = {
     body,
     image: { mediaId, alt: "TEST image", decorative: false },
   },
+  principles: { heading: "TEST heading", items: [{ title: "TEST principle", text: "TEST text" }] },
+  "featured-research": { heading: "TEST heading", intro: "", count: "3" },
+  "featured-documents": { heading: "TEST heading", intro: "", count: "1" },
+  "call-to-action": {
+    heading: "TEST heading",
+    intro: "TEST intro",
+    buttonLabel: "Go",
+    buttonLink: "/about",
+  },
+  contact: { heading: "TEST heading", intro: "TEST intro" },
 };
 const types = Object.keys(definitions) as SectionType[];
 
@@ -44,7 +55,9 @@ const good = (list: unknown[]): Section[] =>
 const reasons = (list: unknown) =>
   readSections(list).map((result) => ("problem" in result ? result.problem.reason : "ok"));
 const draw = (list: unknown[], title = "TEST page") =>
-  renderToStaticMarkup(<PageSections title={title} sections={good(list)} images={images} />);
+  renderToStaticMarkup(
+    <PageSections title={title} sections={good(list)} images={images} details={builtInDetails} />,
+  );
 
 describe.each(types)("%s", (type) => {
   const definition = definitions[type];
@@ -128,9 +141,43 @@ describe("a page", () => {
   });
 });
 
-describe("the home page made by the migration", () => {
-  const migration = readFileSync("supabase/migrations/20261229110300_home_page.sql", "utf8");
-  const draft = JSON.parse(migration.split("$home$")[1] ?? "") as { sections: unknown[] };
+describe("the contact section", () => {
+  it("has the place name that the menu links to, once on a page", () => {
+    const html = draw([raw("contact", full.contact), raw("contact", full.contact)]);
+    expect(html.match(/id="contact"/g)).toHaveLength(1);
+  });
+
+  it("shows no icon for a site without a link", () => {
+    const social = { facebook: "https://example.com/TEST", linkedin: "", instagram: "" };
+    const html = renderToStaticMarkup(
+      <PageSections
+        title="TEST"
+        sections={good([raw("contact", full.contact)])}
+        images={{}}
+        details={{ ...builtInDetails, social }}
+      />,
+    );
+    expect(html).toContain('href="https://example.com/TEST"');
+    expect(html).not.toContain("Instagram");
+    expect(html).not.toContain("LinkedIn");
+  });
+});
+
+describe("the newest items", () => {
+  it("are not in the page, which is stored: only the link to all of them is", () => {
+    expect(draw([raw("featured-research", full["featured-research"])])).toContain('href="/insights"');
+    expect(draw([raw("featured-documents", full["featured-documents"])])).toContain('href="/documents"');
+  });
+});
+
+describe("the home page made by the migrations", () => {
+  const read = (file: string) => readFileSync(`supabase/migrations/${file}`, "utf8");
+  const first = read("20261229110300_home_page.sql").split("$home$")[1] ?? "";
+  const contact = JSON.parse(read("20261230100000_public_site.sql").split("$contact$")[1] ?? "");
+  const before = JSON.parse(first) as { sections: { id: string }[] };
+  const draft = {
+    sections: before.sections.map((section) => (section.id.endsWith("0003") ? contact : section)),
+  };
 
   it("is complete and has the wording it had before", () => {
     expect(reasons(draft.sections)).toEqual(["ok", "ok", "ok"]);

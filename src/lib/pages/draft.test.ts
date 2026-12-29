@@ -35,6 +35,12 @@ describe("checkDraft", () => {
     expect(problems(page(list), true)).toEqual({});
   });
 
+  it("never publishes a text that still has to be written", () => {
+    const waiting = hero({}, { heading: "TEST", intro: "[PLACEHOLDER: the text is not written yet.]" });
+    expect(problems(page([waiting]))).toEqual({});
+    expect(problems(page([waiting]), true)).toHaveProperty("page");
+  });
+
   it("puts each message beside its field, in plain words", () => {
     const long = hero({}, { heading: "x".repeat(200) });
     const link = hero({}, { buttonLabel: "Go", buttonLink: "javascript:alert(1)" });

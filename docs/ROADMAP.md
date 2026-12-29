@@ -12,7 +12,7 @@ Status is one of: not started, in progress, "written, not tested yet", done.
 | 4 | Logins and accounts | done | Investor login, owner login with authenticator, investor account management |
 | 5 | CMS core | done | Pages, drafts, preview, publish, history, images, first three section types, the menu editor |
 | 6 | Research and portal | all 5 rounds written, automatic tests pass, browser checklists not done yet | Publishing articles and PDFs, the public lists `/insights` and `/documents`, exclusive access, the investor portal, a Home link in the menu |
-| 7 | Public site | not started | Remaining section types, the contact section with its form and `/admin/messages`, settings (footer, social links, company details, logo), media, activity log, finished design |
+| 7 | Public site | written, automatic tests pass, browser checklist not done yet | Remaining section types, the contact section with its form and `/admin/messages`, settings (footer, social links, company details, logo), media, activity log, finished design |
 | 8 | Review | not started | Security and quality review, serious findings fixed |
 | 9 | Launch | not started | Production Supabase and Vercel, domain, backups with a proven restore |
 
@@ -30,10 +30,7 @@ Rounds of stage 6. Each one waits for the results of the one before.
 4. The portal: list, search, category filter, reading. Written. The automatic tests pass. The browser checklist is not done yet.
 5. Images of exclusive research never become public, moving between public and exclusive, sitemap, RSS and search data. Written. The automatic tests pass. The browser checklist is not done yet.
 
-For stage 7, the social links in the footer and the contact section:
-
-- One-colour inline SVG icons, from the official brand resources of each company, with a name for screen readers.
-- The owner edits the links. An empty link hides its icon.
+Left out of stage 7, because nothing needs it yet: choosing featured items by hand, a picture for links shared on social sites, and a written guide for the owner.
 
 For stage 9: on the hosted site, open a PDF of about 40 MB on a real phone with a slow connection. The local site cannot be opened on a phone.
 

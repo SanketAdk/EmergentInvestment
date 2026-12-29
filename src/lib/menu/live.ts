@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { cache } from "react";
+import type { SiteDetails } from "@/lib/settings/details";
 import { unavailable, visitorClient } from "@/lib/supabase/visitor-client";
 import { type Menu, readStoredMenu, resolveMenu } from "./resolve";
 
@@ -23,8 +24,8 @@ export const readMenu = cache(async (): Promise<Menu> => {
   return resolveMenu(stored, pages.data);
 });
 
-/** Changes whenever the menu does. The owner's browser looks for it on the site. */
-export function menuMark({ links, login }: Menu): string {
-  const text = JSON.stringify([links.map(({ label, href }) => [label, href]), login]);
+/** Changes whenever the menu or the settings do. The owner's browser looks for it on the site. */
+export function menuMark({ links, login }: Menu, details: SiteDetails): string {
+  const text = JSON.stringify([links.map(({ label, href }) => [label, href]), login, details]);
   return createHash("sha256").update(text).digest("hex").slice(0, 16);
 }

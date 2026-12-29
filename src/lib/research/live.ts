@@ -16,12 +16,13 @@ import { type ItemKind, itemPath } from "./kinds";
  * never stored, so a change is seen at once and nothing old is left behind.
  */
 
-export async function listLiveItems(kind: ItemKind): Promise<ResearchItem[]> {
-  const { data, error } = await visitorClient()
+export async function listLiveItems(kind: ItemKind, most?: number): Promise<ResearchItem[]> {
+  const query = visitorClient()
     .from("publications")
     .select("id, slug, title, summary, published_at, file_path")
     .match({ kind, visibility: "public" })
     .order("published_at", { ascending: false });
+  const { data, error } = await (most ? query.limit(most) : query);
   if (error) unavailable(error);
   return (data ?? []).map(({ id, slug, title, summary, published_at, file_path }) => ({
     id,

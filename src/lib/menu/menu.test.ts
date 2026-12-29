@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { builtInDetails } from "@/lib/settings/live";
 import { menuMark, readMenu } from "./live";
 import { inOrder, readStoredMenu, resolveMenu, slugInLink } from "./resolve";
 import { checkMenu, isMenuLink, type StoredItem } from "./schema";
@@ -124,9 +125,9 @@ describe("the menu that visitors see", () => {
       { ...menu, login: "y" },
       { ...menu, links: menu.links.toReversed() },
       { ...menu, links: menu.links.slice(1) },
-    ].map(menuMark);
+    ].map((menu) => menuMark(menu, builtInDetails));
     expect(new Set(marks).size).toBe(4);
-    expect(menuMark(structuredClone(menu))).toBe(marks[0]);
+    expect(menuMark(structuredClone(menu), builtInDetails)).toBe(marks[0]);
   });
 });
 

@@ -89,7 +89,7 @@ Eight section types
 5. Featured research
 6. Featured documents
 7. Call to action
-8. Contact, with map, social links and a message form (section 11)
+8. Contact, with a link to a map, social links and a message form (section 11)
 
 What stays with the developer
 - Fonts, spacing, new section types, login and permission rules.
@@ -113,7 +113,7 @@ What stays with the developer
 - Facebook: https://www.facebook.com/profile.php?id=61597985291026
 - LinkedIn: https://www.linkedin.com/company/emergent-investment/
 - Instagram: link still to come
-- Stage 7 puts these links on the site
+- A migration puts these in the settings. After that the owner changes them at `/admin/settings`
 
 ## 9. Hosting
 
@@ -209,7 +209,7 @@ This overrides the stage prompts.
 - A web link is an https address, a mailto: link, or an address on this site that starts with one `/`. Everything else is refused, on the screen and on the server, and so are `/admin` and `/investors`. The address of one of the owner's pages is refused too, because that link would not follow the page. Built-in addresses are allowed, so the menu can link to `/insights` and `/documents` without a change to its code.
 - The menu is stored with each public page, so a change to it refreshes all of them. The owner's browser then checks the home page for the new menu.
 - If the menu cannot be read, a public page answers 500 as above and is not stored. `/login` still opens, with the login link only. "Page not found" in the private areas is made at build time, so it has the login link only.
-- "Contact" points to "Get in touch" on the home page. Stage 7 points it to the contact section. There is no separate contact page.
+- "Contact" points to "Get in touch" on the home page. A migration of stage 7 points it to the contact section, `/#contact`. There is no separate contact page.
 
 **Images on public pages (stage 5)**
 - The browser may load them directly from a separate public Supabase bucket. This is a deliberate exception to rule 3, only for images that are already public.
@@ -303,12 +303,13 @@ Must change:
 - The number of messages is limited for each network address. A hidden field catches simple spam programs. A short privacy note stands beside the form.
 - The Resend key is server-only. Rabin sets it. Without a key the form still saves messages.
 
-To settle when stage 7 is planned:
-- How a visitor's message is written. The secret key may not be used for it without a new exception in section 10. A database function that also applies the limit, like the one for logins, needs none.
-- Which address of the owner receives the email. Never the private address used to sign in, unless Rabin chooses it, and never one written in this repository.
-- The map. The security policy blocks frames and images from other sites, so an embedded map needs an exception. A link to a map does not.
-- Give the contact section a fixed place name for the menu link. Today's link uses the id of the "Get in touch" section, and breaks if that section is deleted.
-- Rabin verifies the domain at Resend, in the DNS settings, and checks that its free plan is enough.
+How it is built:
+- The browser sends the form to `/contact/request`. The server checks that it comes from this site, its size and each field, and calls `send_message` in the database as a visitor. The secret key is not used.
+- `send_message` is the only way to write a message. It holds the limits: 5 in an hour and 20 in a day for one network address, and 200 in a day for everyone, so that nobody can fill the database. The address is kept only as an HMAC, for a day.
+- The email is sent after the answer to the visitor, with one `fetch` to Resend. It needs `RESEND_API_KEY`, `CONTACT_EMAIL_FROM` and `CONTACT_EMAIL_TO`. The log gets a status, never what was written.
+- `CONTACT_EMAIL_TO` is never written in this repository, and is not the private address used to sign in, unless Rabin chooses that.
+- The map is a plain link, to an address that the owner chose or to a search for the address. No map is loaded, so no other site is told who visits.
+- The place name of the section is always `#contact`, also when the owner makes it again.
 
 **Images of exclusive research (stage 6)**
 - An image that any saved version of an exclusive item uses can never become public. Old versions count too.
@@ -380,8 +381,23 @@ To settle when stage 7 is planned:
 - Next.js prints server action arguments in development, so `next.config.ts` turns that off.
 
 **Home page and footer (stage 7)**
-- Remove the visible social links placeholder from the footer.
-- Do not repeat the contact details directly above the footer, as the stage 2 home page does.
+- The footer shows the logo, a line that the owner writes, the contact details, the social links, and links to the pages at `/disclaimer` and `/privacy` once they are published.
+- On a page with the contact section the footer leaves the contact details out, so that they do not stand twice one below the other.
+- The settings are stored with each public page, so a change to them refreshes all of them. The owner's browser then checks the home page, as for the menu.
+- The marks of other companies are drawn inside our own page, in one colour. `src/components/brand-icons.tsx` says where each comes from.
+
+**Newest articles and PDFs on a page (stage 7)**
+- Section types 5 and 6 show the newest public items, 1 to 10 of them. Nothing is chosen by hand.
+- Pages are stored, so a page never holds the title of an item: the browser asks `/latest.json` on every visit, and that is never stored. An item that becomes exclusive is gone from every page at once. Without scripts, the link to the whole list is still there.
+
+**Text that is still missing (stage 7)**
+- "Disclaimer" and "Privacy" exist as drafts with a text that begins with `[PLACEHOLDER`. No page with such a text can be published.
+
+**Screens of the owner (stage 7)**
+- `/admin/settings` saves one group at a time, and refuses if it was saved elsewhere since.
+- `/admin/media` lists every image with the places that use it, in any saved version. Only an image that nothing uses can be deleted. Descriptions are written where an image is used.
+- `/admin/activity` shows the log, by subject and date. Nothing in it can be changed.
+- `/admin/messages` shows 50 messages at a time.
 
 ## 12. Assumptions to confirm
 

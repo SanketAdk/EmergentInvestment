@@ -5,12 +5,12 @@ import { LoginForm } from "@/components/auth/login-form";
 import { Notice } from "@/components/notice";
 import { PageHeading } from "@/components/page-heading";
 import { PrivateShell } from "@/components/private-shell";
-import { LiveHeaderOrLogin } from "@/components/site-header";
-import { SiteShell } from "@/components/site-shell";
+import { LiveShellOrLogin } from "@/components/live-shell";
 import { TextLink } from "@/components/text-link";
 import { messages } from "@/lib/auth/messages";
 import { readSession } from "@/lib/auth/session";
-import { site } from "@/lib/site";
+import { phoneLink } from "@/lib/settings/details";
+import { readDetailsOrBuiltIn } from "@/lib/settings/live";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -35,8 +35,9 @@ export default async function LoginPage() {
     );
   }
 
+  const { company } = await readDetailsOrBuiltIn();
   return (
-    <SiteShell header={<LiveHeaderOrLogin />}>
+    <LiveShellOrLogin>
       <section className="mx-auto max-w-page px-gutter py-section">
         <PageHeading title="Investor Login" />
         <div className="mt-12 space-y-12">
@@ -48,14 +49,14 @@ export default async function LoginPage() {
           <div className="max-w-text">
             <h2 className="text-title font-bold">Forgotten your password? Contact us</h2>
             <p className="mt-2">
-              <TextLink href={site.phoneHref}>{site.phone}</TextLink>
+              <TextLink href={phoneLink(company.phone)}>{company.phone}</TextLink>
             </p>
             <p>
-              <TextLink href={`mailto:${site.email}`}>{site.email}</TextLink>
+              <TextLink href={`mailto:${company.email}`}>{company.email}</TextLink>
             </p>
           </div>
         </div>
       </section>
-    </SiteShell>
+    </LiveShellOrLogin>
   );
 }

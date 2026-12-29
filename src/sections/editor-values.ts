@@ -15,6 +15,9 @@ export type ContentValues = {
   /** Rich text, kept whole. */
   body: unknown;
   image: unknown;
+  /** The list of principles. */
+  items: unknown;
+  count: string;
 };
 
 export type SectionValues = {

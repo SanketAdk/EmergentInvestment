@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { StillLinks } from "@/components/pages/still-links";
-import { LiveHeaderOrLogin } from "@/components/site-header";
-import { SiteShell } from "@/components/site-shell";
+import { LiveShellOrLogin } from "@/components/live-shell";
 import { ownerGate } from "@/lib/auth/session";
 import { draftImages } from "@/lib/images/draft-images";
 import { readStored } from "@/lib/pages/draft";
 import { findPage, findVersion } from "@/lib/pages/read";
+import { readDetailsOrBuiltIn } from "@/lib/settings/live";
 import { PageSections } from "@/sections/display";
 
 export const dynamic = "force-dynamic";
@@ -37,9 +37,9 @@ export default async function PreviewedPage({ params, searchParams }: Props) {
   const good = sections.flatMap((result) => ("section" in result ? [result.section] : []));
   return (
     <StillLinks>
-      <SiteShell header={<LiveHeaderOrLogin />}>
-        <PageSections title={title} sections={good} images={await draftImages(good)} />
-      </SiteShell>
+      <LiveShellOrLogin>
+        <PageSections title={title} sections={good} images={await draftImages(good)} details={await readDetailsOrBuiltIn()} />
+      </LiveShellOrLogin>
     </StillLinks>
   );
 }

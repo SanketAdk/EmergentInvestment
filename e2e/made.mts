@@ -19,11 +19,15 @@ type Made = {
   images: string[];
   /** Email addresses of people. */
   people: string[];
+  /** Subjects of messages. */
+  messages: string[];
+  /** Settings as they were before the tests changed them, by their key. */
+  settings?: Record<string, unknown>;
   /** The menu as it was before the tests changed it. */
   menu?: unknown;
 };
 
-const nothing: Made = { pages: [], research: [], images: [], people: [] };
+const nothing: Made = { pages: [], research: [], images: [], people: [], messages: [] };
 
 export function made(): Made {
   let text: string;
@@ -38,8 +42,9 @@ export function made(): Made {
 
 export function change(values: Partial<Made>): void {
   const after = { ...made(), ...values };
-  const { pages, research, images, people } = after;
-  if ([pages, research, images, people].every((list) => list.length === 0) && !after.menu) {
+  const { pages, research, images, people, messages, menu, settings } = after;
+  const lists = [pages, research, images, people, messages];
+  if (lists.every((list) => list.length === 0) && !menu && !settings) {
     return rmSync(file, { force: true });
   }
   mkdirSync(dirname(file), { recursive: true });
@@ -47,7 +52,7 @@ export function change(values: Partial<Made>): void {
 }
 
 /** Call it before making the thing. Answers the name again. */
-export function record(kind: "pages" | "research" | "images" | "people", name: string): string {
+export function record(kind: "pages" | "research" | "images" | "people" | "messages", name: string): string {
   change({ [kind]: [...made()[kind], name] });
   return name;
 }

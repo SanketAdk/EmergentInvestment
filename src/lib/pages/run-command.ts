@@ -5,6 +5,7 @@ import type { Json } from "@/lib/database.types";
 import { exclusiveImageMessage, exclusiveImageProblem, sharedImageCode } from "@/lib/images/exclusive-uses";
 import { makePageImagesPublic, makePublic, removeUnusedCopies } from "@/lib/images/public-copies";
 import { saveMenu } from "@/lib/menu/save";
+import { legalPages } from "@/lib/settings/details";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
 import { sectionImages } from "@/sections/registry";
@@ -41,17 +42,20 @@ const codes = { noSuchPage: "EI404", savedElsewhere: "EI409", taken: "23505" } a
 
 const isOnSite = ({ state }: StoredPage) => state === "live" || state === "changed";
 
+const isInFooter = (path: string) => legalPages.some((slug) => pathOf(slug) === path);
+const isOnEveryPage = (page: StoredPage) => page.inMenu || isInFooter(pathOf(page.slug));
+
 /**
- * Refreshes what a change to this page touches. Every public page shows the
- * menu, so a page that is in it is on all of them.
+ * Refreshes what a change to this page touches. Every public page shows the menu
+ * and the footer, so a page that one of them links to is on all of them.
  */
 function refreshFor(page: StoredPage, ...paths: string[]): void {
   for (const path of paths) refresh(path);
-  if (page.inMenu) refreshAll();
+  if (isOnEveryPage(page) || paths.some(isInFooter)) refreshAll();
 }
 
 /** For the browser to check that the menu is right too. */
-const menuFor = async (page: StoredPage) => (page.inMenu ? [await expectedMenu()] : []);
+const menuFor = async (page: StoredPage) => (isOnEveryPage(page) ? [await expectedMenu()] : []);
 
 async function logged(
   action: Parameters<typeof logActivity>[0],

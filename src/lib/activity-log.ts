@@ -27,6 +27,9 @@ type Action =
   | "research.made-public"
   | "research.made-exclusive"
   | "research.deleted"
+  | "settings.changed"
+  | "image.deleted"
+  | "message.deleted"
   | "owner.password-changed"
   | "owner.authenticator-added"
   | "owner.authenticator-removed";

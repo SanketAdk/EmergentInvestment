@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { LiveHeader } from "@/components/site-header";
-import { SiteShell } from "@/components/site-shell";
+import { LiveShell } from "@/components/live-shell";
 
-/** Stored with each page, so a change to the menu refreshes every public page. */
+/** Stored with each page, so a change to the menu or the settings refreshes every public page. */
 export default function PublicLayout({ children }: { children: ReactNode }) {
-  return <SiteShell header={<LiveHeader />}>{children}</SiteShell>;
+  return <LiveShell>{children}</LiveShell>;
 }

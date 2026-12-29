@@ -3,8 +3,7 @@ import { z } from "zod";
 import { StillLinks } from "@/components/pages/still-links";
 import { PrivateShell, portalMenu } from "@/components/private-shell";
 import { portalList, ReadingView } from "@/components/research/reading-view";
-import { LiveHeaderOrLogin } from "@/components/site-header";
-import { SiteShell } from "@/components/site-shell";
+import { LiveShellOrLogin } from "@/components/live-shell";
 import { ownerGate } from "@/lib/auth/session";
 import { privateImages } from "@/lib/images/draft-images";
 import { privateFile } from "@/lib/images/private-file";
@@ -53,7 +52,7 @@ export async function FrameScreen({ area, params, searchParams }: Props) {
   const { list, all } = kinds[item.kind];
   return (
     <StillLinks>
-      <SiteShell header={<LiveHeaderOrLogin />}>
+      <LiveShellOrLogin>
         <div className="mx-auto max-w-page px-gutter py-section">
           <ReadingView
             {...view}
@@ -61,7 +60,7 @@ export async function FrameScreen({ area, params, searchParams }: Props) {
             shareAddress={`${site.url}${itemPath(item.kind, item.slug)}`}
           />
         </div>
-      </SiteShell>
+      </LiveShellOrLogin>
     </StillLinks>
   );
 }

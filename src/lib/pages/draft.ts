@@ -75,6 +75,9 @@ function sectionProblems(raw: unknown, position: number): Problems {
   return problems;
 }
 
+/** How a text that Rabin still has to supply begins. It must never go on the site. */
+const placeholder = "[PLACEHOLDER";
+
 /**
  * A draft may be unfinished, but may never hold anything unsafe or unknown.
  * `complete` is for publishing: then everything that visitors see must be there.
@@ -115,6 +118,10 @@ export function checkDraft(
     problems.page = "Add at least one section that visitors can see.";
   }
   const draft: PageDraft = { ...rest, sections };
+  if (complete && JSON.stringify(draft).includes(placeholder)) {
+    problems.page =
+      "This page still holds a text in square brackets that begins with PLACEHOLDER. Replace it with the real text first.";
+  }
   if (new TextEncoder().encode(JSON.stringify(draft)).length > mostBytes) {
     problems.page = "This page is too long to save. Move some of it to another page.";
   }

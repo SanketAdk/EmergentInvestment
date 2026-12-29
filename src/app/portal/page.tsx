@@ -7,6 +7,7 @@ import { portalList } from "@/components/research/reading-view";
 import { ResearchList } from "@/components/research-list";
 import { requireInvestor } from "@/lib/auth/session";
 import { listReadableItems } from "@/lib/research/portal";
+import { readWelcome } from "@/lib/settings/welcome";
 import { categoriesOf, searchItems, searchShape } from "@/lib/research/search";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +18,14 @@ type Props = { searchParams: Promise<{ q?: string | string[]; category?: string 
 export default async function PortalPage({ searchParams }: Props) {
   const investor = await requireInvestor();
   const search = searchShape.parse(await searchParams);
-  const all = await listReadableItems();
+  const [all, welcome] = await Promise.all([listReadableItems(), readWelcome()]);
   const found = searchItems(all, search);
   const isSearching = Boolean(search.q || search.category);
   return (
     <PrivateShell area="Investor portal" menu={portalMenu} current="/portal" logOutTo="/login">
       <PageHeading title="Library">
         <p className="wrap-break-word">Welcome, {investor.fullName}.</p>
+        {welcome ? <p className="mt-4 wrap-break-word whitespace-pre-line">{welcome}</p> : null}
       </PageHeading>
       {all.length > 0 ? (
         // An ordinary form, so it works before any script has loaded.

@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { menuMark, readMenu } from "@/lib/menu/live";
+import { readDetails } from "@/lib/settings/live";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import type { Expected } from "./commands";
 
@@ -27,10 +28,10 @@ export function refreshAll(): void {
   }
 }
 
-/** The menu as it should be on the site now. If it cannot be read, nothing matches it. */
+/** The menu and the settings as they should be on the site now. If it cannot be read, nothing matches it. */
 export async function expectedMenu(): Promise<Expected> {
   try {
-    return { path: "/", menu: menuMark(await readMenu()) };
+    return { path: "/", menu: menuMark(await readMenu(), await readDetails()) };
   } catch (error) {
     console.error("The menu could not be checked:", safeReason(error));
     return { path: "/", menu: "unknown" };

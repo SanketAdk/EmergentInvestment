@@ -1,4 +1,4 @@
-/** Company details from section 8 of docs/SPEC.md. */
+/** Company details from section 8 of docs/SPEC.md, for when the settings cannot be read. */
 export const site = {
   name: "Emergent Investment",
   /** Without a slash at the end. For links that people pass on. */
@@ -6,7 +6,6 @@ export const site = {
   address: "Dillibazar Height, Kathmandu",
   email: "investmentemergent@gmail.com",
   phone: "+977 9840329488",
-  phoneHref: "tel:+9779840329488",
 } as const;
 
 /**

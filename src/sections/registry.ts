@@ -1,11 +1,24 @@
 import { z } from "zod";
+import { callToAction } from "./call-to-action/schema";
+import { contact } from "./contact/schema";
 import type { SectionDefinition, Theme } from "./define";
+import { featuredDocuments, featuredResearch } from "./featured/schema";
 import { hero } from "./hero/schema";
+import { principles } from "./principles/schema";
 import { text } from "./text/schema";
 import { textImage } from "./text-image/schema";
 
 /** Every section type. How each one looks is in display.tsx. */
-export const definitions = { hero, text, "text-image": textImage } as const;
+export const definitions = {
+  hero,
+  text,
+  "text-image": textImage,
+  principles,
+  "featured-research": featuredResearch,
+  "featured-documents": featuredDocuments,
+  "call-to-action": callToAction,
+  contact,
+} as const;
 
 export type SectionType = keyof typeof definitions;
 type Definition<Type extends SectionType> = (typeof definitions)[Type];

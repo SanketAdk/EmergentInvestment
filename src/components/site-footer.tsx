@@ -1,26 +1,34 @@
+import type { SiteDetails } from "@/lib/settings/details";
+import { builtInDetails } from "@/lib/settings/live";
 import { site } from "@/lib/site";
-import { Logo } from "./logo";
+import { ContactDetails } from "./contact/contact-details";
+import { SocialLinks } from "./contact/social-links";
+import { SiteLogo } from "./logo";
 import { TextLink } from "./text-link";
 
-export function SiteFooter() {
+export function SiteFooter({ details = builtInDetails }: { details?: SiteDetails }) {
+  const { company, social, footer, legal, logo } = details;
   return (
-    <footer id="contact" className="theme-dark">
+    <footer className="theme-dark">
       <div className="mx-auto grid max-w-page gap-10 px-gutter py-16 md:grid-cols-2">
-        <Logo />
-        <div className="space-y-2">
-          <address className="space-y-2 not-italic">
-            <p>{site.address}</p>
-            <p>
-              <TextLink href={`mailto:${site.email}`}>{site.email}</TextLink>
-            </p>
-            <p>
-              <TextLink href={site.phoneHref}>{site.phone}</TextLink>
-            </p>
-          </address>
-          {/* A marked gap. Replace with real links from the owner. */}
-          <p className="text-small text-muted">
-            [Facebook, Instagram and LinkedIn: links to come]
-          </p>
+        <div className="space-y-6">
+          <SiteLogo logo={logo} />
+          {footer.note ? <p className="max-w-text wrap-break-word">{footer.note}</p> : null}
+          {legal.length > 0 ? (
+            <ul className="flex flex-wrap gap-x-6">
+              {legal.map(({ label, href }) => (
+                <li key={href}>
+                  <TextLink href={href}>{label}</TextLink>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="text-small text-muted">© {site.name}</p>
+        </div>
+        {/* Hidden below the contact section, which shows the same. See globals.css. */}
+        <div className="footer-contact space-y-6">
+          <ContactDetails company={company} />
+          <SocialLinks social={social} />
         </div>
       </div>
     </footer>

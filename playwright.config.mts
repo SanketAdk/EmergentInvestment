@@ -24,6 +24,8 @@ export default defineConfig({
       SUPABASE_PUBLISHABLE_KEY: publishableKey,
       SUPABASE_SECRET_KEY: secretKey,
       LOGIN_THROTTLE_SECRET: "FAKE-only-for-tests-on-this-computer",
+      // Empty wins over .env.local, so that a test never sends an email.
+      RESEND_API_KEY: "",
     },
   },
   projects: [
@@ -31,7 +33,7 @@ export default defineConfig({
       name: "phone",
       use: { ...devices["Desktop Chrome"], viewport: { width: 375, height: 812 } },
       // These set their own width where it matters. Once is enough.
-      testIgnore: ["**/accounts/**", "**/cms/**", "**/research/**"],
+      testIgnore: ["**/accounts/**", "**/cms/**", "**/research/**", "**/site/**"],
     },
     {
       name: "desktop",

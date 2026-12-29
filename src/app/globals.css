@@ -79,6 +79,11 @@ html:has(#page-editor) {
   scroll-padding-top: 12rem;
 }
 
+/* The contact section already shows these, and must not be repeated just below it. */
+body:has(main #contact) .footer-contact {
+  display: none;
+}
+
 /* Text while it is being written. Close to what src/components/rich-text.tsx draws. */
 .rich-editor .ProseMirror {
   min-height: 10rem;

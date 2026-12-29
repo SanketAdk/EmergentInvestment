@@ -17,6 +17,12 @@ export function attemptKeys(purpose: Purpose, account: string, address: string |
   };
 }
 
+/** For the limit of the message form. Its count is apart from the logins. */
+export const messageKey = (address: string | null): string =>
+  createHmac("sha256", setting("LOGIN_THROTTLE_SECRET"))
+    .update(`message:${address ?? "unknown"}`)
+    .digest("hex");
+
 /**
  * What a login attempt is counted against. It depends only on what was typed,
  * never on whether the account exists, so the limit gives nothing away.

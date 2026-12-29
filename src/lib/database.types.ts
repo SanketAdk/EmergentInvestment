@@ -39,6 +39,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"messages": {
+                  Row: {
+                    "body": string,"email": string,"id": string,"name": string,"sent_at": string,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"email": string,"id"?: string,"name": string,"sent_at"?: string,"subject": string
+                  }
+                  Update: {
+                    "body"?: string,"email"?: string,"id"?: string,"name"?: string,"sent_at"?: string,"subject"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"pages": {
                   Row: {
                     "created_at": string,"hidden": boolean,"id": string,"in_menu": boolean,"menu_label": string | null,"published_at": string | null,"search_description": string | null,"search_title": string | null,"sections": NonNullable<Json>,"slug": string,"status": string,"title": string,"updated_at": string
@@ -211,6 +225,11 @@ isOneToOne: false
               "title": string
             }[]
                            },
+"image_uses":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "image": string,"item": string,"place": string,"title": string
+            }[]
+                           },
 "move_publication":
 { Args: { "target_publication": string,"to_public": boolean }; Returns: {
               "place": string,"title": string
@@ -230,6 +249,9 @@ isOneToOne: false
                            },
 "save_publication_draft":
 { Args: { "new_content": Json,"opened_revision": string,"target_publication": string }; Returns: string
+                           },
+"send_message":
+{ Args: { "ip_hash": string,"message_body": string,"message_subject": string,"sender_email": string,"sender_name": string }; Returns: boolean
                            },
 "set_publication_address":
 { Args: { "new_slug": string,"target_publication": string }; Returns: undefined

@@ -1,10 +1,8 @@
 import { Mail } from "lucide-react";
 import type { ReactNode } from "react";
 import { CopyLink } from "./copy-link";
-import { FacebookIcon, LinkedInIcon, XIcon } from "./share-icons";
-
-export const shareStyle =
-  "inline-flex size-11 cursor-pointer items-center justify-center border-2 border-ink bg-surface text-ink hover:bg-ink hover:text-surface";
+import { FacebookIcon, LinkedInIcon, XIcon } from "@/components/brand-icons";
+import { iconLink as shareStyle } from "@/components/icon-link";
 
 /**
  * Plain links that open the other site. Nothing of that site is loaded here, so
