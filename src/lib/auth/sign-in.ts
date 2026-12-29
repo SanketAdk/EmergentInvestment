@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { safeReason } from "@/lib/supabase/safe-reason";
@@ -102,8 +102,12 @@ export async function deleteCurrentSession(): Promise<boolean> {
   const token = data.session?.access_token;
   if (token) {
     const deleted = await client.auth.admin.signOut(token, "local");
-    // 401, 403 and 404 mean the session or the account is already gone.
-    if (deleted.error && ![401, 403, 404].includes(deleted.error.status ?? 0)) {
+    // Already gone is as good as deleted. The library has an error of its own
+    // for a missing session; 401, 403 and 404 mean the account is gone too.
+    const alreadyGone =
+      isAuthSessionMissingError(deleted.error) ||
+      [401, 403, 404].includes(deleted.error?.status ?? 0);
+    if (deleted.error && !alreadyGone) {
       console.error("A session was not deleted:", safeReason(deleted.error));
       return false;
     }

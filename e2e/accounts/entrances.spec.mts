@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { randomPassword, tokenClient } from "../../scripts/local-supabase.mts";
+import { lit, randomPassword, runSql, tokenClient } from "../../scripts/local-supabase.mts";
 import { totpCode } from "../../tests/access/totp.mts";
 import {
   accessToken,
@@ -160,6 +160,19 @@ test("logging out deletes the session in the database", async ({ browser }) => {
   await thief.context().addCookies(cookies);
   await thief.goto("/portal");
   await expect(thief).toHaveURL("/login");
+});
+
+test("logging out works when the session has already been ended", async ({ browser }) => {
+  const investor = await createPerson("investor");
+  const page = await investorPage(browser, investor);
+  // What a new password or a disabled account does while the portal is open.
+  runSql(`delete from auth.sessions where user_id = ${lit(investor.id)};`);
+  expect(await sessionCookies(page.context())).not.toEqual([]);
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL("/login");
+  await expect(heading(page, "Investor Login")).toBeVisible();
+  expect(await sessionCookies(page.context())).toEqual([]);
 });
 
 test("private pages are never stored, and run only scripts with a new nonce", async ({ browser }) => {
