@@ -125,6 +125,10 @@ Supabase, free plan
 Uploads
 - Large files never pass through the app server. The browser uploads them straight to Supabase Storage with a short-lived signed upload link, which the server issues after checking the caller is the owner.
 
+Cache Components
+
+Next.js's Cache Components stay off (`cacheComponents: false`), although new projects turn them on. Private pages must be rendered fresh on every request, so an investor who has been removed loses access on the next click. Cache Components mix cached and fresh parts in one page and keep recently visited pages alive in the browser, which makes that harder to be sure of. The Next.js documentation says a later major version will remove the option, so check this section before any major upgrade.
+
 Who works in the hosted accounts
 
 This overrides any stage prompt that says otherwise.
@@ -177,6 +181,10 @@ This overrides the stage prompts.
 - If any step fails, the article stays unpublished.
 - Warn the owner that copies already downloaded or cached cannot be recalled.
 - Test that the old links stop working at the source.
+
+**Nonces in the Content Security Policy (stage 4)**
+- The policy allows `'unsafe-inline'` scripts and styles for now. Public pages are built ahead of time, so they cannot carry a one-time nonce.
+- Decide in stage 4 whether `/login`, `/portal`, `/admin` and `/investors` use nonces. They are rendered on every request anyway.
 
 **Lost authenticator (stage 4)**
 - A command-line script, run by Rabin with the secret key, removes the owner's authenticator, ends all the owner's sessions and writes to the activity log.

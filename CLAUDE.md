@@ -1,5 +1,7 @@
 # Emergent Investment
 
+@AGENTS.md
+
 A website for a small, early-stage investment research company in Kathmandu, Nepal. It publishes research to the public and exclusive research to investors. It is a research library, not a financial platform: no payments, trading, portfolios, market data or calculations, and no buy or sell recommendations. Keep the engineering small: one Next.js app, one Supabase project. The one thing never simplified is access control: exclusive research must not reach anyone it was not opened to.
 
 - Full decisions: `docs/SPEC.md`. Read the relevant section before planning work.
@@ -39,18 +41,19 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 8. A PDF viewer is not copy protection. Never claim it is.
 9. This repository is PUBLIC. Never commit secrets, `.env` files, the Word document, `.private/`, real investor names, contacts or numbers of clients, exclusive research, or database dumps. Test data is obviously fake.
 
-## Commands (from stage 2)
-
-None of these exist yet. Stage 2 adds the first group, stage 3 the second. Correct this list when they do.
+## Commands
 
 ```
 npm run dev | build | start
+npm run check        typecheck, lint, unit tests, build
 npm run lint | typecheck | test
-npm run test:e2e
+npm run test:e2e     against the last build
+npm run test:access  a placeholder until stage 3
 ```
 
+From stage 3:
+
 ```
-npm run test:access
 supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta,mailpit
 ```
 
