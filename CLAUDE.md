@@ -48,16 +48,20 @@ npm run dev | build | start
 npm run check        typecheck, lint, unit tests, build
 npm run lint | typecheck | test
 npm run test:e2e     against the last build
-npm run test:access  a placeholder until stage 3
+npm run test:access  who can read what. Needs local Supabase
+npm run db:start | db:stop
+npm run db:reset     from zero, applies every migration
+npm run db:seed      obviously fake people and research
+npm run db:types     regenerates src/lib/database.types.ts
 ```
 
-From stage 3:
+`db:start` runs:
 
 ```
 supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta,mailpit
 ```
 
-That starts only the services we need: database, Auth, Storage, data API and gateway. Check the names against the installed CLI's help.
+That starts only the services we need: database, Auth, Storage, data API and gateway. The CLI is a dev dependency, version 3, and its config is `supabase/config.jsonc`. The same settings for the hosted project are in `docs/SUPABASE-SETTINGS.md`.
 
 ## Hosted accounts
 

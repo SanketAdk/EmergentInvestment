@@ -119,7 +119,11 @@ Vercel, free Hobby plan
 - The app must still run with plain `next build` and `next start`, so a later move is not a rewrite.
 - There is no lasting local disk. Never write files at runtime.
 
+Domain
+- The production address is `emergentinvestment.com`, already bought. `www.emergentinvestment.com` redirects to it.
+
 Supabase, free plan
+- The hosted project will be a new one, in Mumbai (`ap-south-1`).
 - 500 MB of database, 1 GB of files, 5 GB of egress a month, 50 MB per upload.
 - It has no backups, and it pauses a project after about a week with too little activity. Stage 9 deals with both.
 
@@ -186,6 +190,25 @@ This overrides the stage prompts.
 **Nonces in the Content Security Policy (stage 4)**
 - The policy allows `'unsafe-inline'` scripts and styles for now. Public pages are built ahead of time, so they cannot carry a one-time nonce.
 - Decide in stage 4 whether `/login`, `/portal`, `/admin` and `/investors` use nonces. They are rendered on every request anyway.
+
+**Login throttling (stage 4)**
+- `account_hash` and `ip_hash` are HMAC-SHA256, in hex, with a server-only secret. Never a plain hash: phone numbers are easy to guess, so a plain hash of one can be reversed.
+- Stage 4 adds the name of that secret to `.env.example`, and the value is set by Rabin.
+- The server calls `begin_login_attempt` before checking the password, and `clear_login_attempts` after a successful login. Limits in 15 minutes: 5 per account and address, 20 per account, 50 per address.
+
+**The owner's sign-in address (stages 4 and 9)**
+- The owner signs in with a private email address, not the company address shown on the site. Otherwise strangers could keep locking the account by guessing passwords.
+- It is never committed, shown on the site or used in an example.
+
+**How investors sign in (stage 4)**
+- Supabase phone login needs a paid SMS provider, so it is off. Each investor's Auth user has an internal address, `[id]@logins.emergentinvestment.com`. The real email and phone are kept only in `profiles`.
+- The server finds the profile by email or phone, then signs in with the internal address. So nobody can trigger a password email to an investor.
+- The owner's Auth user keeps the real email.
+
+**Sessions and database access (stage 3)**
+- An access token outlives its session by up to an hour, so the database checks on every request that the session still exists. It also limits session age: 12 hours for the owner, 7 days for investors.
+- The secret key can write accounts and add to the activity log. It cannot read or write `publications` or `publication_access`.
+- `publications.created_by` cannot be read or set through the API. It becomes empty if that account is deleted; the research stays.
 
 **Lost authenticator (stage 4)**
 - A command-line script, run by Rabin with the secret key, removes the owner's authenticator, ends all the owner's sessions and writes to the activity log.

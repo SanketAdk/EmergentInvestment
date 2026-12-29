@@ -14,15 +14,19 @@ Read sections 5 and 10 of `docs/SPEC.md` first. Show Rabin the schema and polici
    - enable Row Level Security;
    - revoke the default grants, then grant each role only what it needs;
    - write one policy per role and action, with `with check` on writes;
+   - on `publications`, grant column by column: `created_by` is hidden. Every new column needs its own grant, or nobody can read or write it;
    - index every foreign key and every column a policy filters on.
 3. Put helper functions in the `private` schema, which the API does not expose. Set `search_path = ''` and write full names such as `public.profiles`. Use `security definer` only when needed, and revoke execute from `public`.
 4. For a storage bucket, write policies on `storage.objects` that match the rules for the item the file belongs to. File links are signed as the current user, so these policies matter. The only public bucket is the one for images that are already public; PDFs and images in exclusive or draft items never go there.
 5. Update the access test matrix: every kind of person against every kind of item, by exact list and not by count. Include the refused writes.
-6. Reset the local database from zero, run `npm run test:access`, then regenerate the TypeScript types.
+6. Update the exact lists in `tests/access/safety-net.test.ts` when a grant or function is meant to change.
+7. Give Rabin the commands: `npm run db:reset`, `npm run test:access`, then `npm run db:types`.
 
 ## Rules
 
 - Local database only. Never link, push to or reset a remote project. Rabin applies remote migrations, from a checklist you give.
+- Never `select *` on `publications`, not even as the owner: it asks for `created_by` and is refused. List the columns.
+- The secret key has no access to `publications` or `publication_access`. Do not grant it any.
 - Roles come from `profiles`, never from user metadata.
 - Drafts never share a row with live content. Row Level Security works on whole rows.
 - An exclusive item's title must not appear in any list for someone who cannot read it.
