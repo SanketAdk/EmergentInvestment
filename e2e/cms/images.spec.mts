@@ -14,11 +14,11 @@ import {
   addPage,
   address,
   button,
+  newestContent,
   newOwner,
   removePages,
   saved,
   upToDate,
-  versions,
 } from "./pages.mts";
 
 type Media = { id: string; path: string; visibility: string; width: number; height: number };
@@ -26,6 +26,13 @@ const media = (alt: string) =>
   queryRows<Media>(
     `select id, path, visibility, width, height from public.media where alt = ${lit(alt)}`,
   );
+
+/** The one image with this description. Fails when it is not there. */
+function storedImage(alt: string): Media {
+  const [image, ...others] = media(alt);
+  if (!image || others.length > 0) throw new Error(`Expected one image described as "${alt}".`);
+  return image;
+}
 
 async function removeImages(): Promise<void> {
   const paths = queryRows<Media>("select path from public.media where alt like 'E2E%'").map(
@@ -112,14 +119,20 @@ test("an image is checked, made smaller, kept private, published and taken back"
   await expect(page.getByText(/This file cannot be opened as an image/)).toBeVisible();
   expect(media(alt)).toHaveLength(0);
 
-  await upload(page, alt, png(3000, 1500));
+  const original = png(3000, 1500);
+  // Otherwise the check of the stored file below proves nothing.
+  expect(original.includes("E2E-HIDDEN")).toBe(true);
+  await upload(page, alt, original);
   await expect(button(page, "Choose another image")).toBeVisible();
   await expect.poll(() => drawnWidth(page, alt)).toBe(2000);
-  const [image] = media(alt);
-  if (!image) throw new Error("The image was not stored.");
+  const image = storedImage(alt);
   expect(image).toMatchObject({ visibility: "private", width: 2000, height: 1000 });
   const stored = await adminClient().storage.from("private-files").download(image.path);
-  expect(Buffer.from((await stored.data?.arrayBuffer()) ?? []).includes("E2E-HIDDEN")).toBe(false);
+  expect(stored.error).toBeNull();
+  if (!stored.data) throw new Error("The stored image was not downloaded.");
+  const bytes = Buffer.from(await stored.data.arrayBuffer());
+  expect(bytes.length).toBeGreaterThan(0);
+  expect(bytes.includes("E2E-HIDDEN")).toBe(false);
 
   // Private: the owner gets a short link, and anyone else "not found".
   const status = async (who: Page) =>
@@ -155,7 +168,7 @@ test("an image is checked, made smaller, kept private, published and taken back"
   await button(page, "Take off the site").click();
   await expect(upToDate(page)).toBeVisible();
   expect(await isPublic(image.path)).toBe(false);
-  expect(media(alt)[0]?.visibility).toBe("private");
+  expect(storedImage(alt).visibility).toBe("private");
   expect(await status(page)).toBe(302);
 });
 
@@ -169,10 +182,10 @@ test("an image stays public while any live page shows it", async ({ browser }) =
   await expect(button(page, "Choose another image")).toBeVisible();
   await button(page, "Publish").click();
   await expect(upToDate(page)).toBeVisible();
-  const path = media(alt)[0]?.path ?? "";
+  const { path } = storedImage(alt);
 
   // The same content on a second page.
-  const content = JSON.parse(versions(first).at(-1)?.content ?? "{}");
+  const content = JSON.parse(newestContent(first));
   const second = await addPage(page, "E2E shared two", address("two"));
   const opened = () =>
     queryRows<{ id: string }>(
@@ -213,8 +226,8 @@ test("an image is put inside text and described", async ({ browser }) => {
   await button(page, "Save description").click();
   await button(page, "Save draft").click();
   await expect(saved(page)).toBeVisible();
-  const content = versions(id).at(-1)?.content ?? "";
-  expect(content).toContain(media(alt)[0]?.id);
+  const content = newestContent(id);
+  expect(content).toContain(storedImage(alt).id);
   expect(content).toContain("E2E better words");
 
   await page.reload();
@@ -237,31 +250,36 @@ test("an upload after the session has ended keeps the choice on the screen", asy
 test("old uploads that no saved version uses are cleaned up", async ({ browser }) => {
   const { page } = await newOwner(browser);
   await addPage(page, "E2E clean", address("clean"));
-  const [used, unused, recent] = ["used", "unused", "recent"].map((word) => `E2E ${word} ${randomUUID()}`);
+  const used = `E2E used ${randomUUID()}`;
+  const unused = `E2E unused ${randomUUID()}`;
+  const recent = `E2E recent ${randomUUID()}`;
   await button(page, "Add “Text with image”").click();
   for (const alt of [unused, used]) {
     if (await button(page, "Choose another image").isVisible()) {
       await button(page, "Choose another image").click();
     }
-    await upload(page, alt ?? "");
+    await upload(page, alt);
     await expect(button(page, "Choose another image")).toBeVisible();
   }
   await button(page, "Save draft").click();
   await expect(saved(page)).toBeVisible();
-  const path = media(unused ?? "")[0]?.path ?? "";
+  const { path } = storedImage(unused);
+  const download = () => adminClient().storage.from("private-files").download(path);
+  // There now, so that "gone" below means something.
+  expect((await download()).error).toBeNull();
   runSql(`
     update public.media set created_at = now() - interval '8 days'
-    where alt in (${lit(used ?? "")}, ${lit(unused ?? "")});
+    where alt in (${lit(used)}, ${lit(unused)});
   `);
 
   // The next upload starts it.
   await button(page, "Choose another image").click();
-  await upload(page, recent ?? "");
+  await upload(page, recent);
   await expect(button(page, "Choose another image")).toBeVisible();
-  await expect.poll(() => media(unused ?? "")).toHaveLength(0);
-  expect((await adminClient().storage.from("private-files").download(path)).error).not.toBeNull();
-  expect(media(used ?? "")).toHaveLength(1);
-  expect(media(recent ?? "")).toHaveLength(1);
+  await expect.poll(() => media(unused)).toHaveLength(0);
+  expect((await download()).error).not.toBeNull();
+  expect(media(used)).toHaveLength(1);
+  expect(media(recent)).toHaveLength(1);
 });
 
 test("only the owner, after the code, can add an image", async ({ browser }) => {

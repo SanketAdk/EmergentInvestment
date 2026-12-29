@@ -16,6 +16,7 @@ import {
   addPage,
   address,
   button,
+  newestContent,
   newOwner,
   removePages,
   saved,
@@ -348,7 +349,7 @@ test("pasted scripts, links and event attributes are never stored", async ({ bro
   await expect(text).toContainText("E2E pasted");
   await button(page, "Save draft").click();
   await expect(saved(page)).toBeVisible();
-  const content = versions(id).at(-1)?.content ?? "";
+  const content = newestContent(id);
   expect(content).toContain("https://example.com");
   expect(content).not.toMatch(/javascript:|<script|onclick|onmouseover|onerror|iframe|window\.hit/);
   expect(await page.evaluate(() => "hit" in window)).toBe(false);
@@ -383,7 +384,10 @@ test("a draft is previewed by the owner only, and an old version is restored", a
   const visitor = await newVisitor(browser);
   for (const part of ["frame", "preview", "history"]) {
     const seen = await visitor.goto(`/admin/pages/${id}/${part}`);
-    expect(await seen?.text(), part).not.toContain("E2E version");
+    if (!seen) throw new Error(`There was no answer for ${part}.`);
+    const text = await seen.text();
+    expect(text.length, part).toBeGreaterThan(0);
+    expect(text, part).not.toContain("E2E version");
   }
 
   await page.getByRole("link", { name: "History" }).click();

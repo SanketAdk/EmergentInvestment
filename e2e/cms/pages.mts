@@ -34,6 +34,12 @@ export async function addLargeHeading(page: Page, text: string): Promise<void> {
 export const saved = (page: Page) => page.getByText("Draft saved. Visitors do not see it until you publish.");
 export const upToDate = (page: Page) => page.getByText("The site is up to date.");
 export const sectionTitles = (page: Page) => page.getByRole("heading", { level: 3, name: /^\d+\. / });
+/** The text of the newest saved version. Fails when there is none. */
+export function newestContent(id: string): string {
+  const content = versions(id).at(-1)?.content;
+  if (!content) throw new Error("This page has no saved version.");
+  return content;
+}
 export const versions = (id: string) =>
   queryRows<{ content: string; published: boolean }>(`
     select content::text as content, published_at is not null as published
