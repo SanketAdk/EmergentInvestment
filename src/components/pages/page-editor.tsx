@@ -203,7 +203,7 @@ export function PageEditor(props: Props) {
                 <a
                   href={`${editor}/settings#menu`}
                   aria-label="Change whether this page is in the menu"
-                  className="underline decoration-2 underline-offset-4"
+                  className="inline-block py-1 underline decoration-2 underline-offset-4"
                 >
                   Change
                 </a>
@@ -213,7 +213,7 @@ export function PageEditor(props: Props) {
           <p className="text-muted">Last saved: {version.savedAt}</p>
           <UnsavedChanges control={form.control} saved={saved} leaving={leaving !== null} />
           {/* A full page load, for the same reason as above. */}
-          <a href={`${editor}/history`} className="underline decoration-2 underline-offset-4">
+          <a href={`${editor}/history`} className="inline-block py-1 underline decoration-2 underline-offset-4">
             History
           </a>
           {state === "live" || state === "changed" ? (
@@ -221,7 +221,7 @@ export function PageEditor(props: Props) {
               href={path}
               target="_blank"
               rel="noopener"
-              className="underline decoration-2 underline-offset-4"
+              className="inline-block py-1 underline decoration-2 underline-offset-4"
             >
               See the page on the site (new tab)
             </a>

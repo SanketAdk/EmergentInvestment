@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { adminClient, lit, runSql } from "../../scripts/local-supabase.mts";
+import { adminClient, lit, queryRows, runSql } from "../../scripts/local-supabase.mts";
 import {
   createPerson,
   investorPage,
@@ -163,6 +163,28 @@ test("the images screen finds an image and deletes only one that is not used", a
   await card.getByRole("button", { name: /^Delete the image/ }).click();
   await expect(card).toHaveCount(0);
   expect(media(alt)).toEqual([]);
+});
+
+test("the footer links to the privacy page only while it is on the site", async ({ browser }) => {
+  const visitor = await newVisitor(browser);
+  const link = visitor.getByRole("contentinfo").getByRole("link", { name: "Privacy" });
+  // A page of the person who runs these tests: a live one is left alone.
+  const live = "slug = 'privacy' and status = 'published'";
+  const isLive = queryRows(`select id from public.pages where ${live}`).length > 0;
+  try {
+    // The live text of a draft is empty, so its placeholder is never shown.
+    if (!isLive) {
+      await visitor.goto("/insights");
+      await expect(link).toHaveCount(0);
+      runSql("update public.pages set status = 'published', published_at = now() where slug = 'privacy';");
+    }
+    await visitor.goto("/insights");
+    await expect(link).toHaveAttribute("href", "/privacy");
+  } finally {
+    if (!isLive) {
+      runSql("update public.pages set status = 'draft', published_at = null where slug = 'privacy';");
+    }
+  }
 });
 
 test("the new owner screens open for nobody else", async ({ browser }) => {

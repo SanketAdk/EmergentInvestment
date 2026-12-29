@@ -19,7 +19,7 @@ Open http://localhost:3100. Every component is at http://localhost:3100/dev/comp
 
 Local Supabase needs Docker, and the seed script, access tests and browser tests need `psql`.
 
-The site needs the four settings in `.env.example`, in a file named `.env.local`, and a database with every migration applied. `npm run build` needs no database, but it reads `SUPABASE_URL` to allow images from that address: without it, images on public pages are blocked. The browser tests use local Supabase whatever `.env.local` says.
+The site needs the first four settings in `.env.example`, in a file named `.env.local`, and a database with every migration applied. The last three are for the email about a new message, and may stay empty. `npm run build` needs no database, but it reads `SUPABASE_URL` to allow images from that address: without it, images on public pages are blocked. The browser tests use local Supabase whatever `.env.local` says.
 
 The browser tests delete only what they made themselves. The list is in `playwright/.cache/e2e-made.json`, so a run that was stopped is cleaned up by the next one.
 

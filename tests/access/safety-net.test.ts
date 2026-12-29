@@ -151,6 +151,59 @@ test("our functions can be run by exactly these roles", () => {
   );
 });
 
+test("our tables are guarded by exactly these policies", () => {
+  const rows = queryRows<{ line: string }>(`
+    select tablename || ' ' || cmd || ' ' || array_to_string(roles, ',') || ': ' || policyname as line
+    from pg_policies where schemaname in ('public', 'private')
+  `);
+  expect(rows.map((row) => row.line).sort()).toEqual(
+    [
+      "activity_log INSERT authenticated: The owner adds to the log under their own name",
+      "activity_log SELECT authenticated: The owner reads the log",
+      "media DELETE authenticated: The owner deletes images",
+      "media INSERT authenticated: The owner adds images",
+      "media SELECT anon,authenticated: Anyone reads public images",
+      "media SELECT anon,authenticated: Readers see the images of items they can read",
+      "media SELECT authenticated: The owner reads all images",
+      "media UPDATE authenticated: The owner edits images",
+      "messages DELETE authenticated: The owner deletes messages",
+      "messages SELECT authenticated: The owner reads messages",
+      "pages DELETE authenticated: The owner deletes any page but the home page",
+      "pages SELECT anon,authenticated: Anyone reads live pages",
+      "pages SELECT authenticated: The owner reads all pages",
+      "pages UPDATE authenticated: The owner changes any page but the home page",
+      "pdf_files DELETE authenticated: The owner deletes PDF files",
+      "pdf_files INSERT authenticated: The owner adds PDF files",
+      "pdf_files SELECT authenticated: The owner reads PDF files",
+      "profiles SELECT authenticated: People read their own profile",
+      "profiles SELECT authenticated: The owner reads all profiles",
+      "publication_access DELETE authenticated: The owner removes grants",
+      "publication_access INSERT authenticated: The owner adds grants",
+      "publication_access SELECT authenticated: The owner reads grants",
+      "publications DELETE authenticated: The owner deletes items",
+      "publications SELECT anon,authenticated: Anyone reads public items",
+      "publications SELECT authenticated: Investors read items for all investors",
+      "publications SELECT authenticated: Investors read items granted to them",
+      "publications SELECT authenticated: The owner reads all items",
+      "revisions SELECT authenticated: The owner reads saved versions",
+      "site_settings SELECT anon,authenticated: Anyone reads the public groups",
+      "site_settings SELECT authenticated: Investors read the portal group",
+      "site_settings SELECT authenticated: The owner reads all groups",
+      "site_settings UPDATE authenticated: The owner edits settings",
+    ].sort(),
+  );
+});
+
+test("no function of ours can be led to a table of someone else", () => {
+  const rows = queryRows(`
+    select n.nspname || '.' || p.proname as name
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and p.proowner = 'postgres'::regrole
+      and not coalesce('search_path=""' = any (p.proconfig), false)
+  `);
+  expect(rows).toEqual([]);
+});
+
 test("files are guarded by exactly these policies", () => {
   const rows = queryRows<{ line: string }>(`
     select cmd || ' ' || array_to_string(roles, ',') || ': ' || policyname as line

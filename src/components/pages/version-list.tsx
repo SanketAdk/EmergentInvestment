@@ -101,7 +101,7 @@ function Answer({ reply, editor, what }: { reply: Reply; editor: string; what: s
     case "done":
       return (
         <Notice tone="done" title={reply.message}>
-          <a href={editor} className="font-bold underline decoration-2 underline-offset-4">
+          <a href={editor} className="inline-block py-1 font-bold underline decoration-2 underline-offset-4">
             Open it in the editor
           </a>
         </Notice>

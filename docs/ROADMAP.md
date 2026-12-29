@@ -13,7 +13,7 @@ Status is one of: not started, in progress, "written, not tested yet", done.
 | 5 | CMS core | done | Pages, drafts, preview, publish, history, images, first three section types, the menu editor |
 | 6 | Research and portal | all 5 rounds written, automatic tests pass, browser checklists not done yet | Publishing articles and PDFs, the public lists `/insights` and `/documents`, exclusive access, the investor portal, a Home link in the menu |
 | 7 | Public site | written, automatic tests pass, browser checklist not done yet | Remaining section types, the contact section with its form and `/admin/messages`, settings (footer, social links, company details, logo), media, activity log, finished design |
-| 8 | Review | not started | Security and quality review, serious findings fixed |
+| 8 | Review | written, automatic tests pass, not looked at by Rabin yet | Security and quality review, serious findings fixed |
 | 9 | Launch | not started | Production Supabase and Vercel, domain, backups with a proven restore |
 
 Results of stage 5, reported by Rabin on 29 December 2026: 253 unit tests, 121 access tests and 64 browser tests pass, and so does the browser checklist, with the menu on a phone.
@@ -31,6 +31,15 @@ Rounds of stage 6. Each one waits for the results of the one before.
 5. Images of exclusive research never become public, moving between public and exclusive, sitemap, RSS and search data. Written. The automatic tests pass. The browser checklist is not done yet.
 
 Left out of stage 7, because nothing needs it yet: choosing featured items by hand, a picture for links shared on social sites, and a written guide for the owner.
+
+What stage 8 looked at, and what it changed:
+
+- Access rules: every policy, grant and function was read. No hole was found. A test now also holds the exact list of policies, and that no function can be led to a table of someone else.
+- Logs hold codes and names of errors only. Private pages are never stored, and public ones set no cookie.
+- Accessibility and phone layout: `e2e/review/every-screen.spec.mts` checks names, headings, contrast, sizes and sideways scrolling of every screen at 320 and 1440 pixels. A new screen belongs in its list. Some small links in the editors were made larger.
+- An oversized message is refused before it is read.
+- Speed: a public page is about 300 KB with its fonts, and has none of the editor.
+- No unused code or package was found, and `npm audit` reports nothing for what runs on the site.
 
 For stage 9: on the hosted site, open a PDF of about 40 MB on a real phone with a slow connection. The local site cannot be opened on a phone.
 

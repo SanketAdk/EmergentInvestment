@@ -19,6 +19,10 @@ const answer = (reply: ContactReply, status: number) =>
  */
 export async function POST(request: Request): Promise<Response> {
   if (!isFromThisSite(request)) return answer({ result: "failed" }, 403);
+  // Before anything is read. The length can be left out, so the text is counted as well.
+  if (Number(request.headers.get("content-length")) > mostBytes) {
+    return answer({ result: "failed" }, 400);
+  }
   const text = await request.text().catch(() => "");
   if (!text || new TextEncoder().encode(text).length > mostBytes) {
     return answer({ result: "failed" }, 400);

@@ -1,0 +1,157 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import { createPerson, investorPage, newVisitor, removePeople } from "../accounts/people.mts";
+import { addPage, address as pageAddress, button, newOwner, removePages } from "../cms/pages.mts";
+import { addItem, address, removeResearch, upload } from "../research/items.mts";
+
+/*
+ * The same simple rules for every screen, at the narrowest phone and on a wide
+ * screen. A new screen belongs in one of the lists below.
+ */
+
+const clear = async () => {
+  await removeResearch();
+  removePages();
+  removePeople();
+};
+test.beforeAll(clear);
+test.afterAll(clear);
+
+/** Runs in the browser. Answers what is wrong, in words. */
+function findProblems(): string[] {
+  const problems: string[] = [];
+  const seen = (element: Element) => {
+    const { width, height } = element.getBoundingClientRect();
+    return width > 1 && height > 1 && getComputedStyle(element).visibility !== "hidden" &&
+      element.closest('[aria-hidden="true"]') === null;
+  };
+  const say = (element: Element) => element.outerHTML.slice(0, 140);
+  const all = (selector: string) => [...document.querySelectorAll(selector)];
+
+  if (!document.documentElement.lang) problems.push("the page has no language");
+  if (!document.title) problems.push("the page has no title");
+  if (all("main").length !== 1) problems.push("there is not exactly one main part");
+  if (all("h1").length !== 1) problems.push(`there are ${all("h1").length} main headings`);
+  let last = 0;
+  for (const heading of all("h1, h2, h3, h4, h5, h6").filter(seen)) {
+    const level = Number(heading.tagName[1]);
+    if (last > 0 && level > last + 1) problems.push(`a heading skips a level: ${say(heading)}`);
+    last = level;
+  }
+  const ids = all("[id]").map(({ id }) => id);
+  for (const id of new Set(ids.filter((id, index) => ids.indexOf(id) !== index))) {
+    problems.push(`two things have the id ${id}`);
+  }
+  for (const image of all("img:not([alt])")) problems.push(`an image has no alt: ${say(image)}`);
+
+  const nameOf = (element: Element) =>
+    element.getAttribute("aria-label") ||
+    (element.getAttribute("aria-labelledby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join("") ||
+    ("labels" in element ? [...((element.labels as NodeList | null) ?? [])].map((label) => label.textContent).join("") : "") ||
+    (element.matches("a, button, summary")
+      ? (element.textContent ?? "") + [...element.querySelectorAll("img")].map(({ alt }) => alt).join("")
+      : "");
+  for (const element of all("a[href], button, summary, input:not([type=hidden]), select, textarea, iframe").filter(seen)) {
+    const name = element.matches("iframe") ? element.getAttribute("title") : nameOf(element);
+    if (!name?.trim()) problems.push(`it has no name: ${say(element)}`);
+    // WCAG 2.5.8. Links inside a sentence are left out, as the rule says.
+    const { width, height } = element.getBoundingClientRect();
+    const isInText = element.matches("a") && getComputedStyle(element).display === "inline";
+    if (!isInText && Math.min(width, height) < 24) problems.push(`it is too small to press: ${say(element)}`);
+  }
+
+  const numbers = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number);
+  const light = (color: string) => {
+    const [r = 0, g = 0, b = 0] = numbers(color).map((value) => {
+      const part = value / 255;
+      return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const behind = (element: Element | null): string => {
+    for (let at = element; at; at = at.parentElement) {
+      const color = getComputedStyle(at).backgroundColor;
+      if (numbers(color)[3] !== 0) return color;
+    }
+    return "rgb(255, 255, 255)";
+  };
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const parent = texts.currentNode.parentElement;
+    if (!parent || !texts.currentNode.textContent?.trim() || !seen(parent)) continue;
+    // Something switched off may be pale.
+    if (parent.closest("script, style, :disabled")) continue;
+    const [a, b] = [light(getComputedStyle(parent).color), light(behind(parent))].sort((x, y) => y - x);
+    const contrast = ((a ?? 0) + 0.05) / ((b ?? 0) + 0.05);
+    if (contrast < 4.5) problems.push(`contrast ${contrast.toFixed(1)}: ${say(parent)}`);
+  }
+
+  const { scrollWidth, clientWidth } = document.documentElement;
+  if (scrollWidth > clientWidth) problems.push(`it scrolls sideways by ${scrollWidth - clientWidth}`);
+  return problems;
+}
+
+async function check(page: Page, paths: readonly string[], isPrivate: boolean): Promise<void> {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(`${page.url()}: ${message.text()}`);
+  });
+  page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.message}`));
+  for (const path of paths) {
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const response = await page.goto(path, { waitUntil: "networkidle" });
+      // A screen that only says "Page not found" must not count as checked.
+      expect.soft(response?.status(), path).toBe(path.includes("no-such") ? 404 : 200);
+      expect.soft(await page.evaluate(findProblems), `${path} at ${width}`).toEqual([]);
+      const kept = response?.headers()["cache-control"] ?? "";
+      if (isPrivate) expect.soft(kept, path).toContain("no-store");
+      else expect.soft(response?.headers()["set-cookie"], path).toBeUndefined();
+    }
+  }
+  // Also anything that the security policy blocked. A missing page answers 404 on purpose.
+  expect.soft(errors.filter((text) => !text.includes("status of 404"))).toEqual([]);
+}
+
+test("every screen: names, headings, contrast, sizes, and nothing private is stored", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { page: owner } = await newOwner(browser);
+  const investor = await createPerson("investor");
+  const mark = randomUUID().slice(0, 8);
+
+  const open = address("open");
+  const id = await addItem(owner, `E2E open ${mark}`, open);
+  await owner.getByLabel("Summary", { exact: true }).fill("E2E summary");
+  await owner.getByLabel("Date", { exact: true }).fill("2020-01-31");
+  await upload(owner, "E2E PDF");
+  await button(owner, "Publish").click();
+  await expect(owner.getByText("Published. Visitors can see it now.")).toBeVisible();
+  const page = await addPage(owner, `E2E screens ${mark}`, pageAddress("screens"));
+
+  await check(
+    await newVisitor(browser),
+    ["/", "/insights", "/documents", `/documents/${open}`, "/no-such-page"],
+    false,
+  );
+  await check(await newVisitor(browser), ["/login", "/admin", "/investors"], true);
+  await check(
+    await investorPage(browser, investor),
+    ["/portal", `/portal/research/${open}`, "/portal/account", "/portal/research/no-such-item"],
+    true,
+  );
+  await check(
+    owner,
+    [
+      "/admin", "/admin/account", "/admin/pages", "/admin/pages/new", `/admin/pages/${page}`,
+      `/admin/pages/${page}/settings`, `/admin/pages/${page}/history`, `/admin/pages/${page}/preview`,
+      "/admin/menu", "/admin/messages", "/admin/settings", "/admin/media", "/admin/activity",
+      "/admin/research", "/admin/research/new", `/admin/research/${id}`, `/admin/research/${id}/settings`,
+      `/admin/research/${id}/history`, `/admin/research/${id}/preview`,
+      "/investors", "/investors/new", `/investors/${investor.id}`, "/investors/research", "/investors/research/new",
+    ],
+    true,
+  );
+});

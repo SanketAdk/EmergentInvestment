@@ -39,7 +39,7 @@ type Result = { round: number; task: Task; reply: Reply };
 
 const toItem = (values: Values): ItemDraft => ({ ...values, tags: splitTags(values.tags) });
 const noProblems: Problems = {};
-const link = "underline decoration-2 underline-offset-4";
+const link = "inline-block py-1 underline decoration-2 underline-offset-4";
 
 /**
  * Nothing here is saved by itself. Every answer, a refusal too, leaves the text
