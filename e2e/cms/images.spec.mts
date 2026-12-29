@@ -86,6 +86,16 @@ async function upload(page: Page, alt: string, buffer = png(300, 200)): Promise<
   await button(page, "Add image").click();
 }
 
+/** The original must have them, or this proves nothing. */
+async function expectNoHiddenDetails(path: string): Promise<void> {
+  const stored = await adminClient().storage.from("private-files").download(path);
+  expect(stored.error).toBeNull();
+  if (!stored.data) throw new Error("The stored image was not downloaded.");
+  const bytes = Buffer.from(await stored.data.arrayBuffer());
+  expect(bytes.length).toBeGreaterThan(0);
+  expect(bytes.includes("E2E-HIDDEN")).toBe(false);
+}
+
 const publicAddress = (path: string) =>
   `${localSupabase().apiUrl}/storage/v1/object/public/public-images/${path}`;
 const isPublic = async (path: string) => (await fetch(publicAddress(path))).ok;
@@ -127,12 +137,7 @@ test("an image is checked, made smaller, kept private, published and taken back"
   await expect.poll(() => drawnWidth(page, alt)).toBe(2000);
   const image = storedImage(alt);
   expect(image).toMatchObject({ visibility: "private", width: 2000, height: 1000 });
-  const stored = await adminClient().storage.from("private-files").download(image.path);
-  expect(stored.error).toBeNull();
-  if (!stored.data) throw new Error("The stored image was not downloaded.");
-  const bytes = Buffer.from(await stored.data.arrayBuffer());
-  expect(bytes.length).toBeGreaterThan(0);
-  expect(bytes.includes("E2E-HIDDEN")).toBe(false);
+  await expectNoHiddenDetails(image.path);
 
   // Private: the owner gets a short link, and anyone else "not found".
   const status = async (who: Page) =>
@@ -166,10 +171,62 @@ test("an image is checked, made smaller, kept private, published and taken back"
 
   page.once("dialog", (dialog) => dialog.accept());
   await button(page, "Take off the site").click();
-  await expect(upToDate(page)).toBeVisible();
+  // From the first moment that the owner is told so, the file is gone.
+  await expect(page.getByText(/^Taken off the site\./)).toBeVisible();
   expect(await isPublic(image.path)).toBe(false);
+  await expect(upToDate(page)).toBeVisible();
   expect(storedImage(alt).visibility).toBe("private");
   expect(await status(page)).toBe(302);
+});
+
+test("a small image, which keeps its size, loses its hidden details too", async ({ browser }) => {
+  const { page } = await newOwner(browser);
+  const alt = `E2E small ${randomUUID()}`;
+  await addPage(page, "E2E small", address("small"));
+  await button(page, "Add “Text with image”").click();
+  const original = png(300, 200);
+  expect(original.includes("E2E-HIDDEN")).toBe(true);
+  await upload(page, alt, original);
+  await expect(button(page, "Choose another image")).toBeVisible();
+  const image = storedImage(alt);
+  expect(image).toMatchObject({ width: 300, height: 200 });
+  await expectNoHiddenDetails(image.path);
+});
+
+test("the owner is told when an image is still public, and can try again", async ({ browser }) => {
+  const { page } = await newOwner(browser);
+  await addPage(page, "E2E left", address("left"));
+  await button(page, "Add “Large heading”").click();
+  await page.getByLabel("Heading", { exact: true }).fill("E2E left");
+  await button(page, "Publish").click();
+  await expect(upToDate(page)).toBeVisible();
+
+  // The real answer, held back for a moment, and changed to say that an image is left.
+  let release = () => {};
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/admin/pages/request", async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response, json: { ...(await response.json()), imagesLeft: true } });
+  });
+  page.once("dialog", (dialog) => dialog.accept());
+  await button(page, "Take off the site").click();
+  // The answer to Publish must not look like the answer to this.
+  await expect(upToDate(page)).toHaveCount(0);
+  release();
+  const notFinished = page.getByText("Not finished: an image that was on the site is still public.");
+  await expect(notFinished).toBeVisible();
+  await expect(upToDate(page)).toHaveCount(0);
+  await button(page, "Try again").click();
+  await expect(button(page, "Try again")).toBeEnabled();
+  await expect(notFinished).toBeVisible();
+
+  await page.unroute("**/admin/pages/request");
+  await button(page, "Try again").click();
+  await expect(upToDate(page)).toBeVisible();
+  await expect(notFinished).toHaveCount(0);
 });
 
 test("an image stays public while any live page shows it", async ({ browser }) => {
@@ -194,7 +251,8 @@ test("an image stays public while any live page shows it", async ({ browser }) =
   const publishSecond = async (sections: unknown) => {
     const draft = { ...content, title: "E2E shared two", sections };
     const answer = await ask(page, "pages", { do: "publish", id: second, opened: opened(), page: draft });
-    expect(answer.reply).toMatchObject({ result: "done" });
+    // The whole answer, so that a refusal says why.
+    expect(answer.reply, JSON.stringify(answer.reply)).toMatchObject({ result: "done" });
   };
   const hide = async (hidden: boolean) =>
     expect((await ask(page, "pages", { do: "hide", id: second, hidden })).status).toBe(200);
@@ -206,8 +264,20 @@ test("an image stays public while any live page shows it", async ({ browser }) =
   expect(await isPublic(path)).toBe(false);
   await hide(false);
   expect(await isPublic(path)).toBe(true);
-  // Hiding only the section takes it away too.
-  await publishSecond(content.sections.map((section: object) => ({ ...section, hidden: true })));
+  // Hiding only the section takes it away too. A page needs one section that visitors see.
+  const words = {
+    id: randomUUID(),
+    type: "hero",
+    version: 1,
+    hidden: false,
+    theme: "light",
+    arrangement: "left",
+    content: { heading: "E2E still here", intro: "", buttonLabel: "", buttonLink: "" },
+  };
+  await publishSecond([
+    words,
+    ...content.sections.map((section: object) => ({ ...section, hidden: true })),
+  ]);
   expect(await isPublic(path)).toBe(false);
 });
 

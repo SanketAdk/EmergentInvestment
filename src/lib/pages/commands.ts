@@ -45,6 +45,8 @@ export type Reply =
       state?: PageState;
       /** For the browser to check on the site itself. */
       expected?: Expected[];
+      /** An image that no page shows now is still public. "refresh" tries again. */
+      imagesLeft?: boolean;
     }
   | { result: "problems"; problems: Problems }
   | { result: "saved-elsewhere"; version: Version }

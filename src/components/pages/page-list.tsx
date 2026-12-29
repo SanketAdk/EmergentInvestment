@@ -30,7 +30,8 @@ export function PageList({ pages }: { pages: readonly Item[] }) {
 
   return (
     <div className="space-y-8">
-      {reply ? <Answer key={reply.round} reply={reply.reply} /> : null}
+      {/* An older "done" must not look like the answer to what is running now. */}
+      {reply && !(working && reply.reply.result === "done") ? <Answer key={reply.round} reply={reply.reply} /> : null}
       <ul className="divide-y divide-line border-t-2 border-ink">
         {pages.map(({ id, title, path, isHome, state, savedAt }) => (
           <li
@@ -87,7 +88,7 @@ export function PageList({ pages }: { pages: readonly Item[] }) {
 
 function Answer({ reply }: { reply: Reply }) {
   if (reply.result === "done") {
-    return <SiteCheck message={reply.message} expected={reply.expected} />;
+    return <SiteCheck reply={reply} />;
   }
   if (reply.result === "signed-out") return <LoggedOut then="press the button again" />;
   return (

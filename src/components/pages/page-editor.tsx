@@ -211,7 +211,8 @@ export function PageEditor(props: Props) {
       </div>
 
       <div id="page-result">
-        {result ? (
+        {/* An older "done" must not look like the answer to what is running now. */}
+        {result && !(working && result.reply.result === "done") ? (
           <Outcome
             key={result.round}
             result={result}
@@ -330,7 +331,7 @@ const buttonNames: Record<Task, string> = {
 function Outcome({ result: { task, reply }, busy, onKeepMine, onOpenTheirs }: OutcomeProps) {
   switch (reply.result) {
     case "done":
-      return <SiteCheck message={reply.message} expected={reply.expected} />;
+      return <SiteCheck reply={reply} />;
     case "signed-out":
       return <LoggedOut then={`press “${buttonNames[task]}” again`} />;
     case "failed":

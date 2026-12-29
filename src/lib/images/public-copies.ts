@@ -66,6 +66,16 @@ export async function makePageImagesPublic(
   );
 }
 
+/** Answers what went wrong, or null once the file is gone. */
+async function removeCopy(client: Client, path: string): Promise<unknown> {
+  const files = client.storage.from("public-images");
+  const { data, error } = await files.remove([path]);
+  if (error) return error;
+  // An empty answer is no error: the file was gone already, or removing it was refused.
+  if (data.length === 0 && (await files.exists(path)).data) return new Error("Refused");
+  return null;
+}
+
 /**
  * Removes each public copy that nothing on the site uses. It looks at every live
  * page, not only the one that changed. False when something could not be removed:
@@ -106,12 +116,11 @@ export async function removeUnusedCopies(): Promise<boolean> {
     for (const { id, path } of images) {
       if (used.has(id) || unclear.includes(id)) continue;
       // The file first. If the mark then fails, the next call does both again.
-      const removed = await client.storage.from("public-images").remove([path]);
-      const marked = removed.error
-        ? removed
-        : await client.from("media").update({ visibility: "private" }).eq("id", id);
-      if (marked.error) {
-        console.error("A public copy was not removed:", safeReason(marked.error));
+      const problem =
+        (await removeCopy(client, path)) ??
+        (await client.from("media").update({ visibility: "private" }).eq("id", id)).error;
+      if (problem) {
+        console.error("A public copy was not removed:", safeReason(problem));
         complete = false;
       }
     }

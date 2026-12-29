@@ -23,7 +23,8 @@ function useCommand() {
     setWorking(false);
     return reply;
   }
-  const reply = answer?.reply;
+  // An older "done" must not look like the answer to what is running now.
+  const reply = working && answer?.reply.result === "done" ? undefined : answer?.reply;
   const problems: Record<string, string> = reply?.result === "problems" ? reply.problems : {};
   return { run, working, reply, problems, round: answer?.round };
 }
@@ -40,7 +41,7 @@ export function PageSettingsForms(page: Props) {
   if (deleted) {
     return (
       <div className="space-y-8">
-        <SiteCheck message={deleted.message} expected={deleted.expected} />
+        <SiteCheck reply={deleted} />
         <TextLink href="/admin/pages">Back to all pages</TextLink>
       </div>
     );
@@ -82,7 +83,7 @@ function AddressForm({ id, slug, isDraft }: Props) {
     <form onSubmit={submit} className="space-y-6">
       <Problem reply={reply} button="Change address" />
       {reply?.result === "done" ? (
-        <SiteCheck key={round} message={reply.message} expected={reply.expected} />
+        <SiteCheck key={round} reply={reply} />
       ) : null}
       {isDraft ? null : (
         <Notice title="Old links to this page will stop working">

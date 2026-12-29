@@ -206,7 +206,7 @@ This overrides the stage prompts.
 - The owner's browser draws each image again, at most 2000 pixels on its longer side, before sending it. This also removes hidden details such as the place where a photo was taken.
 - It goes to the private bucket by a signed link for one new file. The server then reads the file itself, and removes it if it is not a real JPEG, PNG or WebP. Only after that can a page use it.
 - Publishing makes the public copies before the page changes. If a copy fails, the live page stays as it was. Images in a hidden section stay private.
-- After publishing, hiding, unpublishing or deleting a page, a public copy is removed when no live page shows it. Every live page is checked. A copy that someone already downloaded, or that a browser still keeps (up to an hour), cannot be recalled.
+- After publishing, hiding, unpublishing or deleting a page, a public copy is removed when no live page shows it. Every live page is checked. This is finished before the owner gets an answer. If a copy could not be removed, the owner is told that an image is still public, with a "Try again" button. A copy that someone already downloaded, or that a browser still keeps (up to an hour), cannot be recalled.
 - When an image is added, private uploads older than 7 days that no saved version uses are removed, and also files whose upload was not finished within a day.
 - Stage 6 must add public research to the check in `src/lib/images/public-copies.ts`, and investors and PDFs to `/files/[id]`.
 

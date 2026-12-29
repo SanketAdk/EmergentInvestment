@@ -29,7 +29,7 @@ export function VersionList({ id, versions }: { id: string; versions: readonly S
   return (
     <div className="space-y-8">
       <div id="restore-result">
-        {reply ? <Answer reply={reply} editor={`/admin/pages/${id}`} /> : null}
+        {reply && !(working && reply.result === "done") ? <Answer reply={reply} editor={`/admin/pages/${id}`} /> : null}
       </div>
       <ol className="divide-y divide-line border-t-2 border-ink">
         {versions.map(({ id: version, savedAt, savedBy, publishedAt }) => (

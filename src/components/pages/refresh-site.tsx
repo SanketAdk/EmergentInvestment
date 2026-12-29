@@ -21,8 +21,13 @@ export function RefreshSite() {
 
   return (
     <div className="space-y-4">
-      {reply?.result === "signed-out" ? (
+      {working ? null : reply?.result === "signed-out" ? (
         <LoggedOut then="press “Refresh the site” again" />
+      ) : reply?.result === "done" && reply.imagesLeft ? (
+        <Notice
+          tone="error"
+          title="The pages are refreshed, but an image that no page shows is still public. Try again."
+        />
       ) : reply?.result === "done" ? (
         <Notice tone="done" title="Refreshed. Every page is made again on its next visit." />
       ) : reply ? (

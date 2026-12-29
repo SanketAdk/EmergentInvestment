@@ -3,18 +3,22 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
-import type { Expected } from "@/lib/pages/commands";
+import type { Expected, Reply } from "@/lib/pages/commands";
 import { LoggedOut } from "./logged-out";
 import { send, siteShows } from "./send";
 
-type Props = { message: string; expected?: readonly Expected[] };
+type Props = { reply: Extract<Reply, { result: "done" }> };
+
+const none: Expected[] = [];
 
 /**
  * Says that a change is done, then checks that visitors get it. Give it a new
  * `key` for each change, so that it looks again.
  */
-export function SiteCheck({ message, expected = [] }: Props) {
+export function SiteCheck({ reply: { message, expected = none, imagesLeft = false } }: Props) {
   const [shows, setShows] = useState<boolean | null>(expected.length === 0 ? true : null);
+  const [isImageLeft, setIsImageLeft] = useState(imagesLeft);
+  const [working, setWorking] = useState(false);
   const [round, setRound] = useState(0);
   const [problem, setProblem] = useState<"" | "signed-out" | "failed">("");
 
@@ -30,12 +34,37 @@ export function SiteCheck({ message, expected = [] }: Props) {
   }, [expected, round]);
 
   async function refreshSite() {
-    setShows(null);
+    setWorking(true);
     setProblem("");
     const reply = await send({ do: "refresh" });
-    if (reply.result === "done") return setRound((count) => count + 1);
-    setProblem(reply.result === "signed-out" ? "signed-out" : "failed");
-    setShows(false);
+    setWorking(false);
+    if (reply.result !== "done") {
+      return setProblem(reply.result === "signed-out" ? "signed-out" : "failed");
+    }
+    setIsImageLeft(reply.imagesLeft ?? false);
+    if (expected.length === 0) return;
+    setShows(null);
+    setRound((count) => count + 1);
+  }
+
+  // Before anything that sounds finished: the page may be gone, but its image is not.
+  if (isImageLeft) {
+    return (
+      <div className="space-y-4">
+        <Notice tone="error" title="Not finished: an image that was on the site is still public.">
+          <p>{message}</p>
+          <p>
+            But an image that no page shows now could not be removed. Anyone who has its address can
+            still open it.
+          </p>
+          {problem === "failed" ? <p>It did not work this time. Try again.</p> : null}
+        </Notice>
+        {problem === "signed-out" ? <LoggedOut then="press “Try again” again" /> : null}
+        <Button working={working} onClick={refreshSite}>
+          Try again
+        </Button>
+      </div>
+    );
   }
 
   if (shows === false) {
@@ -46,7 +75,9 @@ export function SiteCheck({ message, expected = [] }: Props) {
           {problem === "failed" ? <p>The site could not be refreshed. Try again.</p> : null}
         </Notice>
         {problem === "signed-out" ? <LoggedOut then="press “Refresh the site” again" /> : null}
-        <Button onClick={refreshSite}>Refresh the site</Button>
+        <Button working={working} onClick={refreshSite}>
+          Refresh the site
+        </Button>
       </div>
     );
   }
