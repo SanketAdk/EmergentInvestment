@@ -222,6 +222,7 @@ test("Investor Login on the site loads the stricter page in full", async ({ brow
   const page = await newVisitor(browser);
   await page.goto("/");
   const loaded = page.waitForRequest((request) => request.isNavigationRequest());
-  await page.getByRole("link", { name: "Investor Login" }).click();
+  // By its address: the owner can change its label.
+  await page.locator('nav a[href="/login"]:visible').click();
   expect((await loaded).url()).toMatch(/\/login$/);
 });

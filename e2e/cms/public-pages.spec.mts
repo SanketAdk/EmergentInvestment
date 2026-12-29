@@ -4,9 +4,7 @@ import { createServer, request as forward, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import { lit, localSupabase, runSql } from "../../scripts/local-supabase.mts";
-
-// Each address is new: a page is stored after its first visit, also between runs.
-const address = (name: string) => `e2e-${name}-${randomUUID().slice(0, 8)}`;
+import { address, cleanUp, removePages } from "./pages.mts";
 
 const text = (heading: string, change: object = {}) => ({
   id: randomUUID(),
@@ -19,6 +17,7 @@ const text = (heading: string, change: object = {}) => ({
   ...change,
 });
 
+// Each address is new: a page is stored after its first visit, also between runs.
 function addPage(slug: string, sections: unknown[], hidden = false): void {
   runSql(`
     insert into public.pages (slug, title, sections, hidden, status, published_at)
@@ -26,9 +25,8 @@ function addPage(slug: string, sections: unknown[], hidden = false): void {
   `);
 }
 
-const removePages = () => void runSql("delete from public.pages where slug like 'e2e-%';");
 test.beforeAll(removePages);
-test.afterAll(removePages);
+test.afterAll(({ browser }) => cleanUp(browser));
 
 test("the home page is stored after its first visit", async ({ request }) => {
   expect((await request.get("/")).status()).toBe(200);

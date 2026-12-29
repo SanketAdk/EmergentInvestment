@@ -9,6 +9,7 @@ import {
   runSql,
   visitorClient,
 } from "../../scripts/local-supabase.mts";
+import { change, made, record, sqlList } from "../made.mts";
 import { totpCode } from "../../tests/access/totp.mts";
 
 export type Person = {
@@ -26,19 +27,19 @@ const digits = (count: number) => Array.from({ length: count }, () => randomInt(
 export function fakeContact() {
   // 000 is not a Nepali prefix, so this can never be a real number.
   const phone = `+977000${digits(7)}`;
-  return { name: `E2E Person ${digits(6)}`, email: `e2e-${randomUUID()}@example.com`, phone };
+  const email = record("people", `e2e-${randomUUID()}@example.com`);
+  return { name: `E2E Person ${digits(6)}`, email, phone };
 }
 
-/** Everyone these tests made, also through the site itself. */
+/** Everyone these tests made, also through the site itself, and nobody else. */
 export function removePeople(): void {
+  const people = `select id from public.profiles where email in (${sqlList(made().people)})`;
   runSql(`
-    delete from public.activity_log where target_id in
-      (select id::text from public.profiles where full_name like 'E2E %')
-      or target_label like 'E2E %'
-      or actor in (select id from public.profiles where full_name like 'E2E %');
-    delete from auth.users where id in
-      (select id from public.profiles where full_name like 'E2E %');
+    delete from public.activity_log
+      where actor in (${people}) or target_id in (select id::text from (${people}) p);
+    delete from auth.users where id in (${people});
   `);
+  change({ people: [] });
 }
 
 export async function createPerson(

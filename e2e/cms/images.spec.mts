@@ -10,10 +10,12 @@ import {
   newVisitor,
   removePeople,
 } from "../accounts/people.mts";
+import { change, made, record, sqlList } from "../made.mts";
 import {
   addPage,
   address,
   button,
+  cleanUp,
   newestContent,
   newOwner,
   removePages,
@@ -35,7 +37,8 @@ function storedImage(alt: string): Media {
 }
 
 async function removeImages(): Promise<void> {
-  const paths = queryRows<Media>("select path from public.media where alt like 'E2E%'").map(
+  const mine = `alt in (${sqlList(made().images)})`;
+  const paths = queryRows<Media>(`select path from public.media where ${mine}`).map(
     ({ path }) => path,
   );
   if (paths.length > 0) {
@@ -43,16 +46,19 @@ async function removeImages(): Promise<void> {
       await adminClient().storage.from(bucket).remove(paths);
     }
   }
-  runSql("delete from public.media where alt like 'E2E%';");
+  runSql(`delete from public.media where ${mine};`);
+  change({ images: [] });
 }
 
-async function removeAll() {
+test.beforeAll(async () => {
   removePages();
   removePeople();
   await removeImages();
-}
-test.beforeAll(removeAll);
-test.afterAll(removeAll);
+});
+test.afterAll(async ({ browser }) => {
+  await cleanUp(browser);
+  await removeImages();
+});
 
 /** A real image, with words hidden in it as a camera hides the place. */
 function png(width: number, height: number): Buffer {
@@ -81,6 +87,7 @@ const file = (buffer: Buffer) => ({ name: "e2e.png", mimeType: "image/png", buff
 
 /** Fills in the open image box. */
 async function upload(page: Page, alt: string, buffer = png(300, 200)): Promise<void> {
+  record("images", alt);
   await page.getByLabel("Image file").setInputFiles(file(buffer));
   await page.getByLabel("Description of the image").last().fill(alt);
   await button(page, "Add image").click();

@@ -16,6 +16,7 @@ import {
   addPage,
   address,
   button,
+  cleanUp,
   newestContent,
   newOwner,
   removePages,
@@ -29,10 +30,7 @@ test.beforeAll(() => {
   removePages();
   removePeople();
 });
-test.afterAll(() => {
-  removePages();
-  removePeople();
-});
+test.afterAll(({ browser }) => cleanUp(browser));
 
 /**
  * Drags with the mouse, step by step. The sections are closed first, so that both
@@ -251,7 +249,7 @@ test("a page is hidden, shown, moved after a warning, and deleted", async ({ bro
   await expect(upToDate(page)).toBeVisible();
   expect((await visitor.reload())?.status()).toBe(200);
 
-  await page.getByRole("link", { name: "Change address or delete E2E move" }).click();
+  await page.getByRole("link", { name: "Address, menu or delete: E2E move" }).click();
   await expect(page.getByText("Old links to this page will stop working")).toBeVisible();
   const field = page.getByLabel("Address", { exact: true });
   await field.fill("admin");
@@ -369,7 +367,7 @@ test("a draft is previewed by the owner only, and an old version is restored", a
   expect(versions(id)).toHaveLength(3);
   const frame = page.frameLocator("iframe");
   await expect(frame.getByRole("heading", { level: 1 })).toHaveText("E2E version two");
-  await expect(frame.getByRole("link", { name: "Investor Login" })).toBeVisible();
+  await expect(frame.locator('nav a[href="/login"]:visible')).toBeVisible();
   const width = () => page.locator("iframe").evaluate((element) => element.clientWidth);
   expect(await width()).toBeGreaterThan(1200);
   await button(page, "Phone").click();
@@ -421,6 +419,8 @@ test("only the owner, after the code, can change a page", async ({ browser }) =>
     { do: "move", id, address: address("other"), confirmed: true },
     { do: "delete", id, title: "E2E refused" },
     { do: "restore", id, opened, from: opened },
+    { do: "in-menu", id, inMenu: false },
+    { do: "menu", opened: new Date().toISOString(), menu: { items: [], login: "x", removed: [id] } },
     { do: "refresh" },
   ];
   const ask = (page: Page, body: unknown) =>
@@ -431,6 +431,7 @@ test("only the owner, after the code, can change a page", async ({ browser }) =>
   const everything = () => [
     queryRows("select * from public.pages order by id"),
     queryRows("select id from public.revisions order by id"),
+    queryRows("select * from public.site_settings order by key"),
     queryRows("select id from public.activity_log order by id"),
   ];
 
