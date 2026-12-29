@@ -1,0 +1,31 @@
+import "server-only";
+import { safeReason } from "@/lib/supabase/safe-reason";
+import { userClient } from "@/lib/supabase/user-client";
+
+type Action =
+  | "investor.added"
+  | "investor.edited"
+  | "investor.password-issued"
+  | "investor.disabled"
+  | "investor.enabled"
+  | "investor.deleted"
+  | "owner.password-changed"
+  | "owner.authenticator-added"
+  | "owner.authenticator-removed";
+
+/**
+ * Adds an entry as the signed-in owner; the database fills in who and when.
+ * Never pass a password, a code or a key. Returns false if it was not written.
+ */
+export async function logActivity(
+  action: Action,
+  target: { id: string; label: string },
+): Promise<boolean> {
+  const { error } = await (await userClient())
+    .from("activity_log")
+    .insert({ action, target_id: target.id, target_label: target.label });
+  if (error) console.error(`${action} was not logged:`, safeReason(error));
+  return !error;
+}
+
+export const notLogged = "It could not be written to the activity log.";
