@@ -15,19 +15,19 @@ npx playwright install chromium
 npm run dev
 ```
 
-Open http://localhost:3000. Every component is at http://localhost:3000/dev/components, in development only.
+Open http://localhost:3100. Every component is at http://localhost:3100/dev/components, in development only. `npm run start` and the browser tests use port 3000.
 
 Local Supabase needs Docker, and the seed script, access tests and browser tests need `psql`.
 
 The public pages run without any settings. The logins need the four in `.env.example`, in a file named `.env.local`. The browser tests do not read it.
 
-Use http://localhost:3000 and not 127.0.0.1, in Chrome or Firefox. The login cookies are marked secure, and Safari does not keep those without https.
+Use `localhost` and not 127.0.0.1, in Chrome or Firefox. The login cookies are marked secure, and Safari does not keep those without https.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | development server |
+| `npm run dev` | development server, on port 3100 |
 | `npm run check` | typecheck, lint, unit tests and build, stopping at the first failure |
 | `npm run test:e2e` | browser tests against the last build and local Supabase. Run `check` first and stop the development server |
 | `npm run db:start`, `npm run db:stop` | local Supabase, with only the services we use |

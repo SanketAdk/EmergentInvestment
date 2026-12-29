@@ -175,6 +175,11 @@ This overrides the stage prompts.
 
 ## 11. Settled decisions for later stages
 
+**Owner and portal screens (stage 5)**
+- They use a compact type scale: page titles about a third of the size of the public hero, and tighter spacing. The giant type is for the public site only.
+- The owner menu shows clearly which area is open, and "Site" becomes "Website".
+- The development server runs on port 3100. The browser tests keep port 3000.
+
 **Images on public pages (stage 5)**
 - The browser may load them directly from a separate public Supabase bucket. This is a deliberate exception to rule 3, only for images that are already public.
 - PDFs, and images in exclusive or draft items, stay in the private bucket.

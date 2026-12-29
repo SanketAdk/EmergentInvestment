@@ -15,6 +15,11 @@ Large confident type, a lot of empty space, very little else. Section 7 of `docs
 - **Motion**: little or none. Respect reduced motion.
 - **Logo**: gem mark and wordmark, black on white or white on black. Never stretch, tint or decorate it.
 
+## Owner and portal screens
+
+- `/admin`, `/investors` and `/portal` use a compact type scale: page titles about a third of the size of the public hero, and tighter spacing. The giant type is for the public site only.
+- The owner menu shows clearly which area is open, by more than weight or shade alone, and with `aria-current` for screen readers. Its items are "Website", "Investors" and "Your account".
+
 ## Research list
 
 Grouped by year, newest first. Each item has a bold title, the date written in full, a one-paragraph summary, and a PDF link where there is one. The public site and the portal use the same component.
