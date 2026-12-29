@@ -189,8 +189,11 @@ This overrides the stage prompts.
 - Public pages are made on their first visit and then stored, so a build needs no database. `SUPABASE_URL` must be set when building.
 - If the database cannot be read, the page answers 500 with "temporarily unavailable". That is never stored, and never turned into "not found".
 - A damaged or unknown section is left out of the public page and logged by page and place only, never its content. The editor tells the owner about it.
-- If publishing works but refreshing the page fails, the owner is told that it is saved but may not show yet, with a "Refresh the site" button.
+- The page screens send every change to one owner-only request handler, `/admin/pages/request`, and not to server actions. A server action would redirect an owner whose session has ended, and what they typed would be lost. The handler checks that the request comes from this site, checks the owner, validates, and never redirects.
 - If the owner's session ends while editing, a refused save keeps everything on the screen and says how to log in again in another tab.
+- Next.js refreshes a public page after the answer has been sent, and does not report a failure. So after each change the owner's browser opens the public address and compares its publish time. If the site does not show the change, the owner is told that it is saved but may not show yet, with a "Refresh the site" button. The button is also always at the end of the list of pages.
+- A draft may be unfinished. Publishing asks for everything that visitors will see. Hidden sections are not asked for.
+- A damaged section must be removed before the page can be saved again. The old version stays in history.
 - Before a public image is removed, every live page is checked for it. Uploads that no saved version uses are cleaned up.
 - No screen uses the words slug, revision, JSON or bucket.
 

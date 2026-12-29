@@ -74,6 +74,11 @@
   --spacing-section: clamp(2rem, 4vw, 3.5rem);
 }
 
+/* The buttons of the page editor stay at the top and must not cover the field in use. */
+html:has(#page-editor) {
+  scroll-padding-top: 12rem;
+}
+
 /* Text while it is being written. Close to what src/components/rich-text.tsx draws. */
 .rich-editor .ProseMirror {
   min-height: 10rem;

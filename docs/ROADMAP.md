@@ -10,7 +10,7 @@ Status is one of: not started, in progress, "written, not tested yet", done.
 | 2 | Skeleton and design system | done | Next.js app, checks and CI, black and white components, plain home page |
 | 3 | Database and access rules | done | Tables, Row Level Security, and access tests that prove who can read what |
 | 4 | Logins and accounts | done | Investor login, owner login with authenticator, investor account management |
-| 5 | CMS core | in progress: parts 1 and 2 of 7 written, not tested yet | Pages, drafts, preview, publish, history, images, first three section types |
+| 5 | CMS core | in progress: parts 1 and 2 of 7 done; parts 3 and 4 written, not tested yet | Pages, drafts, preview, publish, history, images, first three section types |
 | 6 | Research and portal | not started | Publishing articles and PDFs, exclusive access, the investor portal |
 | 7 | Public site | not started | Remaining section types, settings, media, activity log, finished design |
 | 8 | Review | not started | Security and quality review, serious findings fixed |
