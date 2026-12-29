@@ -196,8 +196,8 @@ export async function deleteInvestor(_owner: ReadyOwner, id: string): Promise<Ac
   return error ? accountError("An investor was not deleted", error) : "ok";
 }
 
-/** Last sign-in by account id. Only Supabase Auth knows it. */
-export async function lastSignIns(_owner: ReadyOwner): Promise<Map<string, string>> {
+/** Investors' last sign-in, by account id. Only Supabase Auth knows it. */
+export async function lastSignIns(owner: ReadyOwner): Promise<Map<string, string>> {
   const client = secretClient();
   const times = new Map<string, string>();
   const perPage = 1000;
@@ -205,7 +205,7 @@ export async function lastSignIns(_owner: ReadyOwner): Promise<Map<string, strin
     const { data, error } = await client.auth.admin.listUsers({ page, perPage });
     if (error) throw error;
     for (const user of data.users) {
-      if (user.last_sign_in_at) times.set(user.id, user.last_sign_in_at);
+      if (user.id !== owner.id && user.last_sign_in_at) times.set(user.id, user.last_sign_in_at);
     }
     if (data.users.length < perPage) return times;
   }

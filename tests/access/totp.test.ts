@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { totpCode } from "./totp";
+import { totpCode } from "./totp.mts";
 
 // The last six digits of the SHA-1 examples in RFC 6238, appendix B.
 const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";

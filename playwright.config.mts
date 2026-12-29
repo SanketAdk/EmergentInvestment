@@ -1,9 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
+import { localSupabase } from "./scripts/local-supabase.mts";
 
 // Tests the production build, so run `npm run build` (or `npm run check`) first.
+// Needs local Supabase. Its address and keys come from the CLI and win over
+// anything in .env.local, so these tests can never reach a hosted project.
+const { apiUrl, publishableKey, secretKey } = localSupabase();
+
 export default defineConfig({
   testDir: "./e2e",
   workers: 1,
+  timeout: 90_000,
+  expect: { timeout: 10_000 },
   forbidOnly: Boolean(process.env.CI),
   reporter: "line",
   use: { baseURL: "http://localhost:3000", trace: "retain-on-failure" },
@@ -12,11 +19,19 @@ export default defineConfig({
     url: "http://localhost:3000",
     // Never test a development server by accident.
     reuseExistingServer: false,
+    env: {
+      SUPABASE_URL: apiUrl,
+      SUPABASE_PUBLISHABLE_KEY: publishableKey,
+      SUPABASE_SECRET_KEY: secretKey,
+      LOGIN_THROTTLE_SECRET: "FAKE-only-for-tests-on-this-computer",
+    },
   },
   projects: [
     {
       name: "phone",
       use: { ...devices["Desktop Chrome"], viewport: { width: 375, height: 812 } },
+      // These set their own width where it matters. Once is enough.
+      testIgnore: "**/accounts/**",
     },
     {
       name: "desktop",

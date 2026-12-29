@@ -52,7 +52,7 @@ describe("the secret key module", () => {
 
 describe("forwarding the visitor's address", () => {
   async function headersFor(url: string, address: string | null = "192.0.2.1") {
-    const sent = vi.fn(async (_input: unknown, _init?: RequestInit) => new Response("{}"));
+    const sent = vi.fn<typeof fetch>(async () => new Response("{}"));
     vi.stubGlobal("fetch", sent);
     const { forwardingFetch } = await load();
     await forwardingFetch(address)(url, {
