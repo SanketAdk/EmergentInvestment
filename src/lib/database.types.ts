@@ -225,7 +225,7 @@ isOneToOne: false
 { Args: { "new_slug": string,"target_publication": string }; Returns: undefined
                            },
 "storage_used":
-{ Args: never; Returns: number
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "unpublish_page":
 { Args: { "target_page": string }; Returns: undefined
