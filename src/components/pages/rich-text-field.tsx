@@ -7,7 +7,9 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/button";
 import { FieldFrame, FormField } from "@/components/form-field";
 import { isSafeLink, linkHelp } from "@/lib/links";
-import type { RichTextDoc } from "@/lib/rich-text/schema";
+import type { ImageUse, RichTextDoc } from "@/lib/rich-text/schema";
+import { ImageNode } from "./image-node";
+import { DescriptionFields, ImageUpload } from "./image-upload";
 
 /*
  * Offers only what src/lib/rich-text/schema.ts allows. That schema, checked on
@@ -45,6 +47,7 @@ const extensions = [
   TableRow,
   TableHeader,
   TableCell,
+  ImageNode,
 ];
 
 type Props = {
@@ -93,6 +96,9 @@ export function RichTextField({ id, label, hint, error, initial, onChange }: Pro
 function Toolbar({ id, editor }: { id: string; editor: Editor }) {
   const [address, setAddress] = useState<string | null>(null);
   const [linkError, setLinkError] = useState("");
+  const [isAddingImage, setIsAddingImage] = useState(false);
+  /** The image whose description is being changed. */
+  const [described, setDescribed] = useState<ImageUse | null>(null);
   const now = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -105,6 +111,7 @@ function Toolbar({ id, editor }: { id: string; editor: Editor }) {
       quote: current.isActive("blockquote"),
       link: current.isActive("link"),
       table: current.isActive("table"),
+      image: current.isActive("image"),
       canUndo: current.can().undo(),
       canRedo: current.can().redo(),
     }),
@@ -126,7 +133,14 @@ function Toolbar({ id, editor }: { id: string; editor: Editor }) {
   );
   const chain = () => editor.chain().focus();
 
+  function closeAll() {
+    setAddress(null);
+    setIsAddingImage(false);
+    setDescribed(null);
+  }
+
   function openLink() {
+    closeAll();
     setLinkError("");
     setAddress(String(editor.getAttributes("link").href ?? ""));
   }
@@ -160,6 +174,16 @@ function Toolbar({ id, editor }: { id: string; editor: Editor }) {
           : tool("Table", () =>
               chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
             )}
+        {tool("Image", () => {
+          closeAll();
+          setIsAddingImage(true);
+        })}
+        {now.image
+          ? tool("Describe image", () => {
+              closeAll();
+              setDescribed(editor.getAttributes("image") as ImageUse);
+            })
+          : null}
         {tool("Undo", () => chain().undo().run(), undefined, !now.canUndo)}
         {tool("Redo", () => chain().redo().run(), undefined, !now.canRedo)}
       </div>
@@ -170,6 +194,47 @@ function Toolbar({ id, editor }: { id: string; editor: Editor }) {
           {tool("Add column", () => chain().addColumnAfter().run())}
           {tool("Delete column", () => chain().deleteColumn().run())}
           {tool("Delete table", () => chain().deleteTable().run())}
+        </div>
+      ) : null}
+      {isAddingImage ? (
+        <div className="mt-3 p-2">
+          <ImageUpload
+            id={`${id}-image`}
+            onAdd={(image) => {
+              setIsAddingImage(false);
+              // With an empty line after it, to go on writing.
+              chain()
+                .insertContent([{ type: "image", attrs: image }, { type: "paragraph" }])
+                .run();
+            }}
+            onCancel={() => setIsAddingImage(false)}
+          />
+        </div>
+      ) : null}
+      {described && now.image ? (
+        <div className="mt-3 space-y-3 p-2">
+          <DescriptionFields
+            id={`${id}-described`}
+            alt={described.alt}
+            decorative={described.decorative}
+            onChange={(words) => setDescribed({ ...described, ...words })}
+          />
+          <div className="flex gap-2">
+            {/* Only at the end: a change to the image also ends its selection. */}
+            <Button
+              size="small"
+              onClick={() => {
+                const { alt, decorative } = described;
+                chain().updateAttributes("image", { alt, decorative }).run();
+                setDescribed(null);
+              }}
+            >
+              Save description
+            </Button>
+            <Button size="small" variant="outline" onClick={() => setDescribed(null)}>
+              Cancel
+            </Button>
+          </div>
         </div>
       ) : null}
       {address === null ? null : (

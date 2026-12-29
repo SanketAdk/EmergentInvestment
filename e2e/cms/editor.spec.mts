@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { lit, queryRows, runSql } from "../../scripts/local-supabase.mts";
 import { totpCode } from "../../tests/access/totp.mts";
 import {
@@ -10,13 +9,20 @@ import {
   loggedActions,
   logIn,
   newVisitor,
-  ownerPage,
-  type Person,
   removePeople,
 } from "../accounts/people.mts";
-
-const address = (name: string) => `e2e-${name}-${randomUUID().slice(0, 8)}`;
-const removePages = () => void runSql("delete from public.pages where slug like 'e2e-%';");
+import {
+  addLargeHeading,
+  addPage,
+  address,
+  button,
+  newOwner,
+  removePages,
+  saved,
+  sectionTitles,
+  upToDate,
+  versions,
+} from "./pages.mts";
 
 test.beforeAll(() => {
   removePages();
@@ -26,29 +32,6 @@ test.afterAll(() => {
   removePages();
   removePeople();
 });
-
-async function newOwner(browser: Browser): Promise<{ person: Person; page: Page }> {
-  const person = await createPerson("owner");
-  return { person, page: await ownerPage(browser, person) };
-}
-
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-
-/** Adds a page through the site and returns its id. */
-async function addPage(page: Page, title: string, slug: string): Promise<string> {
-  await page.goto("/admin/pages/new");
-  await page.getByLabel("Title").fill(title);
-  await page.getByLabel("Address").fill(slug);
-  await button(page, "Add page").click();
-  await expect(heading(page, `Edit: ${title}`)).toBeVisible();
-  await expect(button(page, "Save draft")).toBeEnabled();
-  return new URL(page.url()).pathname.split("/").at(-1) ?? "";
-}
-
-async function addLargeHeading(page: Page, text: string): Promise<void> {
-  await button(page, "Add “Large heading”").click();
-  await page.getByLabel("Heading", { exact: true }).last().fill(text);
-}
 
 /**
  * Drags with the mouse, step by step. The sections are closed first, so that both
@@ -75,15 +58,6 @@ async function dragSection(page: Page, from: number, to: number): Promise<void> 
   await page.mouse.move(end.x, end.y, { steps: 15 });
   await page.mouse.up();
 }
-
-const saved = (page: Page) => page.getByText("Draft saved. Visitors do not see it until you publish.");
-const upToDate = (page: Page) => page.getByText("The site is up to date.");
-const sectionTitles = (page: Page) => page.getByRole("heading", { level: 3, name: /^\d+\. / });
-const versions = (id: string) =>
-  queryRows<{ content: string; published: boolean }>(`
-    select content::text as content, published_at is not null as published
-    from public.revisions where page_id = ${lit(id)} order by number
-  `);
 
 test("a page is written, arranged, published, seen by a visitor, and taken off again", async ({ browser }) => {
   const { page } = await newOwner(browser);

@@ -12,5 +12,5 @@ export const forms: Record<SectionType, ComponentType<SectionFormProps>> = {
   "text-image": TextImageForm,
 };
 
-/** The types the owner can add now. Text with image needs uploads, from part 6. */
-export const typesToAdd: readonly SectionType[] = ["hero", "text"];
+/** In the order of the buttons that add them. */
+export const typesToAdd: readonly SectionType[] = ["hero", "text", "text-image"];

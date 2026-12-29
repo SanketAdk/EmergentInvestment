@@ -22,12 +22,24 @@ export function publicImagesAddress(supabaseUrl: string | undefined): string | u
   return `${new URL(supabaseUrl).origin}/storage/v1/object/public/public-images/`;
 }
 
+type Files = { read: string; upload: string };
+
+/** Where /files sends the browser, and where the owner's browser sends a new image. */
+export function privateFilesAddress(supabaseUrl: string | undefined): Files | undefined {
+  if (!supabaseUrl || !URL.canParse(supabaseUrl)) return undefined;
+  const storage = `${new URL(supabaseUrl).origin}/storage/v1/object`;
+  return {
+    read: `${storage}/sign/private-files/`,
+    upload: `${storage}/upload/sign/private-files/`,
+  };
+}
+
 /** Our own preview screen shows this address in a frame, at phone and desktop width. */
 export const frameSource = "/admin/pages/:id/frame";
 const isFramed = (path: string) => /^\/admin\/pages\/[^/]+\/frame\/?$/.test(path);
 const isPreview = (path: string) => /^\/admin\/pages\/[^/]+\/preview\/?$/.test(path);
 
-type Allowed = { images?: string; frames?: boolean; framed?: boolean };
+type Allowed = { images?: string; uploads?: string; frames?: boolean; framed?: boolean };
 
 function policy(scripts: string, isDev: boolean, allowed: Allowed = {}): string {
   return [
@@ -37,7 +49,7 @@ function policy(scripts: string, isDev: boolean, allowed: Allowed = {}): string 
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data:${allowed.images ? ` ${allowed.images}` : ""}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${allowed.uploads ? ` ${allowed.uploads}` : ""}`,
     "object-src 'none'",
     `frame-src ${allowed.frames ? "'self'" : "'none'"}`,
     `frame-ancestors ${allowed.framed ? "'self'" : "'none'"}`,
@@ -50,8 +62,16 @@ export function publicContentSecurityPolicy(isDev: boolean, images?: string): st
   return policy("'unsafe-inline'", isDev, { images });
 }
 
-export function privateContentSecurityPolicy(nonce: string, isDev: boolean, path = ""): string {
+export function privateContentSecurityPolicy(
+  nonce: string,
+  isDev: boolean,
+  path = "",
+  files?: Files,
+): string {
+  const isAdmin = /^\/admin(\/|$)/.test(path);
   return policy(`'nonce-${nonce}' 'strict-dynamic'`, isDev, {
+    images: isAdmin ? files?.read : undefined,
+    uploads: isAdmin ? files?.upload : undefined,
     frames: isPreview(path),
     framed: isFramed(path),
   });

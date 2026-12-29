@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { revalidatePath } from "next/cache";
 import { logActivity, notLogged } from "@/lib/activity-log";
 import type { Json } from "@/lib/database.types";
+import { makePageImagesPublic, makePublic, removeUnusedCopies } from "@/lib/images/public-copies";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
 import { addressProblem, homeSlug, pathOf } from "./address";
@@ -21,6 +22,15 @@ const notDone: Reply = {
   message: "It did not finish. Check your connection and try again.",
 };
 const taken = { address: "Another page already uses this address." };
+
+const imageMissing = "An image on this page no longer exists. Choose it again, or remove it.";
+const copyLeft =
+  "An image that the site no longer shows could not be removed yet. It is tried again with your next change to the site.";
+
+/** After a page changed: takes away the images that no page on the site shows now. */
+async function andTidy(message: string): Promise<string> {
+  return (await removeUnusedCopies()) ? message : `${message} ${copyLeft}`;
+}
 
 // From the functions in the database.
 const codes = { noSuchPage: "EI404", savedElsewhere: "EI409", taken: "23505" } as const;
@@ -102,35 +112,49 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
   if ("reply" in stored) return stored.reply;
 
   const { version } = stored.page;
+  const hidden = page.state === "hidden";
+  const notPublished = async (reason: string): Promise<Reply> => {
+    await removeUnusedCopies();
+    return {
+      result: "failed",
+      message: `Your draft is saved, but it was not published. ${reason}`,
+      version,
+    };
+  };
+  // Before the page changes, so that it never shows an image that is not there.
+  // A hidden page gets them when it is shown again.
+  const images = hidden ? "done" : await makePublic(checked.draft.sections);
+  if (images !== "done") {
+    return notPublished(images === "missing" ? imageMissing : "Try again.");
+  }
+
   const { error } = await (await userClient()).rpc("publish_page", {
     target_page: page.id,
     opened_revision: version.id,
   });
   if (error?.code === codes.savedElsewhere) {
+    await removeUnusedCopies();
     const now = await findPage(page.id);
     return now ? { result: "saved-elsewhere", version: now.version } : gone;
   }
   if (error) {
     failed("Publishing a page", error);
-    return {
-      result: "failed",
-      message: "Your draft is saved, but it was not published. Try again.",
-      version,
-    };
+    return notPublished("Try again.");
   }
   refresh(pathOf(page.slug));
 
   // It is published now, whatever happens below.
   const now = await findPage(page.id).catch(() => null);
-  const hidden = page.state === "hidden";
   return {
     result: "done",
     message: await logged(
       "page.published",
       stored.page,
-      hidden
-        ? "Published, but this page is hidden, so visitors cannot see it. Show it in the list of pages."
-        : "Published.",
+      await andTidy(
+        hidden
+          ? "Published, but this page is hidden, so visitors cannot see it. Show it in the list of pages."
+          : "Published.",
+      ),
     ),
     version,
     state: hidden ? "hidden" : "live",
@@ -200,7 +224,7 @@ async function unpublish({ id }: { id: string }): Promise<Reply> {
     message: await logged(
       "page.unpublished",
       page,
-      "Taken off the site. The page is kept here as a draft.",
+      await andTidy("Taken off the site. The page is kept here as a draft."),
     ),
     state: "draft",
     expected: [{ path: pathOf(page.slug), publishedAt: null }],
@@ -216,6 +240,13 @@ async function hide({ id, hidden }: { id: string; hidden: boolean }): Promise<Re
   if (page.state === "draft") {
     return { result: "failed", message: "This page is a draft, so visitors do not see it." };
   }
+  if (!hidden) {
+    const images = await makePageImagesPublic(id);
+    if (images !== "done") {
+      await removeUnusedCopies();
+      return images === "missing" ? { result: "failed", message: imageMissing } : notDone;
+    }
+  }
   const { data, error } = await (await userClient())
     .from("pages")
     .update({ hidden })
@@ -228,7 +259,11 @@ async function hide({ id, hidden }: { id: string; hidden: boolean }): Promise<Re
   return {
     result: "done",
     message: hidden
-      ? await logged("page.hidden", page, `“${page.title}” is hidden from visitors.`)
+      ? await logged(
+          "page.hidden",
+          page,
+          await andTidy(`“${page.title}” is hidden from visitors.`),
+        )
       : await logged("page.shown", page, `Visitors can see “${page.title}” again.`),
     expected: [{ path, publishedAt: hidden ? null : page.publishedAt }],
   };
@@ -303,7 +338,7 @@ async function remove({ id, title }: { id: string; title: string }): Promise<Rep
   refresh(path);
   return {
     result: "done",
-    message: await logged("page.deleted", page, `“${page.title}” is deleted.`),
+    message: await logged("page.deleted", page, await andTidy(`“${page.title}” is deleted.`)),
     expected: isOnSite(page) ? [{ path, publishedAt: null }] : [],
   };
 }

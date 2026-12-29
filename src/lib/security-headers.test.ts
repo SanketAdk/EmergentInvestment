@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { config } from "@/proxy";
 import {
   privateContentSecurityPolicy,
+  privateFilesAddress,
   privatePaths,
   publicContentSecurityPolicy,
   publicImagesAddress,
@@ -56,6 +57,20 @@ describe("security headers", () => {
     for (const path of ["/admin", "/admin/pages/1", "/admin/pages/1/frame/x", "/login", "/files/1"]) {
       expect(at(path), path).toContain("frame-src 'none'; frame-ancestors 'none'");
     }
+  });
+
+  it("lets only /admin load private images and send new ones", () => {
+    const files = privateFilesAddress("https://project.example.com");
+    const at = (path: string) => privateContentSecurityPolicy("abc123", false, path, files);
+    const storage = "https://project.example.com/storage/v1/object";
+    for (const path of ["/admin", "/admin/pages/1", "/admin/pages/1/frame"]) {
+      expect(at(path)).toContain(`img-src 'self' data: ${storage}/sign/private-files/;`);
+      expect(at(path)).toContain(`connect-src 'self' ${storage}/upload/sign/private-files/;`);
+    }
+    for (const path of ["/portal", "/investors", "/login", "/files/1", "/administrator"]) {
+      expect(at(path), path).not.toContain("project.example.com");
+    }
+    expect(privateFilesAddress(undefined)).toBeUndefined();
   });
 
   it("sends every header we promise", () => {

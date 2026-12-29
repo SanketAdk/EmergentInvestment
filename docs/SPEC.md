@@ -194,7 +194,8 @@ This overrides the stage prompts.
 - Next.js refreshes a public page after the answer has been sent, and does not report a failure. So after each change the owner's browser opens the public address and compares its publish time. If the site does not show the change, the owner is told that it is saved but may not show yet, with a "Refresh the site" button. The button is also always at the end of the list of pages.
 - A draft may be unfinished. Publishing asks for everything that visitors will see. Hidden sections are not asked for.
 - A damaged section must be removed before the page can be saved again. The old version stays in history.
-- Before a public image is removed, every live page is checked for it. Uploads that no saved version uses are cleaned up.
+- Preview saves the draft first, then shows it in a frame at phone and desktop width. Only that one address may be framed, and only by our own site.
+- Restoring an old version makes it the newest draft. Nothing is removed from history, and visitors see nothing until it is published. Damaged sections are left out, and the owner is told.
 - No screen uses the words slug, revision, JSON or bucket.
 
 **Images on public pages (stage 5)**
@@ -202,6 +203,12 @@ This overrides the stage prompts.
 - PDFs, and images in exclusive or draft items, stay in the private bucket.
 - Draft images are private, so publishing a public item copies its images to the public bucket.
 - The Content Security Policy allows only that Supabase address for images.
+- The owner's browser draws each image again, at most 2000 pixels on its longer side, before sending it. This also removes hidden details such as the place where a photo was taken.
+- It goes to the private bucket by a signed link for one new file. The server then reads the file itself, and removes it if it is not a real JPEG, PNG or WebP. Only after that can a page use it.
+- Publishing makes the public copies before the page changes. If a copy fails, the live page stays as it was. Images in a hidden section stay private.
+- After publishing, hiding, unpublishing or deleting a page, a public copy is removed when no live page shows it. Every live page is checked. A copy that someone already downloaded, or that a browser still keeps (up to an hour), cannot be recalled.
+- When an image is added, private uploads older than 7 days that no saved version uses are removed, and also files whose upload was not finished within a day.
+- Stage 6 must add public research to the check in `src/lib/images/public-copies.ts`, and investors and PDFs to `/files/[id]`.
 
 **Moving an article from public to exclusive (stage 6)**
 - First check whether another public page or item uses any of the same images. If so, stop the move and tell the owner where each one is used, until they replace it there.

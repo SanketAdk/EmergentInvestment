@@ -4,6 +4,7 @@ import { z } from "zod";
 import { StillLinks } from "@/components/pages/still-links";
 import { SiteShell } from "@/components/site-shell";
 import { ownerGate } from "@/lib/auth/session";
+import { draftImages } from "@/lib/images/draft-images";
 import { readStored } from "@/lib/pages/draft";
 import { findPage, findVersion } from "@/lib/pages/read";
 import { PageSections } from "@/sections/display";
@@ -36,7 +37,7 @@ export default async function PreviewedPage({ params, searchParams }: Props) {
   return (
     <StillLinks>
       <SiteShell>
-        <PageSections title={title} sections={good} images={{}} />
+        <PageSections title={title} sections={good} images={await draftImages(good)} />
       </SiteShell>
     </StillLinks>
   );
