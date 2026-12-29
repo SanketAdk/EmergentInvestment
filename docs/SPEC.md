@@ -125,6 +125,20 @@ Supabase, free plan
 Uploads
 - Large files never pass through the app server. The browser uploads them straight to Supabase Storage with a short-lived signed upload link, which the server issues after checking the caller is the owner.
 
+Who works in the hosted accounts
+
+This overrides any stage prompt that says otherwise.
+- Rabin does everything in the hosted Supabase and Vercel accounts: projects, settings, environment variables, keys, linking, remote migrations and deploys. Claude never logs in to them, links to them, or runs a command against them.
+- Claude never asks for a key or password in the chat, and never reads or prints a `.env` file. `.env.example` is kept up to date with names and comments only.
+- When something is needed there, Claude stops and gives a numbered checklist that says:
+  - where to click, or which command to run;
+  - the exact variable name;
+  - where its value comes from;
+  - whether it is secret;
+  - which Vercel environments need it;
+  - how to confirm it worked without showing the value.
+- Local Supabase in Docker is Claude's to run and test.
+
 ## 10. Security rules
 
 1. **The database decides.** Row Level Security is on for every table, with no access unless a policy grants it. The server checks as well. Hiding a button is never protection.

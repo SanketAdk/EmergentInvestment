@@ -8,18 +8,22 @@ disable-model-invocation: true
 
 Not ready for use. Stage 9 completes the steps marked TODO. Until then, stop and say so.
 
-Rabin runs or approves every command that touches a real account. Never ask for a secret in the chat.
+Rabin does everything in the hosted Supabase and Vercel accounts, including backups, remote migrations and deploys. This overrides any stage prompt that says otherwise.
+
+- Never log in to those accounts, link to them, or run a command against them.
+- Never ask for a key or password in the chat, and never read or print a `.env` file.
+- For each step there, stop and give Rabin a numbered checklist: where to click or which command to run, the exact variable name, where its value comes from, whether it is secret, which Vercel environments need it, and how to confirm it worked without showing the value. Wait for the result before going on.
 
 1. **Checks.** Run the `verify` skill on the exact commit to be released. Everything passes and the working tree is clean.
-2. **Backup.** Take a fresh backup of the database and files, stored outside this repository. Confirm it is complete. TODO (stage 9): exact commands.
-3. **Migrations.** Show a dry run against production, then wait for approval before applying. TODO (stage 9): exact Supabase commands.
-4. **Deploy.** Migrations must work with the version already live, since it keeps running until the new one is up. TODO (stage 9): exact Vercel steps.
-5. **Smoke test on the live site.**
+2. **Backup.** Rabin takes a fresh backup of the database and files, stored outside this repository. Give the checklist, including how to confirm it is complete. TODO (stage 9): exact commands.
+3. **Migrations.** Test the migrations on local Supabase. Rabin then does a dry run against production, checks it, and applies them. TODO (stage 9): exact Supabase commands.
+4. **Deploy.** Rabin deploys. Migrations must work with the version already live, since it keeps running until the new one is up. TODO (stage 9): exact Vercel steps.
+5. **Smoke test on the live site.** Rabin signs in and does the checks that need an account.
    - Public pages load.
    - The owner can sign in to both owner areas.
    - A test investor can sign in and read only what was opened to them.
    - A stranger gets 404 for an exclusive item and its file.
    - Remove the test investor afterwards.
-6. **Rollback.** If the smoke test fails, return to the previous deployment first and investigate second. Undo a database change with a new migration, not by editing an old one. TODO (stage 9): exact steps.
+6. **Rollback.** If the smoke test fails, Rabin returns to the previous deployment first and we investigate second. Undo a database change with a new migration, not by editing an old one. TODO (stage 9): exact steps.
 
 Finish by reporting what was released, the result of each check, and anything not tested.

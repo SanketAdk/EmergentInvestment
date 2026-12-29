@@ -56,6 +56,15 @@ supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres
 
 That starts only the services we need: database, Auth, Storage, data API and gateway. Check the names against the installed CLI's help.
 
+## Hosted accounts
+
+This overrides any stage prompt that says otherwise. Details: section 9 of `docs/SPEC.md`.
+
+- Rabin does everything in the hosted Supabase and Vercel accounts: projects, settings, environment variables, keys, linking, remote migrations and deploys. Never log in to them, link to them, or run a command against them.
+- Never ask for a key or password in the chat. Never read or print a `.env` file. Keep `.env.example` up to date, with names and comments only.
+- When something is needed there, stop and give Rabin a numbered checklist, in the form set out in the specification.
+- Local Supabase in Docker is Claude's to run and test.
+
 ## Conventions
 
 - Server Components by default. Client Components only where interaction needs them.
@@ -84,5 +93,5 @@ Use the matching skill before starting:
 - Small steps, one feature branch per stage, meaningful commits. Never push or open a pull request without asking.
 - Never say something works unless you ran it. Say what was not tested.
 - Never weaken or skip a test to make it pass.
-- Never run destructive or remote database commands without explicit approval.
+- Never run a remote database command. Never run a destructive local one without explicit approval.
 - The laptop has 7 GB of memory, often with under 2 GB free. Run one heavy thing at a time: not a build, the end-to-end tests and the development server together. Start local Supabase only with the services above, run Playwright with one worker, and stop what you started when a task ends.

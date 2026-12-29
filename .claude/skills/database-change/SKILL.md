@@ -22,7 +22,7 @@ Read sections 5 and 10 of `docs/SPEC.md` first. Show Rabin the schema and polici
 
 ## Rules
 
-- Local database only. Never link, push or reset a remote project without explicit approval.
+- Local database only. Never link, push to or reset a remote project. Rabin applies remote migrations, from a checklist you give.
 - Roles come from `profiles`, never from user metadata.
 - Drafts never share a row with live content. Row Level Security works on whole rows.
 - An exclusive item's title must not appear in any list for someone who cannot read it.
