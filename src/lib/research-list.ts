@@ -6,6 +6,8 @@ export type ResearchItem = {
   summary: string;
   href?: string;
   pdfHref?: string;
+  /** Shown after the date, such as the category. */
+  about?: string;
   /** Set to "ne" when the title and summary are in Nepali. */
   lang?: "en" | "ne";
 };

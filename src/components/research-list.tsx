@@ -6,11 +6,22 @@ import {
   type ResearchItem,
 } from "@/lib/research-list";
 
-type Props = { items: readonly ResearchItem[]; emptyText?: string };
+type Props = {
+  items: readonly ResearchItem[];
+  emptyText?: string;
+  /**
+   * For the portal. Someone who has just logged in still has the security policy
+   * of /login, which blocks images. A full page load brings the right one.
+   */
+  fullLoad?: boolean;
+};
+
+const titleLink = "underline-offset-4 hover:underline";
 
 export function ResearchList({
   items,
   emptyText = "Nothing has been published yet.",
+  fullLoad = false,
 }: Props) {
   if (items.length === 0) return <p className="text-muted">{emptyText}</p>;
 
@@ -29,11 +40,15 @@ export function ResearchList({
                   lang={item.lang}
                   className="text-title font-bold wrap-break-word"
                 >
-                  {item.href ? (
+                  {item.href && fullLoad ? (
+                    <a href={item.href} className={titleLink}>
+                      {item.title}
+                    </a>
+                  ) : item.href ? (
                     <Link
                       href={item.href}
                       prefetch={false}
-                      className="underline-offset-4 hover:underline"
+                      className={titleLink}
                     >
                       {item.title}
                     </Link>
@@ -43,6 +58,7 @@ export function ResearchList({
                 </h3>
                 <p className="mt-2 text-small text-muted">
                   <time dateTime={item.date}>{formatFullDate(item.date)}</time>
+                  {item.about ? ` · ${item.about}` : null}
                 </p>
                 <p
                   lang={item.lang}

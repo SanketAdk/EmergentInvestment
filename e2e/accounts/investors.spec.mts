@@ -55,7 +55,8 @@ test("add an investor, who logs in by phone, then by email", async ({ browser })
   const password = randomPassword();
   await changePassword(investor, temporary, password, "Temporary password");
   await expect(heading(investor, "Library")).toBeVisible();
-  await expect(investor.getByText("Nothing has been published yet.")).toBeVisible();
+  // What it lists depends on what is published. research/portal.spec.mts tests that.
+  await expect(investor.getByText(`Welcome, ${contact.name}.`)).toBeVisible();
 
   await investor.getByRole("button", { name: "Log out" }).click();
   await expect(heading(investor, "Investor Login")).toBeVisible();

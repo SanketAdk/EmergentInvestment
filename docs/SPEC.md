@@ -268,6 +268,12 @@ This overrides the stage prompts.
 - When an item is opened to all investors, the names chosen before are removed. They do not come back when it is limited again.
 - The list shows how many investors can read each item. An item that is published with nobody chosen says so.
 
+**The portal (stage 6)**
+- `/portal` lists everything the investor may read, public items too, newest first. Each one says "Public" or "For investors only". The database makes the list: the code has no filter of its own for readers.
+- Search looks for every typed word in the title, summary, category and tags, in English and Nepali. It only narrows that list, and the categories offered are only those in it.
+- `/portal/research/[address]` is the reading page, without share icons. An item that is not theirs gives the same "not found" as an address that never existed, and so do its files.
+- Links to research in the portal load the page in full. Someone who has just logged in still has the security policy of `/login`, which blocks images.
+
 **Design notes for stage 6**
 
 Reuse as it is:
