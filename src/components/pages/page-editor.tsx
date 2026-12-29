@@ -27,7 +27,7 @@ type Props = {
   values: EditorValues;
 };
 
-type Task = "save" | "publish" | "unpublish";
+type Task = "save" | "preview" | "publish" | "unpublish";
 type Result = { round: number; task: Task; reply: Reply };
 
 const sections = "sections" as const;
@@ -39,6 +39,7 @@ const noProblems: Problems = {};
  */
 export function PageEditor(props: Props) {
   const { id, path, isHome } = props;
+  const editor = `/admin/pages/${id}`;
   const hydrated = useHydrated();
   const form = useForm<EditorValues>({ defaultValues: props.values });
   const list = useFieldArray({ control: form.control, name: sections, keyName: "key" });
@@ -49,7 +50,8 @@ export function PageEditor(props: Props) {
   const [working, setWorking] = useState<Task | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const [leaving, setLeaving] = useState(false);
+  /** Where to go once UnsavedChanges has stopped asking. */
+  const [leaving, setLeaving] = useState<string | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const [target, setTarget] = useState<number | null>(null);
   const [said, setSaid] = useState("");
@@ -67,9 +69,10 @@ export function PageEditor(props: Props) {
     else document.getElementById("page-result")?.scrollIntoView({ block: "nearest" });
   }, [round]);
 
-  // After UnsavedChanges has stopped asking.
+  // A full page load each time: the browser's Back button then loads the editor
+  // again, with the newest version, and not an older copy that it kept.
   useEffect(() => {
-    if (leaving) window.location.reload();
+    if (leaving !== null) window.location.assign(leaving);
   }, [leaving]);
 
   function show(task: Task, answer: Reply) {
@@ -81,7 +84,7 @@ export function PageEditor(props: Props) {
   }
 
   /** `opened` is the version this text is based on, or the one it should replace. */
-  async function store(task: "save" | "publish", opened = version.id) {
+  async function store(task: "save" | "preview" | "publish", opened = version.id) {
     const values = form.getValues();
     const damaged = values.sections.filter(({ problem }) => problem !== "");
     if (damaged.length > 0) {
@@ -92,12 +95,13 @@ export function PageEditor(props: Props) {
     setWorking(task);
     const page = toPage(values);
     const sent = JSON.stringify(page);
-    const answer = await send({ do: task, id, opened, page });
+    const answer = await send({ do: task === "publish" ? "publish" : "save", id, opened, page });
     if ((answer.result === "done" || answer.result === "failed") && answer.version) {
       setVersion(answer.version);
       setSaved(sent);
     }
     if (answer.result === "done" && answer.state) setState(answer.state);
+    if (task === "preview" && answer.result === "done") return setLeaving(`${editor}/preview`);
     show(task, answer);
   }
 
@@ -163,6 +167,14 @@ export function PageEditor(props: Props) {
           >
             Save draft
           </Button>
+          <Button
+            variant="outline"
+            working={working === "preview"}
+            disabled={busy}
+            onClick={() => store("preview")}
+          >
+            Preview
+          </Button>
           <Button working={working === "publish"} disabled={busy} onClick={() => store("publish")}>
             Publish
           </Button>
@@ -180,7 +192,11 @@ export function PageEditor(props: Props) {
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-small">
           <p>{stateLabels[state]}</p>
           <p className="text-muted">Last saved: {version.savedAt}</p>
-          <UnsavedChanges control={form.control} saved={saved} leaving={leaving} />
+          <UnsavedChanges control={form.control} saved={saved} leaving={leaving !== null} />
+          {/* A full page load, for the same reason as above. */}
+          <a href={`${editor}/history`} className="underline decoration-2 underline-offset-4">
+            History
+          </a>
           {state === "live" || state === "changed" ? (
             <a
               href={path}
@@ -201,7 +217,7 @@ export function PageEditor(props: Props) {
             result={result}
             busy={busy}
             onKeepMine={(theirs) => store("save", theirs)}
-            onOpenTheirs={() => setLeaving(true)}
+            onOpenTheirs={() => setLeaving(editor)}
           />
         ) : null}
       </div>
@@ -306,6 +322,7 @@ type OutcomeProps = {
 
 const buttonNames: Record<Task, string> = {
   save: "Save draft",
+  preview: "Preview",
   publish: "Publish",
   unpublish: "Take off the site",
 };

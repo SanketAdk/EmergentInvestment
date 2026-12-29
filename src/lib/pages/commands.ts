@@ -22,6 +22,8 @@ export const command = z.discriminatedUnion("do", [
   z.object({ do: z.literal("hide"), id, hidden: z.boolean() }),
   z.object({ do: z.literal("move"), id, address, confirmed: z.boolean() }),
   z.object({ do: z.literal("delete"), id, title: z.string().max(500) }),
+  // `from` is the old version. `opened` is the newest one that the owner saw.
+  z.object({ do: z.literal("restore"), id, opened: id, from: id }),
   z.object({ do: z.literal("refresh") }),
 ]);
 export type Command = z.output<typeof command>;

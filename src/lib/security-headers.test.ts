@@ -49,6 +49,15 @@ describe("security headers", () => {
     expect(scripts).not.toContain("'unsafe-inline'");
   });
 
+  it("lets only the preview hold a frame, and only its own page be in one", () => {
+    const at = (path: string) => privateContentSecurityPolicy("abc123", false, path);
+    expect(at("/admin/pages/1/preview")).toContain("frame-src 'self'; frame-ancestors 'none'");
+    expect(at("/admin/pages/1/frame")).toContain("frame-src 'none'; frame-ancestors 'self'");
+    for (const path of ["/admin", "/admin/pages/1", "/admin/pages/1/frame/x", "/login", "/files/1"]) {
+      expect(at(path), path).toContain("frame-src 'none'; frame-ancestors 'none'");
+    }
+  });
+
   it("sends every header we promise", () => {
     expect(securityHeaders.map(({ key }) => key)).toEqual([
       "X-Frame-Options",

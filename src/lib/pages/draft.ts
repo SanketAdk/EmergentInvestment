@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { linkHelp } from "@/lib/links";
-import { contentIssues, missingIn, readSections, type Section } from "@/sections/registry";
+import {
+  contentIssues,
+  missingIn,
+  readSections,
+  type ReadSection,
+  type Section,
+} from "@/sections/registry";
 
 /** Everything about a page that is saved as a draft and later published. */
 export type PageDraft = {
@@ -9,6 +15,27 @@ export type PageDraft = {
   searchDescription: string;
   sections: Section[];
 };
+
+const anyWords = z.string().catch("");
+const stored = z.object({
+  title: anyWords,
+  searchTitle: anyWords,
+  searchDescription: anyWords,
+  sections: z.unknown(),
+});
+
+/** A saved version, new or old, read so that nothing in it can break a screen. */
+export function readStored(content: unknown): Omit<PageDraft, "sections"> & {
+  sections: ReadSection[];
+} {
+  const { sections, ...rest } = stored.catch({
+    title: "",
+    searchTitle: "",
+    searchDescription: "",
+    sections: [],
+  }).parse(content);
+  return { ...rest, sections: readSections(sections) };
+}
 
 /** Messages by field: "title", "[section id].heading", or "[section id]" for a whole section. */
 export type Problems = Record<string, string>;

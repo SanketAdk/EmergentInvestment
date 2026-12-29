@@ -72,6 +72,55 @@ export type StoredPage = {
   content: unknown;
 };
 
+export type SavedVersion = {
+  id: string;
+  savedAt: string;
+  /** Empty when that account no longer exists. */
+  savedBy: string;
+  publishedAt: string;
+};
+
+const versionRow = z.object({
+  id: z.string(),
+  saved_at: z.string(),
+  published_at: z.string().nullable(),
+  profiles: z.object({ full_name: z.string() }).nullable(),
+});
+
+/** Newest first. */
+export async function listVersions(pageId: string): Promise<SavedVersion[]> {
+  const { data, error } = await (await userClient())
+    .from("revisions")
+    .select("id, saved_at, published_at, profiles(full_name)")
+    .eq("page_id", pageId)
+    .order("number", { ascending: false });
+  if (error) throw error;
+  return z
+    .array(versionRow)
+    .parse(data)
+    .map((row) => ({
+      id: row.id,
+      savedAt: savedText(row.saved_at),
+      savedBy: row.profiles?.full_name ?? "",
+      publishedAt: savedText(row.published_at ?? undefined),
+    }));
+}
+
+/** One saved version of this page. Its content has not been checked. */
+export async function findVersion(
+  pageId: string,
+  versionId: string,
+): Promise<{ savedAt: string; content: unknown } | null> {
+  const { data, error } = await (await userClient())
+    .from("revisions")
+    .select("saved_at, content")
+    .eq("page_id", pageId)
+    .eq("id", versionId)
+    .maybeSingle();
+  if (error) throw error;
+  return data && { savedAt: savedText(data.saved_at), content: data.content };
+}
+
 export async function findPage(id: string): Promise<StoredPage | null> {
   const { data, error } = await (await userClient())
     .from("pages")

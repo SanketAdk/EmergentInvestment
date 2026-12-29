@@ -380,6 +380,53 @@ test("pasted scripts, links and event attributes are never stored", async ({ bro
   expect(await page.evaluate(() => "hit" in window)).toBe(false);
 });
 
+test("a draft is previewed by the owner only, and an old version is restored", async ({ browser }) => {
+  const { page } = await newOwner(browser);
+  const id = await addPage(page, "E2E history", address("history"));
+  await addLargeHeading(page, "E2E version one");
+  await button(page, "Publish").click();
+  await expect(upToDate(page)).toBeVisible();
+
+  // Preview saves first, then shows the draft at both widths.
+  await page.getByLabel("Heading", { exact: true }).fill("E2E version two");
+  await button(page, "Preview").click();
+  await expect(heading(page, "Preview: E2E history")).toBeVisible();
+  expect(versions(id)).toHaveLength(3);
+  const frame = page.frameLocator("iframe");
+  await expect(frame.getByRole("heading", { level: 1 })).toHaveText("E2E version two");
+  await expect(frame.getByRole("link", { name: "Investor Login" })).toBeVisible();
+  const width = () => page.locator("iframe").evaluate((element) => element.clientWidth);
+  expect(await width()).toBeGreaterThan(1200);
+  await button(page, "Phone").click();
+  await expect.poll(width).toBeLessThan(400);
+
+  // Private: never stored, never indexed, and only our own site may frame it.
+  const answer = await page.request.get(`/admin/pages/${id}/frame`);
+  expect(answer.headers()["cache-control"]).toContain("no-store");
+  expect(answer.headers()["x-frame-options"]).toBe("SAMEORIGIN");
+  expect(answer.headers()["content-security-policy"]).toContain("frame-ancestors 'self'");
+  expect(await answer.text()).toMatch(/<meta name="robots" content="noindex/);
+  const visitor = await newVisitor(browser);
+  for (const part of ["frame", "preview", "history"]) {
+    const seen = await visitor.goto(`/admin/pages/${id}/${part}`);
+    expect(await seen?.text(), part).not.toContain("E2E version");
+  }
+
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(page.getByRole("button", { name: /^Restore the version of/ })).toHaveCount(2);
+  // The second in the list is the published one.
+  await page.getByRole("link", { name: /^View the version of/ }).nth(1).click();
+  await expect(frame.getByRole("heading", { level: 1 })).toHaveText("E2E version one");
+  await page.getByRole("link", { name: "History" }).click();
+  await page.getByRole("button", { name: /^Restore the version of/ }).first().click();
+  await page.getByRole("link", { name: "Open it in the editor" }).click();
+  await expect(sectionTitles(page)).toHaveText(["1. Large heading: E2E version one"]);
+  const saves = versions(id);
+  expect(saves).toHaveLength(4);
+  expect(saves[2]?.content).toContain("E2E version two");
+  expect(saves[3]?.published).toBe(false);
+});
+
 test("only the owner, after the code, can change a page", async ({ browser }) => {
   const { person, page: owner } = await newOwner(browser);
   const id = await addPage(owner, "E2E refused", address("refused"));
@@ -395,6 +442,7 @@ test("only the owner, after the code, can change a page", async ({ browser }) =>
     { do: "hide", id, hidden: true },
     { do: "move", id, address: address("other"), confirmed: true },
     { do: "delete", id, title: "E2E refused" },
+    { do: "restore", id, opened, from: opened },
     { do: "refresh" },
   ];
   const ask = (page: Page, body: unknown) =>

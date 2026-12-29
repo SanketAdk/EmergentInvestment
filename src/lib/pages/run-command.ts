@@ -7,8 +7,8 @@ import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
 import { addressProblem, homeSlug, pathOf } from "./address";
 import type { Command, Expected, Reply } from "./commands";
-import { checkDraft, type PageDraft } from "./draft";
-import { findPage, type StoredPage } from "./read";
+import { checkDraft, type PageDraft, readStored } from "./draft";
+import { findPage, findVersion, type StoredPage } from "./read";
 
 /*
  * Runs one request from the page screens, as the signed-in owner, so the
@@ -136,6 +136,34 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
     state: hidden ? "hidden" : "live",
     expected:
       hidden || !now ? [] : [{ path: pathOf(now.slug), publishedAt: now.publishedAt }],
+  };
+}
+
+async function restore(request: Extract<Command, { do: "restore" }>): Promise<Reply> {
+  const page = await findPage(request.id);
+  const old = page && (await findVersion(page.id, request.from));
+  if (!page || !old) return gone;
+
+  const { sections, ...rest } = readStored(old.content);
+  const good = sections.flatMap((result) => ("section" in result ? [result.section] : []));
+  const checked = checkDraft({ ...rest, sections: good }, { complete: false });
+  if ("problems" in checked) {
+    return { result: "failed", message: "This version is damaged and cannot be restored." };
+  }
+  const stored = await store(page, request.opened, checked.draft);
+  if ("reply" in stored) return stored.reply;
+  const left = sections.length - good.length;
+  return {
+    result: "done",
+    message: [
+      `The version of ${old.savedAt} is now the newest draft.`,
+      left > 0 ? `${left} damaged ${left === 1 ? "section was" : "sections were"} left out.` : "",
+      "Visitors do not see it until you publish.",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    version: stored.page.version,
+    state: stored.page.state,
   };
 }
 
@@ -297,6 +325,8 @@ export async function runCommand(request: Command): Promise<Reply> {
         return await move(request);
       case "delete":
         return await remove(request);
+      case "restore":
+        return await restore(request);
       case "refresh":
         // Every public page, for when one of them did not refresh.
         revalidatePath("/", "layout");

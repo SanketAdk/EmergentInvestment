@@ -7,20 +7,12 @@ import { ownerMenu, PrivateShell } from "@/components/private-shell";
 import { TextLink } from "@/components/text-link";
 import { requireOwner } from "@/lib/auth/session";
 import { homeSlug, pathOf } from "@/lib/pages/address";
+import { readStored } from "@/lib/pages/draft";
 import { findPage } from "@/lib/pages/read";
 import { readValues } from "@/sections/editor-values";
-import { readSections } from "@/sections/registry";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Edit page", robots: { index: false } };
-
-const words = z.string().catch("");
-const stored = z.object({
-  title: words,
-  searchTitle: words,
-  searchDescription: words,
-  sections: z.unknown(),
-});
 
 export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {
   await requireOwner("/admin");
@@ -28,7 +20,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
   const page = id.success ? await findPage(id.data) : null;
   if (!page) notFound();
 
-  const { sections, ...rest } = stored.parse(page.content);
+  const { sections, ...rest } = readStored(page.content);
   return (
     <PrivateShell area="Site management" menu={ownerMenu} current="/admin" logOutTo="/admin">
       <TextLink href="/admin/pages">All pages</TextLink>
@@ -43,7 +35,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
         version={page.version}
         values={{
           ...rest,
-          sections: readValues(readSections(sections), () => crypto.randomUUID()),
+          sections: readValues(sections, () => crypto.randomUUID()),
         }}
       />
     </PrivateShell>

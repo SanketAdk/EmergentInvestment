@@ -8,7 +8,7 @@ type Props = {
   control: Control<EditorValues>;
   /** The page as it was last saved, as text. */
   saved: string;
-  /** Set just before leaving on purpose. */
+  /** True just before leaving on purpose. */
   leaving: boolean;
 };
 

@@ -22,29 +22,39 @@ export function publicImagesAddress(supabaseUrl: string | undefined): string | u
   return `${new URL(supabaseUrl).origin}/storage/v1/object/public/public-images/`;
 }
 
-function policy(scripts: string, isDev: boolean, images?: string): string {
+/** Our own preview screen shows this address in a frame, at phone and desktop width. */
+export const frameSource = "/admin/pages/:id/frame";
+const isFramed = (path: string) => /^\/admin\/pages\/[^/]+\/frame\/?$/.test(path);
+const isPreview = (path: string) => /^\/admin\/pages\/[^/]+\/preview\/?$/.test(path);
+
+type Allowed = { images?: string; frames?: boolean; framed?: boolean };
+
+function policy(scripts: string, isDev: boolean, allowed: Allowed = {}): string {
   return [
     "default-src 'self'",
     // React needs eval for its error messages in development only.
     `script-src 'self' ${scripts}${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data:${images ? ` ${images}` : ""}`,
+    `img-src 'self' data:${allowed.images ? ` ${allowed.images}` : ""}`,
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
-    "frame-src 'none'",
-    "frame-ancestors 'none'",
+    `frame-src ${allowed.frames ? "'self'" : "'none'"}`,
+    `frame-ancestors ${allowed.framed ? "'self'" : "'none'"}`,
     "base-uri 'self'",
     "form-action 'self'",
   ].join("; ");
 }
 
 export function publicContentSecurityPolicy(isDev: boolean, images?: string): string {
-  return policy("'unsafe-inline'", isDev, images);
+  return policy("'unsafe-inline'", isDev, { images });
 }
 
-export function privateContentSecurityPolicy(nonce: string, isDev: boolean): string {
-  return policy(`'nonce-${nonce}' 'strict-dynamic'`, isDev);
+export function privateContentSecurityPolicy(nonce: string, isDev: boolean, path = ""): string {
+  return policy(`'nonce-${nonce}' 'strict-dynamic'`, isDev, {
+    frames: isPreview(path),
+    framed: isFramed(path),
+  });
 }
 
 /** Sent with every response. The policy is set apart, so each page has exactly one. */

@@ -11,7 +11,11 @@ import { visitorAddress } from "@/lib/supabase/visitor-address";
  */
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const policy = privateContentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
+  const policy = privateContentSecurityPolicy(
+    nonce,
+    process.env.NODE_ENV === "development",
+    request.nextUrl.pathname,
+  );
 
   // Next.js reads the nonce from the request and puts it on its own scripts.
   const answer = () => {

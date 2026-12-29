@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import {
+  frameSource,
   publicContentSecurityPolicy,
   publicImagesAddress,
   publicSource,
@@ -24,6 +25,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      // The later value wins. This one page is shown in a frame by our own preview.
+      { source: frameSource, headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
       // src/proxy.ts sets the policy of the private areas.
       {
         source: publicSource,
