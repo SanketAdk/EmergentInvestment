@@ -28,7 +28,7 @@ A new exception needs Rabin's approval and a change to `docs/SPEC.md`.
 
 ## Moving an article from public to exclusive
 
-Copy its images to the private bucket, switch the references, then delete the public copies. If any step fails, the article stays unpublished. Warn the owner that copies already downloaded or cached cannot be recalled. Test that the old links stop working at the source.
+Stop if another public page or item uses the same images, and tell the owner where. Otherwise unpublish the article, copy its images to the private bucket, switch the references, then delete the public copies. If any step fails, the article stays unpublished. Warn the owner that copies already downloaded or cached cannot be recalled. Test that the old links stop working at the source.
 
 ## Tests
 

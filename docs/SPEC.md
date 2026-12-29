@@ -145,16 +145,20 @@ Uploads
 **Images on public pages (stage 5)**
 - The browser may load them directly from a separate public Supabase bucket. This is a deliberate exception to rule 3, only for images that are already public.
 - PDFs, and images in exclusive or draft items, stay in the private bucket.
+- Draft images are private, so publishing a public item copies its images to the public bucket.
 - The Content Security Policy allows only that Supabase address for images.
 
 **Moving an article from public to exclusive (stage 6)**
-- In this order: copy its images to the private bucket, switch the references, then delete the public copies.
+- First check whether another public page or item uses any of the same images. If so, stop the move and tell the owner where each one is used, until they replace it there.
+- Then, in this order: unpublish the article, copy its images to the private bucket, switch the references, and delete the public copies. Only then can it be published as exclusive.
 - If any step fails, the article stays unpublished.
 - Warn the owner that copies already downloaded or cached cannot be recalled.
 - Test that the old links stop working at the source.
 
 **Lost authenticator (stage 4)**
 - A command-line script, run by Rabin with the secret key, removes the owner's authenticator, ends all the owner's sessions and writes to the activity log.
+- The script also sets a new temporary password, shown once to Rabin and never logged. Without this, the old password alone would be enough to register a new authenticator.
+- At the next sign-in the owner replaces the temporary password, then registers a new authenticator.
 - It must ask for confirmation before touching a remote project.
 - There is no recovery link on the website.
 - The owner can register a second authenticator as a backup.
