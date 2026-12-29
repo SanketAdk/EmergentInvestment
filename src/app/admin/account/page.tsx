@@ -31,9 +31,11 @@ export default async function OwnerAccountPage() {
               added: fullDate.format(new Date(addedAt)),
             }))}
           />
-          {authenticators.length < mostAuthenticators ? (
-            <AuthenticatorSetup area="/admin" label="Add a backup authenticator" />
-          ) : null}
+          <AuthenticatorSetup
+            area="/admin"
+            label="Add a backup authenticator"
+            full={authenticators.length >= mostAuthenticators}
+          />
         </section>
         <section className="space-y-6">
           <h2 className="text-title font-bold">Change password</h2>

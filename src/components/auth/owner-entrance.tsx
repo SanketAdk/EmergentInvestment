@@ -6,7 +6,7 @@ import type { OwnerStep } from "@/lib/auth/owner-step";
 import type { OwnerArea } from "@/lib/auth/types";
 import { AuthenticatorSetup } from "./authenticator-setup";
 import { ChangePasswordForm } from "./change-password-form";
-import { CodeForm } from "./code-form";
+import { LoginCodeForm } from "./code-form";
 import { LoginForm } from "./login-form";
 
 type Props = { area: OwnerArea; step: Exclude<OwnerStep, "ready"> };
@@ -34,7 +34,7 @@ export function OwnerEntrance({ area, step }: Props) {
       <div key={step} className="mt-12">
         {step === "login" ? <LoginForm area={area} /> : null}
         {step === "unavailable" ? <Notice tone="error" title={messages.unavailable} /> : null}
-        {step === "code" ? <CodeForm area={area} /> : null}
+        {step === "code" ? <LoginCodeForm area={area} /> : null}
         {step === "password" ? <ChangePasswordForm area={area} temporary /> : null}
         {step === "setup" ? <AuthenticatorSetup area={area} label="Show the QR code" /> : null}
       </div>

@@ -4,18 +4,19 @@ import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
-import { confirmAuthenticator, submitCode } from "@/lib/auth/actions";
-import type { OwnerArea } from "@/lib/auth/types";
+import { submitCode } from "@/lib/auth/actions";
+import type { FormState, OwnerArea } from "@/lib/auth/types";
 
 type Props = {
   area: OwnerArea;
+  state: FormState;
+  action: (form: FormData) => void;
+  working: boolean;
   /** The authenticator being registered. Without it this is a login code. */
   factorId?: string;
 };
 
-export function CodeForm({ area, factorId }: Props) {
-  const [state, action, working] = useActionState(factorId ? confirmAuthenticator : submitCode, {});
-  if (state.done) return <FormMessage state={state} />;
+export function CodeForm({ area, state, action, working, factorId }: Props) {
   return (
     <form action={action} className="space-y-8">
       <FormMessage state={state} />
@@ -36,4 +37,10 @@ export function CodeForm({ area, factorId }: Props) {
       </Button>
     </form>
   );
+}
+
+/** The authenticator step of the owner login. */
+export function LoginCodeForm({ area }: { area: OwnerArea }) {
+  const [state, action, working] = useActionState(submitCode, {});
+  return <CodeForm area={area} state={state} action={action} working={working} />;
 }

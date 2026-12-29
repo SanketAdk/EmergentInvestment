@@ -201,13 +201,20 @@ test("authenticators change only after the code, are logged, and the last one st
   const key = (await owner.getByText(/^[A-Z2-7]{32,}$/).textContent()) ?? "";
   const confirm = await recordHere(owner, () => enterCode(owner, totpCode(key), "Finish"), "let through");
   await expect(owner.getByText("The authenticator is added.")).toBeVisible();
-  await expect(owner.getByText("Authenticator 2", { exact: true })).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Remove Authenticator 2" })).toBeVisible();
   await refused(confirm, { visitor, investor, halfway });
 
   const added = queryRows<{ id: string }>(
     `select id from auth.mfa_factors where user_id = ${lit(person.id)} and friendly_name = 'Authenticator 2'`,
   )[0];
   expect(loggedActions(added?.id ?? "")).toEqual(["owner.authenticator-added"]);
+
+  // Removing it on the same page brings the button back, and not the old key.
+  await owner.getByRole("button", { name: "Remove Authenticator 2" }).click();
+  await expect(owner.getByText("Authenticator 2 is removed.")).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Add a backup authenticator" })).toBeVisible();
+  await expect(owner.getByText("The authenticator is added.")).toHaveCount(0);
+  await expect(owner.getByText(key)).toHaveCount(0);
 });
 
 test("the login steps refuse a caller who is not at that step", async ({ browser }) => {

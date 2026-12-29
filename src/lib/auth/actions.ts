@@ -120,8 +120,13 @@ export async function beginAuthenticator(_state: SetupState, form: FormData): Pr
   }
 }
 
+export type ConfirmState = FormState & { addedId?: string };
+
 /** Finishes what beginAuthenticator() started. */
-export async function confirmAuthenticator(_state: FormState, form: FormData): Promise<FormState> {
+export async function confirmAuthenticator(
+  _state: ConfirmState,
+  form: FormData,
+): Promise<ConfirmState> {
   const area = ownerArea.parse(form.get("area"));
   const gate = await ownerGate();
   if (gate.step !== "setup" && gate.step !== "ready") redirect(area);
@@ -141,7 +146,10 @@ export async function confirmAuthenticator(_state: FormState, form: FormData): P
   });
   if (gate.step === "setup") redirect(area);
   refresh();
-  return { done: logged ? "The authenticator is added." : `The authenticator is added. ${notLogged}` };
+  return {
+    addedId: id.data,
+    done: logged ? "The authenticator is added." : `The authenticator is added. ${notLogged}`,
+  };
 }
 
 /** Needs a session that has passed a code. The last one always stays. */
