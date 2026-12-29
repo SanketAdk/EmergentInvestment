@@ -6,7 +6,7 @@
     "node": "26.x"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3100",
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
@@ -19,14 +19,19 @@
     "db:reset": "supabase db reset",
     "db:seed": "node scripts/seed.mts",
     "db:types": "supabase gen types --lang typescript --schema public > database.types.tmp && mv database.types.tmp src/lib/database.types.ts",
+    "owner:create": "node --env-file=.env.local scripts/create-owner.mts",
+    "owner:reset": "node --env-file=.env.local scripts/reset-authenticator.mts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

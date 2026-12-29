@@ -21,4 +21,4 @@ The local database takes these from `supabase/config.jsonc`. The hosted project 
 
 Notes
 - Session timeouts are a paid feature. The database limits session age itself: 12 hours for the owner, 7 days for investors.
-- The hosted sign-in limit is counted per address, and every login comes from our server. Stage 4 checks whether that limit is a problem and whether to forward the visitor's address.
+- The sign-in limit is counted per address, and every login comes from our server. In the hosted project turn on **Authentication > Rate Limits > Enable IP address forwarding**, and use an `sb_secret_` key: the older `service_role` key cannot forward an address. Without this, one stranger could block every login. The local project does not need it.

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { mainMenu } from "@/lib/site";
+import { investorLogin, mainMenu } from "@/lib/site";
 import { Logo } from "./logo";
 
 const item =
@@ -22,9 +22,9 @@ export function SiteHeader() {
               </li>
             ))}
             <li>
-              <Link href="/login" className={item}>
-                Investor Login
-              </Link>
+              <a href={investorLogin.href} className={item}>
+                {investorLogin.label}
+              </a>
             </li>
           </ul>
         </nav>

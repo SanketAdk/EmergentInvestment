@@ -8,7 +8,7 @@ import {
   tokenClient,
   visitorClient,
 } from "../../scripts/local-supabase.mts";
-import { totpCode } from "./totp";
+import { totpCode } from "./totp.mts";
 
 export type Client = ReturnType<typeof visitorClient>;
 export type Person = { id: string; loginEmail: string; password: string };

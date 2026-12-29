@@ -1,10 +1,17 @@
 import type { NextConfig } from "next";
-import { securityHeaders } from "./src/lib/security-headers";
+import {
+  publicContentSecurityPolicy,
+  publicSource,
+  securityHeaders,
+} from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   // Off on purpose. See "Cache Components" in section 9 of docs/SPEC.md.
   cacheComponents: false,
   poweredByHeader: false,
+  // In development Next.js prints the arguments of server actions, and ours
+  // include passwords.
+  logging: { serverFunctions: false },
   turbopack: {
     rules: {
       "*.css": {
@@ -15,9 +22,16 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      { source: "/(.*)", headers: securityHeaders },
+      // src/proxy.ts sets the policy of the private areas.
       {
-        source: "/(.*)",
-        headers: securityHeaders(process.env.NODE_ENV === "development"),
+        source: publicSource,
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: publicContentSecurityPolicy(process.env.NODE_ENV === "development"),
+          },
+        ],
       },
     ];
   },

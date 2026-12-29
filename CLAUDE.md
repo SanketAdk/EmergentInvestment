@@ -34,7 +34,7 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 1. The database decides. RLS on every table, no access unless a policy grants it. The server checks too. Hiding a button is never protection.
 2. Roles live in `profiles`, never in user metadata.
 3. The browser never talks to Supabase Auth or the database. Both keys are server-only: no `NEXT_PUBLIC_` key. Cookies are httpOnly, secure, sameSite lax. From browser to Supabase go only signed file links, and images from the public image bucket. The CSP allows only that Supabase address for images.
-4. The secret key lives in one server-only module and is used only after the caller is confirmed as owner. Exceptions: login lookup and throttling; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if the owner has an authenticator registered); two command-line scripts, to create the first owner and to reset a lost owner authenticator.
+4. The secret key lives in one server-only module and is used only after the caller is confirmed as owner. Exceptions: login lookup and throttling; checking a password and refreshing a session, only to forward the visitor's address; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if the owner has an authenticator registered); two command-line scripts, to create the first owner and to reset a lost owner authenticator.
 5. Every server action and route handler checks the caller itself, validates input with Zod and returns only what the screen needs.
 6. Private pages are never cached. Public pages are cached and refreshed on publish.
 7. PDFs, public ones included, and images in exclusive or draft items live in a private bucket. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404.
@@ -47,12 +47,14 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 npm run dev | build | start
 npm run check        typecheck, lint, unit tests, build
 npm run lint | typecheck | test
-npm run test:e2e     against the last build
+npm run test:e2e     against the last build. Needs local Supabase
 npm run test:access  who can read what. Needs local Supabase
 npm run db:start | db:stop
 npm run db:reset     from zero, applies every migration
 npm run db:seed      obviously fake people and research
 npm run db:types     regenerates src/lib/database.types.ts
+npm run owner:create creates the first owner, in the project of .env.local
+npm run owner:reset  replaces a lost owner authenticator
 ```
 
 `db:start` runs:
