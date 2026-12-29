@@ -8,16 +8,18 @@ import { Notice } from "@/components/notice";
 import { useAskBeforeLeaving } from "@/components/pages/ask-before-leaving";
 import { ImageField } from "@/components/pages/image-field";
 import { LoggedOut } from "@/components/pages/logged-out";
+import { type Area, areas, stateLabel } from "@/lib/research/area";
 import type { Reply, Version } from "@/lib/research/commands";
 import { type ItemDraft, type Problems, splitTags } from "@/lib/research/draft";
 import type { ItemKind } from "@/lib/research/kinds";
 import type { PdfFile } from "@/lib/research/pdf-rules";
-import { type ItemState, stateLabels } from "@/lib/research/state";
+import type { ItemState } from "@/lib/research/state";
 import { ArticleText } from "./article-text";
 import { PdfField } from "./pdf-field";
 import { send } from "./send";
 
 type Props = {
+  area: Area;
   id: string;
   kind: ItemKind;
   path: string;
@@ -44,8 +46,9 @@ const link = "underline decoration-2 underline-offset-4";
  * on the screen as it is.
  */
 export function ItemEditor(props: Props) {
-  const { id, kind, path } = props;
-  const editor = `/admin/research/${id}`;
+  const { area, id, kind, path } = props;
+  const { home, takeOff, takeOffQuestion } = areas[area];
+  const editor = `${home}/${id}`;
   const hydrated = useHydrated();
   const [values, setValues] = useState<Values>(() => ({
     ...props.item,
@@ -93,7 +96,7 @@ export function ItemEditor(props: Props) {
   async function store(task: "save" | "preview" | "publish", opened = version.id) {
     setWorking(task);
     const item = toItem(values);
-    const answer = await send({ do: task === "publish" ? "publish" : "save", id, opened, item });
+    const answer = await send(area, { do: task === "publish" ? "publish" : "save", id, opened, item });
     if ((answer.result === "done" || answer.result === "failed") && answer.version) {
       setVersion(answer.version);
       setSaved(JSON.stringify(item));
@@ -104,10 +107,9 @@ export function ItemEditor(props: Props) {
   }
 
   async function unpublish() {
-    const question = "Take this item off the site? Visitors will get “Page not found”.";
-    if (!window.confirm(question)) return;
+    if (!window.confirm(takeOffQuestion)) return;
     setWorking("unpublish");
-    const answer = await send({ do: "unpublish", id });
+    const answer = await send(area, { do: "unpublish", id });
     if (answer.result === "done" && answer.state) setState(answer.state);
     show("unpublish", answer);
   }
@@ -149,12 +151,12 @@ export function ItemEditor(props: Props) {
               disabled={busy || uploading}
               onClick={unpublish}
             >
-              Take off the site
+              {takeOff}
             </Button>
           )}
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-small">
-          <p>{stateLabels[state]}</p>
+          <p>{stateLabel(area, state)}</p>
           <p className="text-muted">Last saved: {version.savedAt}</p>
           <p className="font-bold">
             {uploading
@@ -170,7 +172,8 @@ export function ItemEditor(props: Props) {
           <a href={`${editor}/settings`} className={link}>
             Address or delete
           </a>
-          {state === "live" || state === "changed" ? (
+          {/* The owner cannot open the portal. The preview shows an exclusive item. */}
+          {area === "public" && (state === "live" || state === "changed") ? (
             <a href={path} target="_blank" rel="noopener" className={link}>
               See it on the site (new tab)
             </a>
@@ -184,6 +187,7 @@ export function ItemEditor(props: Props) {
           <Outcome
             key={result.round}
             result={result}
+            takeOff={takeOff}
             busy={busy}
             onKeepMine={(theirs) => store("save", theirs)}
             onOpenTheirs={() => setLeaving(editor)}
@@ -290,6 +294,7 @@ export function ItemEditor(props: Props) {
           </div>
         ) : null}
         <PdfField
+          area={area}
           item={id}
           value={pdf}
           error={problems.file ?? problems.fileId}
@@ -349,26 +354,26 @@ export function ItemEditor(props: Props) {
   );
 }
 
-const buttonNames: Record<Task, string> = {
+const buttonNames: Record<Exclude<Task, "unpublish">, string> = {
   save: "Save draft",
   preview: "Preview",
   publish: "Publish",
-  unpublish: "Take off the site",
 };
 
 type OutcomeProps = {
   result: Result;
+  takeOff: string;
   busy: boolean;
   onKeepMine: (theirs: string) => void;
   onOpenTheirs: () => void;
 };
 
-function Outcome({ result: { task, reply }, busy, onKeepMine, onOpenTheirs }: OutcomeProps) {
+function Outcome({ result: { task, reply }, takeOff, busy, onKeepMine, onOpenTheirs }: OutcomeProps) {
   switch (reply.result) {
     case "done":
       return <Notice tone="done" title={reply.message} />;
     case "signed-out":
-      return <LoggedOut then={`press “${buttonNames[task]}” again`} />;
+      return <LoggedOut then={`press “${task === "unpublish" ? takeOff : buttonNames[task]}” again`} />;
     case "failed":
       return (
         <Notice tone="error" title={reply.message}>

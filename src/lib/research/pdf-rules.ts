@@ -11,8 +11,6 @@ export const warnFromBytes = 800_000_000;
 /** The name of a stored file: made by the server, never taken from the owner's file. */
 export const pdfPath = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.pdf$/;
 
-export const pdfRequestAddress = "/admin/research/upload";
-
 export const pdfRequest = z.discriminatedUnion("do", [
   z.object({ do: z.literal("start"), item: z.uuid() }),
   z.object({

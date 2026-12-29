@@ -182,6 +182,13 @@ describe.each(everyoneElse)("%s", (who) => {
       clients[who].rpc("publish_publication", { target_publication, opened_revision }),
       clients[who].rpc("unpublish_publication", { target_publication }),
       clients[who].rpc("set_publication_address", { target_publication, new_slug: "access-test-x" }),
+      clients[who].rpc("set_publication_readers", {
+        target_publication: items.investors,
+        opened_everyone: true,
+        opened_investors: [],
+        new_everyone: false,
+        new_investors: [granted.id],
+      }),
     ];
     for (const { error } of await Promise.all(calls)) expect(error?.code).toBe(refused);
   });
@@ -198,6 +205,82 @@ test("removing access closes the files at once, in a session that is open", asyn
   expect(await canSign(investor, "private-files", image)).toBe(false);
   expect((await asOwner.from("publication_access").insert(row)).error).toBeNull();
   expect(await canSign(investor, "private-pdfs", pdf)).toBe(true);
+});
+
+describe("choosing the readers of an exclusive item", () => {
+  type Readers = { everyone: boolean; investors: string[] };
+  const nobody: Readers = { everyone: false, investors: [] };
+  const all: Readers = { everyone: true, investors: [] };
+  let named: Readers;
+  let other: Person;
+  let otherReader: Client;
+
+  const set = async (opened: Readers, next: Readers, target = items.selected) =>
+    (
+      await asOwner.rpc("set_publication_readers", {
+        target_publication: target,
+        opened_everyone: opened.everyone,
+        opened_investors: opened.investors,
+        new_everyone: next.everyone,
+        new_investors: next.investors,
+      })
+    ).error?.code;
+  /** The item, its PDF and its image, for one reader. All three or none. */
+  const reads = async (client: Client) => {
+    const answers = await Promise.all([
+      client
+        .from("publications")
+        .select("id")
+        .eq("id", items.selected)
+        .then(({ data }) => data?.length === 1),
+      canSign(client, "private-pdfs", files.selected.pdf),
+      canSign(client, "private-files", files.selected.image),
+    ]);
+    expect(new Set(answers).size).toBe(1);
+    return answers[0];
+  };
+  const who = async () =>
+    Promise.all([reads(clients["investor with a grant"]), reads(otherReader), reads(clients.visitor)]);
+
+  beforeAll(async () => {
+    named = { everyone: false, investors: [granted.id] };
+    other = await createPerson("investor");
+    otherReader = (await signIn(other)).reader;
+  });
+
+  test("works at once, for exactly the people chosen", async () => {
+    expect(await who()).toEqual([true, false, false]);
+    expect(await set(named, { everyone: false, investors: [other.id, other.id] })).toBeUndefined();
+    expect(await who()).toEqual([false, true, false]);
+    expect(await set({ everyone: false, investors: [other.id] }, nobody)).toBeUndefined();
+    expect(await who()).toEqual([false, false, false]);
+    expect(await set(nobody, all)).toBeUndefined();
+    expect(await who()).toEqual([true, true, false]);
+    // No names were kept from before.
+    expect(await set(all, named)).toBeUndefined();
+    expect(await who()).toEqual([true, false, false]);
+  });
+
+  test("never brings back a reader from an old screen", async () => {
+    expect(await set(named, nobody)).toBeUndefined();
+    expect(await set(named, named)).toBe(savedElsewhere);
+    expect(await set(all, named)).toBe(savedElsewhere);
+    expect(await who()).toEqual([false, false, false]);
+    expect(await set(nobody, named)).toBeUndefined();
+  });
+
+  test("refuses a public item, an unknown one, and anyone who is not an investor", async () => {
+    expect(await set(nobody, named, items.public)).toBe(noSuchItem);
+    expect(await set(nobody, named, randomUUID())).toBe(noSuchItem);
+    const [owner] = queryRows<{ id: string }>(
+      "select id from public.profiles where role = 'owner' limit 1",
+    );
+    for (const id of [owner?.id ?? "", randomUUID()]) {
+      expect(await set(named, { everyone: false, investors: [id] })).toBe(brokenRule);
+    }
+    // All or nothing.
+    expect(await who()).toEqual([true, false, false]);
+  });
 });
 
 describe("publishing", () => {

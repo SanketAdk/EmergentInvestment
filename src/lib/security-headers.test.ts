@@ -57,26 +57,30 @@ describe("security headers", () => {
 
   it("lets only the preview hold a frame, and only its own page be in one", () => {
     const at = (path: string) => privateContentSecurityPolicy("abc123", false, path);
-    for (const kind of ["pages", "research"]) {
-      expect(at(`/admin/${kind}/1/preview`)).toContain("frame-src 'self'; frame-ancestors 'none'");
-      expect(at(`/admin/${kind}/1/frame`)).toContain("frame-src 'none'; frame-ancestors 'self'");
+    for (const editor of ["/admin/pages", "/admin/research", "/investors/research"]) {
+      expect(at(`${editor}/1/preview`)).toContain("frame-src 'self'; frame-ancestors 'none'");
+      expect(at(`${editor}/1/frame`)).toContain("frame-src 'none'; frame-ancestors 'self'");
     }
-    for (const path of ["/admin", "/admin/pages/1", "/admin/other/1/frame", "/admin/pages/1/frame/x", "/login", "/files/1"]) {
+    for (const path of ["/admin", "/admin/pages/1", "/admin/other/1/frame", "/admin/pages/1/frame/x", "/investors/1/frame", "/portal/research/1/frame", "/login", "/files/1"]) {
       expect(at(path), path).toContain("frame-src 'none'; frame-ancestors 'none'");
     }
   });
 
-  it("lets only /admin load private images and send new files", () => {
+  it("lets only the owner areas send new files, and only the portal besides them show private images", () => {
     const files = privateFilesAddress("https://project.example.com");
     const at = (path: string) => privateContentSecurityPolicy("abc123", false, path, files);
     const storage = "https://project.example.com/storage/v1/object";
-    for (const path of ["/admin", "/admin/pages/1", "/admin/pages/1/frame"]) {
+    for (const path of ["/admin", "/admin/pages/1", "/admin/pages/1/frame", "/investors", "/investors/research/1"]) {
       expect(at(path)).toContain(`img-src 'self' data: ${storage}/sign/private-files/;`);
       expect(at(path)).toContain(
         `connect-src 'self' ${storage}/upload/sign/private-files/ ${storage}/upload/sign/private-pdfs/;`,
       );
     }
-    for (const path of ["/portal", "/investors", "/login", "/files/1", "/administrator"]) {
+    for (const path of ["/portal", "/portal/research/x"]) {
+      expect(at(path)).toContain(`img-src 'self' data: ${storage}/sign/private-files/;`);
+      expect(at(path)).toContain("connect-src 'self';");
+    }
+    for (const path of ["/login", "/files/1", "/administrator", "/investors-x", "/portals"]) {
       expect(at(path), path).not.toContain("project.example.com");
     }
     expect(privateFilesAddress(undefined)).toBeUndefined();

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { tidyAddress } from "@/lib/pages/address";
 import { itemTitle, type Problems } from "./draft";
+import { readersShape } from "./readers";
 import type { ItemState } from "./state";
 
 /*
@@ -8,8 +9,6 @@ import type { ItemState } from "./state";
  * pages, these are not server actions, so that an owner whose session has ended
  * keeps what was typed.
  */
-
-export const commandAddress = "/admin/research/request";
 
 const id = z.uuid();
 const address = z.string().max(500).transform(tidyAddress);
@@ -19,6 +18,8 @@ export const command = z.discriminatedUnion("do", [
   z.object({ do: z.literal("save"), id, opened: id, item: z.unknown() }),
   z.object({ do: z.literal("publish"), id, opened: id, item: z.unknown() }),
   z.object({ do: z.literal("unpublish"), id }),
+  // Exclusive items only. `opened` is what the owner saw before the change.
+  z.object({ do: z.literal("readers"), id, opened: readersShape, readers: readersShape }),
   z.object({ do: z.literal("move"), id, address, confirmed: z.boolean() }),
   z.object({ do: z.literal("delete"), id, title: z.string().max(500) }),
   // `from` is the old version. `opened` is the newest one that the owner saw.

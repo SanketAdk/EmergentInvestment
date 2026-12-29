@@ -224,6 +224,9 @@ isOneToOne: false
 "set_publication_address":
 { Args: { "new_slug": string,"target_publication": string }; Returns: undefined
                            },
+"set_publication_readers":
+{ Args: { "new_everyone": boolean,"new_investors": (string)[],"opened_everyone": boolean,"opened_investors": (string)[],"target_publication": string }; Returns: undefined
+                           },
 "storage_used":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

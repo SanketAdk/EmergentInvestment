@@ -7,10 +7,12 @@ import { useHydrated } from "@/components/investors/hydrated";
 import { Notice } from "@/components/notice";
 import { LoggedOut } from "@/components/pages/logged-out";
 import { privateFile } from "@/lib/images/private-file";
+import type { Area } from "@/lib/research/area";
 import { megabytes, type PdfFile } from "@/lib/research/pdf-rules";
 import { problemWith, uploadPdf } from "./upload-pdf";
 
 type Props = {
+  area: Area;
   item: string;
   value: PdfFile | null;
   error?: string;
@@ -22,7 +24,7 @@ type Props = {
 type Trouble = "interrupted" | "signed-out" | null;
 
 /** The one PDF of an item. A failed upload keeps the chosen file, for another try. */
-export function PdfField({ item, value, error, onChange, onBusy }: Props) {
+export function PdfField({ area, item, value, error, onChange, onBusy }: Props) {
   const hydrated = useHydrated();
   const [file, setFile] = useState<File | null>(null);
   const [part, setPart] = useState<number | null>(null);
@@ -49,6 +51,7 @@ export function PdfField({ item, value, error, onChange, onBusy }: Props) {
     setPart(0);
     onBusy(true);
     const answer = await uploadPdf({
+      area,
       item,
       file,
       sent: sent.current,

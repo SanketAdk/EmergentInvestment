@@ -25,6 +25,9 @@ type Props = {
   shareAddress?: string;
 };
 
+/** For an investor, in the portal. */
+export const portalList = { href: "/portal", label: "All research" };
+
 /**
  * The page of one article or PDF, for visitors, investors and the owner's preview.
  * On a wide screen it has three columns, and on a phone one, in the same order.
@@ -34,7 +37,7 @@ export function ReadingView(item: Props) {
     item.titleNe || item.summaryNe || (item.bodyNe && !isEmptyRichText(item.bodyNe)),
   );
   return (
-    <article className="mx-auto grid max-w-page gap-10 px-gutter py-section lg:grid-cols-[13rem_minmax(0,65ch)_minmax(3rem,1fr)] lg:gap-16">
+    <article className="grid gap-10 lg:grid-cols-[13rem_minmax(0,65ch)_minmax(3rem,1fr)] lg:gap-16">
       <div className="space-y-4 text-small lg:pt-3">
         <div>
           {item.category ? <p className="font-bold wrap-break-word">{item.category}</p> : null}
@@ -66,7 +69,7 @@ export function ReadingView(item: Props) {
       </div>
 
       <div className="min-w-0 space-y-10">
-        <h1 className="text-heading font-extrabold tracking-tight wrap-break-word">{item.title}</h1>
+        <h1 className="text-heading in-[.compact]:text-display font-extrabold tracking-tight wrap-break-word">{item.title}</h1>
         {item.summary ? (
           <p className="text-lead whitespace-pre-line wrap-break-word">{item.summary}</p>
         ) : null}

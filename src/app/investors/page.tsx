@@ -19,9 +19,12 @@ export default async function InvestorsPage() {
   return (
     <PrivateShell area="Investor management" menu={ownerMenu} current="/investors" logOutTo="/investors">
       <PageHeading title="Investors" />
-      <ButtonLink href="/investors/new" className="mt-10">
-        Add an investor
-      </ButtonLink>
+      <div className="mt-10 flex flex-wrap gap-3">
+        <ButtonLink href="/investors/new">Add an investor</ButtonLink>
+        <ButtonLink href="/investors/research" variant="outline">
+          Exclusive research
+        </ButtonLink>
+      </div>
       {investors.length === 0 ? (
         <p className="mt-16 text-muted">No investors yet.</p>
       ) : (

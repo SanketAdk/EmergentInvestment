@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
+import type { Area } from "./area";
 import { firstBytes } from "./first-bytes";
 import { mostPdfBytes, type PdfReply, type pdfRequest, startsLikePdf } from "./pdf-rules";
 import { findItem } from "./read";
@@ -12,9 +13,9 @@ type Request = z.output<typeof pdfRequest>;
 const again = "The PDF was not added. Check your connection and try again.";
 
 /** Adds a PDF to an item as the signed-in owner. The caller has already been confirmed. */
-export async function runPdfRequest(request: Request): Promise<PdfReply> {
+export async function runPdfRequest(area: Area, request: Request): Promise<PdfReply> {
   try {
-    if (!(await findItem(request.item))) {
+    if (!(await findItem(area, request.item))) {
       return { result: "refused", message: "This item no longer exists." };
     }
     return request.do === "start" ? await start() : await finish(request);

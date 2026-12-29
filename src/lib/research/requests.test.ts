@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as change } from "@/app/admin/research/request/route";
 import { POST as upload } from "@/app/admin/research/upload/route";
+import { POST as changeExclusive } from "@/app/investors/research/request/route";
+import { POST as uploadExclusive } from "@/app/investors/research/upload/route";
 import { ownerGate } from "@/lib/auth/session";
 import { runPdfRequest } from "./pdf-upload";
 import { runCommand } from "./run-command";
@@ -29,9 +31,11 @@ const ask = (post: (request: Request) => Promise<Response>, body: unknown, origi
 
 const save = { do: "save", id: randomUUID(), opened: randomUUID(), item: {} };
 const start = { do: "start", item: randomUUID() };
-const both = [
-  { name: "changes", post: change, body: save },
-  { name: "uploads", post: upload, body: start },
+const all = [
+  { name: "public changes", post: change, body: save, area: "public" },
+  { name: "public uploads", post: upload, body: start, area: "public" },
+  { name: "exclusive changes", post: changeExclusive, body: save, area: "exclusive" },
+  { name: "exclusive uploads", post: uploadExclusive, body: start, area: "exclusive" },
 ];
 
 beforeEach(() => {
@@ -41,12 +45,13 @@ beforeEach(() => {
   runPdf.mockResolvedValue({ result: "ready", address: "https://example.com", path: "x" });
 });
 
-describe.each(both)("the request handler for $name", ({ post, body }) => {
+describe.each(all)("the request handler for $name", ({ post, body, area }) => {
   const ran = () => run.mock.calls.length + runPdf.mock.calls.length;
 
-  it("runs the owner's request", async () => {
-    expect((await ask(post, body)).status).toBe(200);
+  it("runs the owner's request, always for its own area", async () => {
+    expect((await ask(post, { ...body, area: "other" })).status).toBe(200);
     expect(ran()).toBe(1);
+    expect([...run.mock.calls, ...runPdf.mock.calls][0]?.[0]).toBe(area);
   });
 
   it.each(["login", "code", "password", "setup", "unavailable"])(

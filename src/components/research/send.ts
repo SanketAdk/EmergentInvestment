@@ -1,9 +1,10 @@
-import { type CommandInput, commandAddress, type Reply } from "@/lib/research/commands";
+import { type Area, commandAddress } from "@/lib/research/area";
+import type { CommandInput, Reply } from "@/lib/research/commands";
 
 /** Sends one request from a research screen. It never throws and never leaves the page. */
-export async function send(command: CommandInput): Promise<Reply> {
+export async function send(area: Area, command: CommandInput): Promise<Reply> {
   try {
-    const response = await fetch(commandAddress, {
+    const response = await fetch(commandAddress(area), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(command),

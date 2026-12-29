@@ -164,7 +164,7 @@ This overrides the stage prompts.
 
 1. **The database decides.** Row Level Security is on for every table, with no access unless a policy grants it. The server checks as well. Hiding a button is never protection.
 2. **Roles live in `profiles`**, never in user metadata, which users can edit.
-3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, signed uploads by the owner (section 9), and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address, for images everywhere and for uploads in `/admin`.
+3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, signed uploads by the owner (section 9), and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address, for images everywhere and for uploads in `/admin` and `/investors`.
 4. **The secret key is used in one server-only module**, and only after the caller is confirmed as owner. The exceptions are:
    - the login lookup and login throttling;
    - checking a password and refreshing a session, because Supabase accepts the visitor's address only with this key (section 11). Both answer with an ordinary user session, still under Row Level Security;
@@ -260,6 +260,14 @@ This overrides the stage prompts.
 - `/insights/[address]` and `/documents/[address]` use one reading page. Wide screens: category, date, "Download PDF" and the full list on the left, the text in the middle, the share icons on the right. Phones: one column.
 - Sharing is by plain links to LinkedIn, Facebook, X and email, and a button that copies the address. No script or image comes from those sites. Only public items have them, and the portal never does. They always use the address on `emergentinvestment.com`.
 
+**Exclusive research (stage 6)**
+- It is edited at `/investors/research`, with the same screens as `/admin/research`. `src/lib/research/area.ts` holds what differs. Each area finds only its own items, also for a request sent by hand.
+- A new item is `selected` with nobody chosen, so nobody can read it until the owner says who.
+- Who can read an item is not part of the draft. It is saved by itself and works at once, through `set_publication_readers`.
+- That function compares what the owner saw with what is stored, and refuses if they differ. So an old tab cannot give access back to someone who was removed.
+- When an item is opened to all investors, the names chosen before are removed. They do not come back when it is limited again.
+- The list shows how many investors can read each item. An item that is published with nobody chosen says so.
+
 **Design notes for stage 6**
 
 Reuse as it is:
@@ -277,7 +285,7 @@ Follow the pattern, but do not reuse the code:
 
 Must change:
 - Every page of the portal, and everything about an exclusive item, is rendered on each request and never stored.
-- The security policy allows uploads and private images in `/admin` only. Exclusive items are made at `/investors`, so it must allow them there as well.
+- The security policy allows uploads and private images in `/admin` and `/investors`, and private images in `/portal`.
 
 **Contact section (stage 7)**
 - On the home page: address, phone, email, map, social links and a message form. There is no separate contact page.

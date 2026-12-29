@@ -6,12 +6,13 @@ import { addressProblem } from "@/lib/pages/address";
 import { formatFullDate } from "@/lib/research-list";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
+import { type Area, areas, readingPath } from "./area";
 import { cleanUpPdfs } from "./clean-up-pdfs";
 import type { Command, Reply } from "./commands";
 import { dayInKathmandu } from "./dates";
 import { checkDraft, hasDamagedText, type ItemDraft, newDraft, readStored } from "./draft";
-import { itemPath } from "./kinds";
 import { findItem, findPdf, findVersion, type StoredItem } from "./read";
+import { hasNoReaders, readersText } from "./readers";
 
 /*
  * Runs one request from the research screens, as the signed-in owner, so the
@@ -24,7 +25,7 @@ const notDone: Reply = {
   result: "failed",
   message: "It did not finish. Check your connection and try again.",
 };
-// It may be an exclusive item, which this area does not show. That is no secret to the owner.
+// It may be an item of the other area, which this one does not show. That is no secret to the owner.
 const taken = { address: "Another item already uses this address." };
 const pdfGone = { file: "This PDF no longer exists. Upload it again." };
 
@@ -47,6 +48,7 @@ function failed(what: string, error: unknown): Reply {
 
 /** Saves a new version, unless nothing changed. Answers with the item as it is then. */
 async function store(
+  area: Area,
   item: StoredItem,
   opened: string,
   draft: ItemDraft,
@@ -63,28 +65,38 @@ async function store(
     new_content: draft as unknown as Json,
   });
   if (error && error.code !== codes.savedElsewhere) return { reply: failed("Saving an item", error) };
-  const now = await findItem(item.id);
+  const now = await findItem(area, item.id);
   if (!now) return { reply: gone };
   return error ? elsewhere(now.version) : { item: now };
 }
 
-async function save(request: Extract<Command, { do: "save" }>): Promise<Reply> {
-  const item = await findItem(request.id);
+async function save(area: Area, request: Extract<Command, { do: "save" }>): Promise<Reply> {
+  const item = await findItem(area, request.id);
   if (!item) return gone;
   const checked = checkDraft(request.item, { kind: item.kind, complete: false });
   if ("problems" in checked) return { result: "problems", problems: checked.problems };
-  const stored = await store(item, request.opened, checked.draft);
+  const stored = await store(area, item, request.opened, checked.draft);
   if ("reply" in stored) return stored.reply;
   return {
     result: "done",
-    message: "Draft saved. Visitors do not see it until you publish.",
+    message: `Draft saved. ${areas[area].readers} do not see it until you publish.`,
     version: stored.item.version,
     state: stored.item.state,
   };
 }
 
-async function publish(request: Extract<Command, { do: "publish" }>): Promise<Reply> {
-  const item = await findItem(request.id);
+/** `from` is the date, when it is still to come. */
+function publishedMessage(area: Area, { readers }: StoredItem, from: string | null): string {
+  if (area === "exclusive" && hasNoReaders(readers)) {
+    return "Published, but nobody can read it yet. Choose who can, under “Who can read this”.";
+  }
+  const { readers: who } = areas[area];
+  const when = from ? `${who} see it from ${from}, and not before.` : `${who} can see it now.`;
+  return area === "public" ? `Published. ${when}` : `Published. ${when} ${readersText(readers)}.`;
+}
+
+async function publish(area: Area, request: Extract<Command, { do: "publish" }>): Promise<Reply> {
+  const item = await findItem(area, request.id);
   if (!item) return gone;
   const checked = checkDraft(request.item, { kind: item.kind, complete: true });
   if ("problems" in checked) return { result: "problems", problems: checked.problems };
@@ -93,7 +105,7 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
   if (draft.fileId && !(await findPdf(item.id, draft.fileId))) {
     return { result: "problems", problems: pdfGone };
   }
-  const stored = await store(item, request.opened, draft);
+  const stored = await store(area, item, request.opened, draft);
   if ("reply" in stored) return stored.reply;
 
   const { version } = stored.item;
@@ -102,7 +114,7 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
     opened_revision: version.id,
   });
   if (error?.code === codes.savedElsewhere) {
-    const now = await findItem(item.id);
+    const now = await findItem(area, item.id);
     return now ? { result: "saved-elsewhere", version: now.version } : gone;
   }
   if (error) {
@@ -119,40 +131,39 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
     message: await logged(
       "research.published",
       stored.item,
-      isLater
-        ? `Published. Visitors see it from ${formatFullDate(draft.date)}, and not before.`
-        : "Published. Visitors can see it now.",
+      publishedMessage(area, stored.item, isLater ? formatFullDate(draft.date) : null),
     ),
     version,
     state: isLater ? "scheduled" : "live",
   };
 }
 
-async function restore(request: Extract<Command, { do: "restore" }>): Promise<Reply> {
-  const item = await findItem(request.id);
+async function restore(area: Area, request: Extract<Command, { do: "restore" }>): Promise<Reply> {
+  const item = await findItem(area, request.id);
   const old = item && (await findVersion(item.id, request.from));
   if (!item || !old) return gone;
   const checked = checkDraft(readStored(old.content), { kind: item.kind, complete: false });
   if ("problems" in checked || hasDamagedText(old.content)) {
     return { result: "failed", message: "This version is damaged and cannot be restored." };
   }
-  const stored = await store(item, request.opened, checked.draft);
+  const stored = await store(area, item, request.opened, checked.draft);
   if ("reply" in stored) return stored.reply;
   return {
     result: "done",
-    message: `The version of ${old.savedAt} is now the newest draft. Visitors do not see it until you publish.`,
+    message: `The version of ${old.savedAt} is now the newest draft. ${areas[area].readers} do not see it until you publish.`,
     version: stored.item.version,
     state: stored.item.state,
   };
 }
 
-async function add({ kind, title, address }: Extract<Command, { do: "add" }>): Promise<Reply> {
+async function add(area: Area, { kind, title, address }: Extract<Command, { do: "add" }>): Promise<Reply> {
   const problem = addressProblem(address);
   if (problem) return { result: "problems", problems: { address: problem } };
   const { data, error } = await (await userClient()).rpc("create_publication", {
     new_kind: kind,
-    // Said here on purpose, and not left to the default of the database.
-    new_visibility: "public",
+    // Said here on purpose, and not left to the default of the database. An
+    // exclusive item begins with nobody who may read it.
+    new_visibility: area === "public" ? "public" : "selected",
     new_slug: address,
     new_content: newDraft(title, dayInKathmandu()) as unknown as Json,
   });
@@ -165,8 +176,8 @@ async function add({ kind, title, address }: Extract<Command, { do: "add" }>): P
   };
 }
 
-async function unpublish({ id }: { id: string }): Promise<Reply> {
-  const item = await findItem(id);
+async function unpublish(area: Area, { id }: { id: string }): Promise<Reply> {
+  const item = await findItem(area, id);
   if (!item) return gone;
   const { error } = await (await userClient()).rpc("unpublish_publication", {
     target_publication: id,
@@ -177,16 +188,16 @@ async function unpublish({ id }: { id: string }): Promise<Reply> {
     message: await logged(
       "research.unpublished",
       item,
-      "Taken off the site. It is kept here as a draft.",
+      areas[area].takenOff,
     ),
     state: "draft",
   };
 }
 
-async function move({ id, address, confirmed }: Extract<Command, { do: "move" }>): Promise<Reply> {
+async function move(area: Area, { id, address, confirmed }: Extract<Command, { do: "move" }>): Promise<Reply> {
   const problem = addressProblem(address);
   if (problem) return { result: "problems", problems: { address: problem } };
-  const item = await findItem(id);
+  const item = await findItem(area, id);
   if (!item) return gone;
   if (item.slug === address) {
     return { result: "problems", problems: { address: "This item already has this address." } };
@@ -208,15 +219,49 @@ async function move({ id, address, confirmed }: Extract<Command, { do: "move" }>
     message: await logged(
       "research.address-changed",
       item,
-      `The address is now ${itemPath(item.kind, address)}.`,
+      `The address is now ${readingPath(area, item.kind, address)}.`,
+    ),
+  };
+}
+
+/** Works at once, and is not part of the draft. */
+async function setReaders(
+  area: Area,
+  { id, opened, readers }: Extract<Command, { do: "readers" }>,
+): Promise<Reply> {
+  const item = await findItem(area, id);
+  // The database refuses a public item too.
+  if (!item || area !== "exclusive") return gone;
+  const { error } = await (await userClient()).rpc("set_publication_readers", {
+    target_publication: id,
+    opened_everyone: opened.everyone,
+    opened_investors: opened.investors,
+    new_everyone: readers.everyone,
+    new_investors: readers.everyone ? [] : readers.investors,
+  });
+  if (error?.code === codes.savedElsewhere) {
+    return {
+      result: "failed",
+      message:
+        "Nothing was changed. Who can read this was changed somewhere else, or an account was deleted. Load this page again, then choose again.",
+    };
+  }
+  if (error) return failed("Changing who can read an item", error);
+  const isLive = item.state !== "draft";
+  return {
+    result: "done",
+    message: await logged(
+      "research.readers-changed",
+      item,
+      `Saved. ${readersText(readers)}${isLive || hasNoReaders(readers) ? "" : ", once you publish it"}.`,
     ),
   };
 }
 
 const sameWords = (text: string) => text.trim().replace(/\s+/g, " ");
 
-async function remove({ id, title }: { id: string; title: string }): Promise<Reply> {
-  const item = await findItem(id);
+async function remove(area: Area, { id, title }: { id: string; title: string }): Promise<Reply> {
+  const item = await findItem(area, id);
   if (!item) return gone;
   if (sameWords(title) !== sameWords(item.title)) {
     return {
@@ -246,23 +291,25 @@ async function remove({ id, title }: { id: string; title: string }): Promise<Rep
   };
 }
 
-export async function runCommand(request: Command): Promise<Reply> {
+export async function runCommand(area: Area, request: Command): Promise<Reply> {
   try {
     switch (request.do) {
       case "add":
-        return await add(request);
+        return await add(area, request);
       case "save":
-        return await save(request);
+        return await save(area, request);
       case "publish":
-        return await publish(request);
+        return await publish(area, request);
       case "unpublish":
-        return await unpublish(request);
+        return await unpublish(area, request);
+      case "readers":
+        return await setReaders(area, request);
       case "move":
-        return await move(request);
+        return await move(area, request);
       case "delete":
-        return await remove(request);
+        return await remove(area, request);
       case "restore":
-        return await restore(request);
+        return await restore(area, request);
     }
   } catch (error) {
     console.error("A research request failed:", safeReason(error));

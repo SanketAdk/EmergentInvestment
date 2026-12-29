@@ -29,10 +29,12 @@ export async function PublicItemPage(props: Props) {
   const item = await find(props);
   const { list, all } = kinds[props.kind];
   return (
-    <ReadingView
-      {...item}
-      list={{ href: list, label: all }}
-      shareAddress={`${site.url}${itemPath(props.kind, props.slug)}`}
-    />
+    <div className="mx-auto max-w-page px-gutter py-section">
+      <ReadingView
+        {...item}
+        list={{ href: list, label: all }}
+        shareAddress={`${site.url}${itemPath(props.kind, props.slug)}`}
+      />
+    </div>
   );
 }

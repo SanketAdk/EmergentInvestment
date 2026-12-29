@@ -7,11 +7,12 @@ import { useHydrated } from "@/components/investors/hydrated";
 import { Notice } from "@/components/notice";
 import { LoggedOut } from "@/components/pages/logged-out";
 import { suggestAddress } from "@/lib/pages/address";
+import { type Area, areas, readingPath } from "@/lib/research/area";
 import type { Reply } from "@/lib/research/commands";
-import { type ItemKind, itemPath } from "@/lib/research/kinds";
+import { type ItemKind } from "@/lib/research/kinds";
 import { send } from "./send";
 
-export function AddItemForm({ kind }: { kind: ItemKind }) {
+export function AddItemForm({ area, kind }: { area: Area; kind: ItemKind }) {
   const hydrated = useHydrated();
   const [working, setWorking] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
@@ -24,7 +25,7 @@ export function AddItemForm({ kind }: { kind: ItemKind }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setWorking(true);
-    const answer = await send({
+    const answer = await send(area, {
       do: "add",
       kind,
       title: String(form.get("title") ?? ""),
@@ -33,7 +34,7 @@ export function AddItemForm({ kind }: { kind: ItemKind }) {
     if (answer.result === "done" && answer.id) {
       // A full page load, as for a new page of the site: Back must ask before leaving.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign(`/admin/research/${answer.id}`);
+      window.location.assign(`${areas[area].home}/${answer.id}`);
       return;
     }
     setReply(answer);
@@ -57,7 +58,7 @@ export function AddItemForm({ kind }: { kind: ItemKind }) {
       <FormField
         name="address"
         label="Address"
-        hint={`The last part of its address, after ${itemPath(kind, "")}. It is suggested from the title, and you can change it.`}
+        hint={`The last part of its address, after ${readingPath(area, kind, "")}. It is suggested from the title, and you can change it.`}
         value={address}
         onChange={(event) => {
           setAddress(event.target.value);

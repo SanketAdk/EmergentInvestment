@@ -23,6 +23,7 @@ type Action =
   | "research.published"
   | "research.unpublished"
   | "research.address-changed"
+  | "research.readers-changed"
   | "research.deleted"
   | "owner.password-changed"
   | "owner.authenticator-added"

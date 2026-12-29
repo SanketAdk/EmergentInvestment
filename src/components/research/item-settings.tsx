@@ -7,18 +7,19 @@ import { useHydrated } from "@/components/investors/hydrated";
 import { Notice } from "@/components/notice";
 import { LoggedOut } from "@/components/pages/logged-out";
 import { TextLink } from "@/components/text-link";
+import { type Area, areas, readingPath } from "@/lib/research/area";
 import type { CommandInput, Reply } from "@/lib/research/commands";
-import { type ItemKind, itemPath } from "@/lib/research/kinds";
+import { type ItemKind } from "@/lib/research/kinds";
 import { send } from "./send";
 
-type Props = { id: string; kind: ItemKind; title: string; slug: string; isDraft: boolean };
+type Props = { area: Area; id: string; kind: ItemKind; title: string; slug: string; isDraft: boolean };
 
-function useCommand() {
+function useCommand(area: Area) {
   const [working, setWorking] = useState(false);
   const [answer, setAnswer] = useState<Reply>();
   async function run(command: CommandInput): Promise<Reply> {
     setWorking(true);
-    const reply = await send(command);
+    const reply = await send(area, command);
     setAnswer(reply);
     setWorking(false);
     return reply;
@@ -39,11 +40,12 @@ function Outcome({ reply, button }: { reply: Reply | undefined; button: string }
 /** The address and delete forms. Once the item is deleted, only the result is left. */
 export function ItemSettings(item: Props) {
   const [deleted, setDeleted] = useState("");
+  const { home, title, takeOff } = areas[item.area];
   if (deleted) {
     return (
       <div className="space-y-8">
         <Notice tone="done" title={deleted} />
-        <TextLink href="/admin/research">Back to public research</TextLink>
+        <TextLink href={home}>Back to {title.toLowerCase()}</TextLink>
       </div>
     );
   }
@@ -57,7 +59,7 @@ export function ItemSettings(item: Props) {
         <h2 className="text-title font-bold">Delete</h2>
         <p className="max-w-text">
           This removes the item, every saved version of it and all its PDFs. It cannot be undone. To
-          take it off the site for a while, use “Take off the site” in the editor.
+          hide it for a while, use “{takeOff}” in the editor.
         </p>
         <DeleteForm {...item} onDeleted={setDeleted} />
       </section>
@@ -65,9 +67,9 @@ export function ItemSettings(item: Props) {
   );
 }
 
-function AddressForm({ id, kind, slug, isDraft }: Props) {
+function AddressForm({ area, id, kind, slug, isDraft }: Props) {
   const hydrated = useHydrated();
-  const { run, working, reply, problems } = useCommand();
+  const { run, working, reply, problems } = useCommand(area);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,7 +96,7 @@ function AddressForm({ id, kind, slug, isDraft }: Props) {
       <FormField
         name="address"
         label="Address"
-        hint={`The last part, after ${itemPath(kind, "")}.`}
+        hint={`The last part, after ${readingPath(area, kind, "")}.`}
         defaultValue={slug}
         autoCapitalize="none"
         autoComplete="off"
@@ -117,9 +119,9 @@ function AddressForm({ id, kind, slug, isDraft }: Props) {
   );
 }
 
-function DeleteForm({ id, title, onDeleted }: Props & { onDeleted: (message: string) => void }) {
+function DeleteForm({ area, id, title, onDeleted }: Props & { onDeleted: (message: string) => void }) {
   const hydrated = useHydrated();
-  const { run, working, reply, problems } = useCommand();
+  const { run, working, reply, problems } = useCommand(area);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

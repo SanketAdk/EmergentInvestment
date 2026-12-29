@@ -41,9 +41,10 @@ export function publicImageSources(supabaseUrl: string | undefined): string | un
 }
 
 /** Our own preview screens show these addresses in a frame, at phone and desktop width. */
-export const frameSources = ["/admin/pages/:id/frame", "/admin/research/:id/frame"] as const;
-const isFramed = (path: string) => /^\/admin\/(pages|research)\/[^/]+\/frame\/?$/.test(path);
-const isPreview = (path: string) => /^\/admin\/(pages|research)\/[^/]+\/preview\/?$/.test(path);
+export const frameSources = ["/admin/pages/:id/frame", "/admin/research/:id/frame", "/investors/research/:id/frame"] as const;
+const editors = "/(?:admin/pages|admin/research|investors/research)/[^/]+";
+const isFramed = (path: string) => new RegExp(`^${editors}/frame/?$`).test(path);
+const isPreview = (path: string) => new RegExp(`^${editors}/preview/?$`).test(path);
 
 type Allowed = { images?: string; uploads?: string; frames?: boolean; framed?: boolean };
 
@@ -74,10 +75,12 @@ export function privateContentSecurityPolicy(
   path = "",
   files?: Files,
 ): string {
-  const isAdmin = /^\/admin(\/|$)/.test(path);
+  // The owner adds files in both owner areas. Investors only look at images.
+  const isOwners = /^\/(admin|investors)(\/|$)/.test(path);
+  const showsImages = isOwners || /^\/portal(\/|$)/.test(path);
   return policy(`'nonce-${nonce}' 'strict-dynamic'`, isDev, {
-    images: isAdmin ? files?.read : undefined,
-    uploads: isAdmin ? files?.upload : undefined,
+    images: showsImages ? files?.read : undefined,
+    uploads: isOwners ? files?.upload : undefined,
     frames: isPreview(path),
     framed: isFramed(path),
   });

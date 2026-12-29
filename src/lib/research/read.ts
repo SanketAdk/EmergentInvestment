@@ -3,17 +3,18 @@ import { z } from "zod";
 import { dateAndTime } from "@/lib/dates";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
+import { type Area, areas } from "./area";
 import { type ItemKind, isKind } from "./kinds";
 import type { PdfFile } from "./pdf-rules";
+import type { Readers } from "./readers";
 import { type ItemState, itemState } from "./state";
 
 /*
  * Research with its drafts, read as the signed-in owner, so the database checks
- * again. Only what belongs to /admin is found here: public items. An exclusive
- * one is "not found", so that nothing in /admin can change it by mistake.
+ * again. Only what belongs to the area is found: public items in /admin, and
+ * exclusive ones in /investors. The others are "not found" there, so that
+ * nothing can change them by mistake.
  */
-
-const here = { visibility: "public" } as const;
 
 const item = z.object({
   id: z.string(),
@@ -21,6 +22,8 @@ const item = z.object({
   slug: z.string(),
   title: z.string(),
   status: z.string(),
+  visibility: z.string(),
+  publication_access: z.array(z.object({ investor_id: z.string() })),
   published_at: z.string().nullable(),
 });
 const latest = z.object({ id: z.string(), saved_at: z.string(), published_at: z.string().nullable() });
@@ -31,7 +34,15 @@ const listRow = item.extend({
 });
 const fullRow = item.extend({ revisions: z.array(latest.extend({ content: z.unknown() })).max(1) });
 
-const itemColumns = "id, kind, slug, title, status, published_at";
+const itemColumns = 
+  "id, kind, slug, title, status, visibility, published_at, publication_access(investor_id)";
+type ItemRow = z.infer<typeof item>;
+
+const readersOf = (row: ItemRow): Readers => ({
+  everyone: row.visibility === "investors",
+  investors: row.publication_access.map(({ investor_id }) => investor_id),
+});
+
 const newestFirst = { referencedTable: "revisions", ascending: false } as const;
 const onlyOne = { referencedTable: "revisions" } as const;
 
@@ -45,17 +56,18 @@ export type ListedItem = {
   title: string;
   date: string;
   state: ItemState;
+  readers: Readers;
   savedAt: string;
 };
 
 /** The newest date first. */
-export async function listItems(): Promise<ListedItem[]> {
+export async function listItems(area: Area): Promise<ListedItem[]> {
   const { data, error } = await (await userClient())
     .from("publications")
     .select(
       `${itemColumns}, revisions(id, saved_at, published_at, title:content->>title, date:content->>date)`,
     )
-    .match(here)
+    .in("visibility", areas[area].visibility)
     .order("number", newestFirst)
     .limit(1, onlyOne);
   if (error) throw error;
@@ -71,6 +83,7 @@ export async function listItems(): Promise<ListedItem[]> {
         title: newest?.title ?? row.title,
         date: newest?.date ?? "",
         state: itemState(row, Boolean(newest?.published_at)),
+        readers: readersOf(row),
         savedAt: savedText(newest?.saved_at),
       };
     })
@@ -83,17 +96,18 @@ export type StoredItem = {
   slug: string;
   title: string;
   state: ItemState;
+  readers: Readers;
   /** The latest saved version. `content` has not been checked. */
   version: { id: string; savedAt: string };
   content: unknown;
 };
 
-export async function findItem(id: string): Promise<StoredItem | null> {
+export async function findItem(area: Area, id: string): Promise<StoredItem | null> {
   const { data, error } = await (await userClient())
     .from("publications")
     .select(`${itemColumns}, revisions(id, saved_at, published_at, content)`)
     .eq("id", id)
-    .match(here)
+    .in("visibility", areas[area].visibility)
     .order("number", newestFirst)
     .limit(1, onlyOne)
     .maybeSingle();
@@ -109,6 +123,7 @@ export async function findItem(id: string): Promise<StoredItem | null> {
     slug: row.slug,
     title: title.success ? title.data.title : row.title,
     state: itemState(row, newest.published_at !== null),
+    readers: readersOf(row),
     version: { id: newest.id, savedAt: savedText(newest.saved_at) },
     content: newest.content,
   };
@@ -169,11 +184,11 @@ export async function findPdf(itemId: string, fileId: string | null): Promise<Pd
 }
 
 /** Categories used before, so that the owner can choose one again. */
-export async function usedCategories(): Promise<string[]> {
+export async function usedCategories(area: Area): Promise<string[]> {
   const { data, error } = await (await userClient())
     .from("publications")
     .select("category")
-    .match(here)
+    .in("visibility", areas[area].visibility)
     .not("category", "is", null);
   if (error) throw error;
   return [...new Set(data.flatMap(({ category }) => (category ? [category] : [])))].sort((a, b) =>

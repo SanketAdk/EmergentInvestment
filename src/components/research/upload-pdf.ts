@@ -1,9 +1,9 @@
+import { type Area, uploadAddress } from "@/lib/research/area";
 import {
   mostPdfBytes,
   type PdfFile,
   type PdfReply,
   type PdfRequest,
-  pdfRequestAddress,
   startsLikePdf,
 } from "@/lib/research/pdf-rules";
 
@@ -16,6 +16,7 @@ export type UploadAnswer =
   | { result: "refused"; message: string };
 
 type Options = {
+  area: Area;
   item: string;
   file: File;
   /** From an earlier try. */
@@ -41,16 +42,16 @@ export async function problemWith(file: File): Promise<string | null> {
 
 /** Never throws and never leaves the page. */
 export async function uploadPdf(options: Options): Promise<UploadAnswer> {
-  const { item, file, signal, onProgress } = options;
+  const { area, item, file, signal, onProgress } = options;
   let { sent } = options;
   try {
     if (!sent) {
-      const place = await ask({ do: "start", item }, signal);
+      const place = await ask(area, { do: "start", item }, signal);
       if (place.result !== "ready") return refusal(place);
       await put(place.address, file, signal, onProgress);
       sent = place.path;
     }
-    const added = await ask({ do: "finish", item, path: sent, name: file.name }, signal);
+    const added = await ask(area, { do: "finish", item, path: sent, name: file.name }, signal);
     return added.result === "added" ? added : refusal(added, sent);
   } catch {
     return signal.aborted ? { result: "cancelled" } : { result: "interrupted", sent };
@@ -63,8 +64,8 @@ function refusal(reply: PdfReply, sent?: string): UploadAnswer {
   return { result: "interrupted", sent };
 }
 
-async function ask(request: PdfRequest, signal: AbortSignal): Promise<PdfReply> {
-  const response = await fetch(pdfRequestAddress, {
+async function ask(area: Area, request: PdfRequest, signal: AbortSignal): Promise<PdfReply> {
+  const response = await fetch(uploadAddress(area), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(request),

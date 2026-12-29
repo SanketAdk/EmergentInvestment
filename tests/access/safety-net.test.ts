@@ -135,6 +135,7 @@ test("our functions can be run by exactly these roles", () => {
       "authenticated public.publish_publication",
       "authenticated public.unpublish_publication",
       "authenticated public.set_publication_address",
+      "authenticated public.set_publication_readers",
       "authenticated public.storage_used",
       "service_role public.end_sessions",
       "service_role public.begin_login_attempt",

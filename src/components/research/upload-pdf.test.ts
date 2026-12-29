@@ -31,7 +31,7 @@ const asked = () => server.mock.calls.map(([, init]) => JSON.parse(init.body).do
 function begin(sent?: string) {
   const control = new AbortController();
   const onProgress = vi.fn();
-  const answer = uploadPdf({ item: "TEST", file, sent, signal: control.signal, onProgress });
+  const answer = uploadPdf({ area: "public", item: "TEST", file, sent, signal: control.signal, onProgress });
   return { control, onProgress, answer };
 }
 const sending = () => vi.waitFor(() => expect(FakeRequest.last?.send).toHaveBeenCalled());
