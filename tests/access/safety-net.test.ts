@@ -1,0 +1,116 @@
+import { expect, test } from "vitest";
+import { queryRows, requireLocal } from "../../scripts/local-supabase.mts";
+
+// If one of these fails after a new table, column or function, read the
+// database-change skill first. Change the list only when the access is intended.
+
+const roles = "('anon', 'authenticated', 'service_role')";
+
+const publicationWrite = [
+  "slug", "kind", "visibility", "status", "title", "summary", "body", "file_path", "category",
+  "tags", "title_ne", "summary_ne", "body_ne", "published_at",
+];
+const publicationRead = ["id", ...publicationWrite, "created_at", "updated_at"];
+
+const columns = (role: string, action: string, table: string, names: string[]) =>
+  names.map((name) => `${role} ${action} ${table}.${name}`);
+
+test("every table has Row Level Security", () => {
+  const open = queryRows(`
+    select n.nspname || '.' || c.relname as name
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname in ('public', 'private') and c.relkind in ('r', 'p') and not c.relrowsecurity
+  `);
+  expect(open).toEqual([]);
+});
+
+test("there are no views, which could step around it", () => {
+  const views = queryRows(`
+    select n.nspname || '.' || c.relname as name
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname in ('public', 'private') and c.relkind in ('v', 'm', 'f')
+  `);
+  expect(views).toEqual([]);
+});
+
+test("whole-table grants are exactly these", () => {
+  const rows = queryRows<{ line: string }>(`
+    select coalesce(r.rolname, 'everyone') || ' ' || a.privilege_type || ' '
+      || n.nspname || '.' || c.relname as line
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    cross join lateral aclexplode(c.relacl) a
+    left join pg_roles r on r.oid = a.grantee
+    where n.nspname in ('public', 'private')
+      and c.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+      and (a.grantee = 0 or r.rolname in ${roles})
+  `);
+  expect(rows.map((row) => row.line).sort()).toEqual(
+    [
+      "authenticated SELECT public.profiles",
+      "service_role SELECT public.profiles",
+      "service_role INSERT public.profiles",
+      "service_role UPDATE public.profiles",
+      "service_role DELETE public.profiles",
+      "authenticated DELETE public.publications",
+      "authenticated SELECT public.publication_access",
+      "authenticated DELETE public.publication_access",
+      "authenticated SELECT public.activity_log",
+      "service_role SELECT public.activity_log",
+    ].sort(),
+  );
+});
+
+test("column grants are exactly these", () => {
+  const rows = queryRows<{ line: string }>(`
+    select coalesce(r.rolname, 'everyone') || ' ' || a.privilege_type || ' '
+      || c.relname || '.' || t.attname as line
+    from pg_attribute t
+    join pg_class c on c.oid = t.attrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    cross join lateral aclexplode(t.attacl) a
+    left join pg_roles r on r.oid = a.grantee
+    where n.nspname in ('public', 'private') and (a.grantee = 0 or r.rolname in ${roles})
+  `);
+  expect(rows.map((row) => row.line).sort()).toEqual(
+    [
+      ...columns("anon", "SELECT", "publications", publicationRead),
+      ...columns("authenticated", "SELECT", "publications", publicationRead),
+      ...columns("authenticated", "INSERT", "publications", publicationWrite),
+      ...columns("authenticated", "UPDATE", "publications", publicationWrite),
+      ...columns("authenticated", "INSERT", "publication_access", ["publication_id", "investor_id"]),
+      ...columns("authenticated", "INSERT", "activity_log", ["action", "target_id", "target_label"]),
+      ...columns("service_role", "INSERT", "activity_log", ["actor", "action", "target_id", "target_label"]),
+    ].sort(),
+  );
+});
+
+test("our functions can be run by exactly these roles", () => {
+  const rows = queryRows<{ line: string }>(`
+    select r.rolname || ' ' || n.nspname || '.' || p.proname as line
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    cross join pg_roles r
+    where n.nspname in ('public', 'private')
+      and p.proowner = 'postgres'::regrole
+      and r.rolname in ${roles}
+      and has_function_privilege(r.oid, p.oid, 'execute')
+  `);
+  expect(rows.map((row) => row.line).sort()).toEqual(
+    [
+      "authenticated private.is_owner",
+      "authenticated private.is_active_investor",
+      "authenticated private.has_live_session",
+      "authenticated private.has_grant",
+      "service_role public.end_sessions",
+      "service_role public.begin_login_attempt",
+      "service_role public.clear_login_attempts",
+    ].sort(),
+  );
+});
+
+test("these tools refuse an address that is not on this computer", () => {
+  expect(() => requireLocal("https://project.example.com")).toThrow("Refused");
+  expect(() => requireLocal("postgresql://postgres:x@db.example.com:5432/postgres")).toThrow("Refused");
+  expect(requireLocal("http://127.0.0.1:54321")).toBe("http://127.0.0.1:54321");
+});
