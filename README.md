@@ -17,9 +17,11 @@ npm run dev
 
 Open http://localhost:3000. Every component is at http://localhost:3000/dev/components, in development only.
 
-Local Supabase needs Docker, and the seed script and access tests need `psql`. Neither is needed to run the site yet.
+Local Supabase needs Docker, and the seed script, access tests and browser tests need `psql`.
 
-No environment variables are needed yet. `.env.example` lists the names that later stages use.
+The public pages run without any settings. The logins need the four in `.env.example`, in a file named `.env.local`. The browser tests do not read it.
+
+Use http://localhost:3000 and not 127.0.0.1, in Chrome or Firefox. The login cookies are marked secure, and Safari does not keep those without https.
 
 ## Commands
 
@@ -27,12 +29,14 @@ No environment variables are needed yet. `.env.example` lists the names that lat
 |---|---|
 | `npm run dev` | development server |
 | `npm run check` | typecheck, lint, unit tests and build, stopping at the first failure |
-| `npm run test:e2e` | browser tests against the last build. Run `check` first and stop the development server |
+| `npm run test:e2e` | browser tests against the last build and local Supabase. Run `check` first and stop the development server |
 | `npm run db:start`, `npm run db:stop` | local Supabase, with only the services we use |
 | `npm run db:reset` | empties the local database and applies every migration |
 | `npm run db:seed` | adds obviously fake people and research, and prints their passwords once |
 | `npm run db:types` | regenerates the TypeScript types from the local database |
 | `npm run test:access` | proves who can read what, against local Supabase |
+| `npm run owner:create` | creates the first owner in the project named in `.env.local` |
+| `npm run owner:reset` | for an owner who has lost every authenticator |
 | `npm run build`, `npm run start` | production build, then serve it |
 
 This repository is public. Never commit secrets, real investor details or exclusive research.

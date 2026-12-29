@@ -164,6 +164,7 @@ This overrides the stage prompts.
 3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address for images.
 4. **The secret key is used in one server-only module**, and only after the caller is confirmed as owner. The exceptions are:
    - the login lookup and login throttling;
+   - checking a password and refreshing a session, because Supabase accepts the visitor's address only with this key (section 11). Both answer with an ordinary user session, still under Row Level Security;
    - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is the owner and already has an authenticator registered, the code must be passed first;
    - two command-line scripts, not reachable from the web: one creates the first owner, the other resets a lost owner authenticator (section 11).
 5. **Every server action and route handler** checks the caller itself, validates input with Zod and returns only what the screen needs.
@@ -188,13 +189,23 @@ This overrides the stage prompts.
 - Test that the old links stop working at the source.
 
 **Nonces in the Content Security Policy (stage 4)**
-- The policy allows `'unsafe-inline'` scripts and styles for now. Public pages are built ahead of time, so they cannot carry a one-time nonce.
-- Decide in stage 4 whether `/login`, `/portal`, `/admin` and `/investors` use nonces. They are rendered on every request anyway.
+- `/login`, `/portal`, `/admin`, `/investors` and `/files` get a new nonce on every request from `src/proxy.ts`, and do not allow `'unsafe-inline'` scripts.
+- Public pages are built ahead of time and cannot carry a nonce, so they still allow `'unsafe-inline'` scripts. Their policy comes from `next.config.ts`, which leaves the private addresses out: each page has exactly one policy.
+- Styles allow `'unsafe-inline'` everywhere, because a nonce would block style attributes.
+- A policy belongs to the page that was loaded. Links from the public site to `/login` are therefore plain `<a>` links, which load the page in full.
 
 **Login throttling (stage 4)**
 - `account_hash` and `ip_hash` are HMAC-SHA256, in hex, with a server-only secret. Never a plain hash: phone numbers are easy to guess, so a plain hash of one can be reversed.
-- Stage 4 adds the name of that secret to `.env.example`, and the value is set by Rabin.
+- That secret is `LOGIN_THROTTLE_SECRET`. Rabin sets its value.
+- An attempt is counted against what was typed, before anything is looked up. So an unknown account reaches the limit after as many tries as a real one. Each entrance has its own count.
+- Authenticator codes, and the current password when changing it, are counted in the same way.
+- Every failed login takes at least about one second, because Supabase answers sooner for an account it does not know.
 - The server calls `begin_login_attempt` before checking the password, and `clear_login_attempts` after a successful login. Limits in 15 minutes: 5 per account and address, 20 per account, 50 per address.
+
+**Supabase's own sign-in limit (stage 4)**
+- Supabase allows 150 password checks and refreshes in 5 minutes for each address, in bursts of 30. All of ours come from one server, so one stranger could use it up for everyone.
+- Those two calls send the visitor's address in `Sb-Forwarded-For`. This needs an `sb_secret_` key and a setting in the hosted project: see `docs/SUPABASE-SETTINGS.md`.
+- The address is the last one in `x-forwarded-for`. Vercel overwrites that header, so it cannot be faked there. Any other host needs a proxy in front that does the same.
 
 **The owner's sign-in address (stages 4 and 9)**
 - The owner signs in with a private email address, not the company address shown on the site. Otherwise strangers could keep locking the account by guessing passwords.
@@ -203,11 +214,14 @@ This overrides the stage prompts.
 **How investors sign in (stage 4)**
 - Supabase phone login needs a paid SMS provider, so it is off. Each investor's Auth user has an internal address, `[id]@logins.emergentinvestment.com`. The real email and phone are kept only in `profiles`.
 - The server finds the profile by email or phone, then signs in with the internal address. So nobody can trigger a password email to an investor.
+- An account that is unknown, disabled or belongs to the other entrance is refused before its password is tested, so no session is opened. Role and status are checked again after sign-in.
 - The owner's Auth user keeps the real email.
 
 **Sessions and database access (stage 3)**
 - An access token outlives its session by up to an hour, so the database checks on every request that the session still exists. It also limits session age: 12 hours for the owner, 7 days for investors.
 - The secret key can write accounts and add to the activity log. It cannot read or write `publications` or `publication_access`.
+- Changing your own password ends every other session and keeps this one, with its authenticator step. Supabase Auth does this for the session that makes the change, and `signOut({ scope: "others" })` then does it again on purpose. `end_sessions()` ends every session, so it is only for the owner acting on an investor, and for the reset script.
+- Logging out deletes the session in the database first, then the cookies. If the first step fails, the person is told that they are still logged in.
 - `publications.created_by` cannot be read or set through the API. It becomes empty if that account is deleted; the research stays.
 
 **Lost authenticator (stage 4)**
@@ -217,6 +231,13 @@ This overrides the stage prompts.
 - It must ask for confirmation before touching a remote project.
 - There is no recovery link on the website.
 - The owner can register a second authenticator as a backup.
+- Adding a backup or removing one needs a session that has passed the code, and is written to the activity log. The last one cannot be removed on the site.
+- The first password change at setup is not in the activity log: the database accepts entries only once an authenticator code has been passed.
+
+**Temporary passwords (stage 4)**
+- Four groups of four characters, about 77 bits, in lower case and without characters that look alike.
+- Shown only in the answer to the owner's own click. Never in an address, browser storage, a cookie, a log or the activity log, and gone after a refresh.
+- Next.js prints server action arguments in development, so `next.config.ts` turns that off.
 
 **Home page and footer (stage 7)**
 - Remove the visible social links placeholder from the footer.

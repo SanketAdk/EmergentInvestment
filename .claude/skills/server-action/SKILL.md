@@ -21,6 +21,7 @@ Anyone can call these directly with any input. A page or layout check does not p
 Use it only through its one server-only module, and only after the caller is confirmed as owner. The full list of exceptions:
 
 - login lookup and login throttling;
+- checking a password and refreshing a session, through `forwardingFetch` only, so that Supabase sees the visitor's address;
 - any signed-in user changing their own password. Take the account id from the session, never from input. Check the current password first. If the owner already has an authenticator registered, the code must be passed first;
 - two command-line scripts, never reachable from the web: one creates the first owner, the other resets a lost owner authenticator. Both ask for confirmation before touching a remote project.
 

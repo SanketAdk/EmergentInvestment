@@ -13,7 +13,7 @@ Give Rabin the commands that apply, in this order, with what to expect from each
 
 1. `npm run check`: typecheck, lint, unit tests and build. It stops at the first failure.
 2. `npm run test:access`, if the database, login, files or permissions could be affected. It needs local Supabase: `npm run db:start` first, `npm run db:stop` after.
-3. `npm run test:e2e`, if behaviour in the browser changed. It tests the last build, and the development server must be stopped.
+3. `npm run test:e2e`, if behaviour in the browser changed. It tests the last build and needs local Supabase, and the development server must be stopped.
 4. `npm run dev`, with a short list of what to look at, at 375 px and 1440 px, and by keyboard.
 
 If Rabin pastes a failure, fix the cause and name the single command to run again.
