@@ -119,7 +119,11 @@ Vercel, free Hobby plan
 - The app must still run with plain `next build` and `next start`, so a later move is not a rewrite.
 - There is no lasting local disk. Never write files at runtime.
 
+Domain
+- The production address is `emergentinvestment.com`, already bought. `www.emergentinvestment.com` redirects to it.
+
 Supabase, free plan
+- The hosted project will be a new one, in Mumbai (`ap-south-1`).
 - 500 MB of database, 1 GB of files, 5 GB of egress a month, 50 MB per upload.
 - It has no backups, and it pauses a project after about a week with too little activity. Stage 9 deals with both.
 
