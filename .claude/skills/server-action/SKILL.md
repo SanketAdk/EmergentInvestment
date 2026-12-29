@@ -31,9 +31,9 @@ Use it only through its one server-only module, and only after the caller is con
 
 A new exception needs Rabin's approval and a change to `docs/SPEC.md`.
 
-## Moving an article from public to exclusive
+## Moving an item between public and exclusive
 
-Stop if another public page or item uses the same images, and tell the owner where. Otherwise unpublish the article, copy its images to the private bucket, switch the references, then delete the public copies. If any step fails, the article stays unpublished. Warn the owner that copies already downloaded or cached cannot be recalled. Test that the old links stop working at the source.
+Stop if a page or another item uses the same images, and tell the owner where. Otherwise one database function takes the item off the site, clears its named readers and changes its kind, all or nothing. Images of research open only through `/files/[id]`, so there are no public copies to delete. Warn the owner that copies already downloaded cannot be recalled. Test that the old addresses stop working.
 
 ## Tests
 

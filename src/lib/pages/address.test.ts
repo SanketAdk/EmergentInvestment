@@ -37,7 +37,7 @@ describe("page addresses", () => {
   });
 
   it("reserves the same addresses as the database, and all that the site uses", () => {
-    const migration = readFileSync("supabase/migrations/20261229110000_pages.sql", "utf8");
+    const migration = readFileSync("supabase/migrations/20261229130000_research_files.sql", "utf8");
     const list = /slug not in \(([^)]*)\)/.exec(migration)?.[1] ?? "";
     expect([...list.matchAll(/'([^']+)'/g)].map((match) => match[1])).toEqual([
       ...reservedAddresses,

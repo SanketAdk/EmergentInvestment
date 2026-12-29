@@ -13,6 +13,8 @@ const file = "playwright/.cache/e2e-made.json";
 type Made = {
   /** Addresses of pages. */
   pages: string[];
+  /** Addresses of research. */
+  research: string[];
   /** Descriptions of images. */
   images: string[];
   /** Email addresses of people. */
@@ -21,19 +23,23 @@ type Made = {
   menu?: unknown;
 };
 
+const nothing: Made = { pages: [], research: [], images: [], people: [] };
+
 export function made(): Made {
   let text: string;
   try {
     text = readFileSync(file, "utf8");
   } catch {
-    return { pages: [], images: [], people: [] };
+    return nothing;
   }
-  return JSON.parse(text) as Made;
+  // A list from before there was research has no such entry.
+  return { ...nothing, ...(JSON.parse(text) as Partial<Made>) };
 }
 
 export function change(values: Partial<Made>): void {
   const after = { ...made(), ...values };
-  if (after.pages.length + after.images.length + after.people.length === 0 && !after.menu) {
+  const { pages, research, images, people } = after;
+  if ([pages, research, images, people].every((list) => list.length === 0) && !after.menu) {
     return rmSync(file, { force: true });
   }
   mkdirSync(dirname(file), { recursive: true });
@@ -41,7 +47,7 @@ export function change(values: Partial<Made>): void {
 }
 
 /** Call it before making the thing. Answers the name again. */
-export function record(kind: "pages" | "images" | "people", name: string): string {
+export function record(kind: "pages" | "research" | "images" | "people", name: string): string {
   change({ [kind]: [...made()[kind], name] });
   return name;
 }

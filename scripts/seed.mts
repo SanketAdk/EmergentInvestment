@@ -1,7 +1,8 @@
 // Fills the LOCAL database with obviously fake people and research.
 // Safe to run again: it replaces its own sample data and touches nothing else.
 import { randomUUID } from "node:crypto";
-import { adminClient, lit, randomPassword, runSql } from "./local-supabase.mts";
+import { adminClient, lit, queryRows, randomPassword, runSql } from "./local-supabase.mts";
+import { samplePdf } from "./sample-pdf.mts";
 
 type Person = {
   name: string;
@@ -23,12 +24,25 @@ const body = JSON.stringify({
   content: [{ type: "paragraph", content: [{ type: "text", text: "This is sample text, not research." }] }],
 });
 
+const admin = adminClient();
+
+const oldFiles = queryRows<{ path: string }>(`
+  select f.path from public.pdf_files f
+  join public.publications p on p.id = f.publication_id where p.slug like 'sample-%'
+`).map(({ path }) => path);
+if (oldFiles.length > 0) {
+  const { error } = await admin.storage.from("private-pdfs").remove(oldFiles);
+  if (error) throw error;
+}
+
 runSql(`
+  delete from public.pdf_files where publication_id in (
+    select id from public.publications where slug like 'sample-%'
+  );
   delete from public.publications where slug like 'sample-%';
   delete from auth.users where raw_app_meta_data ? 'sample_data';
 `);
 
-const admin = adminClient();
 const ids = new Map<string, string>();
 
 for (const person of people) {
@@ -61,6 +75,14 @@ for (const person of people) {
 const owner = lit(ids.get("Sample Owner") ?? null);
 const investorOne = lit(ids.get("Sample Investor One") ?? null);
 
+const pdf = samplePdf("Sample document, not research");
+const pdfId = randomUUID();
+const pdfPath = `${randomUUID()}.pdf`;
+const uploaded = await admin.storage
+  .from("private-pdfs")
+  .upload(pdfPath, pdf, { contentType: "application/pdf" });
+if (uploaded.error) throw uploaded.error;
+
 runSql(`
   insert into public.publications
     (slug, kind, visibility, status, title, summary, body, category, published_at, created_by)
@@ -73,6 +95,27 @@ runSql(`
 
   insert into public.publication_access (publication_id, investor_id, granted_by)
   select id, ${investorOne}, ${owner} from public.publications where slug = 'sample-selected';
+
+  with item as (
+    insert into public.publications
+      (slug, kind, visibility, status, title, summary, file_path, category, published_at, created_by)
+    values ('sample-document', 'document', 'public', 'published', 'Sample public document',
+      'Sample summary.', ${lit(pdfPath)}, 'Sample', now() - interval '4 days', ${owner})
+    returning id
+  )
+  insert into public.pdf_files (id, publication_id, path, name, size_bytes)
+  select ${lit(pdfId)}, id, ${lit(pdfPath)}, 'sample.pdf', ${pdf.length} from item;
+
+  -- What the editor opens.
+  insert into public.revisions (publication_id, number, content, saved_by, published_at)
+  select p.id, 1, jsonb_build_object(
+      'title', p.title, 'summary', p.summary, 'category', p.category, 'tags', '[]'::jsonb,
+      'date', coalesce(to_char(p.published_at at time zone 'Asia/Kathmandu', 'YYYY-MM-DD'), ''),
+      'cover', null, 'titleNe', '', 'summaryNe', '', 'body', p.body, 'bodyNe', null,
+      'fileId', f.id
+    ), ${owner}, case when p.status = 'published' then now() end
+  from public.publications p left join public.pdf_files f on f.publication_id = p.id
+  where p.slug like 'sample-%';
 `);
 
 console.log("\nLocal sample data only. These passwords are not stored anywhere else.");

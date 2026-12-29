@@ -68,42 +68,76 @@ describe("opening a private file", () => {
   const open = (id: string) =>
     GET(new Request("http://localhost:3000/files/x"), { params: Promise.resolve({ id }) });
   const sign = vi.fn();
-  function found(row: { path: string } | null) {
-    const query: Record<string, () => unknown> = {
-      select: () => query,
-      eq: () => query,
-      maybeSingle: async () => ({ data: row, error: null }),
+  const bucket = vi.fn(() => ({ createSignedUrl: sign }));
+  type Rows = { publications?: unknown; media?: unknown; pdf_files?: unknown };
+  /** Answers like the database: only the rows that this person may read. */
+  function found(rows: Rows) {
+    const from = (table: keyof Rows) => {
+      const query: Record<string, () => unknown> = {
+        select: () => query,
+        eq: () => query,
+        maybeSingle: async () => ({ data: rows[table] ?? null, error: null }),
+      };
+      return query;
     };
     vi.mocked(userClient).mockResolvedValue({
-      from: () => query,
-      storage: { from: () => ({ createSignedUrl: sign }) },
+      from,
+      storage: { from: bucket },
     } as unknown as Awaited<ReturnType<typeof userClient>>);
   }
+  const signed = { data: { signedUrl: "https://example.com/signed" }, error: null };
+  beforeEach(() => {
+    bucket.mockReturnValue({ createSignedUrl: sign });
+  });
 
-  it("sends the owner to a link that works for 60 seconds, and stores nothing", async () => {
-    found({ path: "TEST.png" });
-    sign.mockResolvedValue({ data: { signedUrl: "https://example.com/signed" }, error: null });
+  it("sends to a link that works for 60 seconds, and stores nothing", async () => {
+    found({ media: { path: "TEST.png" } });
+    sign.mockResolvedValue(signed);
     const response = await open(randomUUID());
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("https://example.com/signed");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(sign).toHaveBeenCalledExactlyOnceWith("TEST.png", 60);
+    expect(bucket).toHaveBeenCalledExactlyOnceWith("private-files");
+    expect(sign).toHaveBeenCalledExactlyOnceWith("TEST.png", 60, undefined);
+  });
+
+  it("sends a PDF as a download named after its title, to a visitor too", async () => {
+    gate.mockResolvedValue({ step: "login" } as Gate);
+    found({ publications: { title: "TEST: Banks / Nepal", file_path: "TEST.pdf" } });
+    sign.mockResolvedValue(signed);
+    expect((await open(randomUUID())).status).toBe(302);
+    expect(bucket).toHaveBeenCalledExactlyOnceWith("private-pdfs");
+    expect(sign).toHaveBeenCalledExactlyOnceWith("TEST.pdf", 60, {
+      download: "TEST Banks Nepal.pdf",
+    });
+  });
+
+  it("opens an uploaded PDF by its own id for the owner only", async () => {
+    found({ pdf_files: { path: "TEST.pdf", publications: { title: "TEST" } } });
+    sign.mockResolvedValue(signed);
+    expect((await open(randomUUID())).status).toBe(302);
+    for (const step of refusedSteps) {
+      gate.mockResolvedValue({ step } as Gate);
+      expect((await open(randomUUID())).status, step).toBe(404);
+    }
+    expect(sign).toHaveBeenCalledOnce();
   });
 
   it("gives the same answer to every refusal", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const answers: Response[] = [await open("not-an-id")];
-    found(null);
+    found({});
     answers.push(await open(randomUUID()));
-    found({ path: "TEST.png" });
+    // An item without a file.
+    found({ publications: { title: "TEST", file_path: null } });
+    answers.push(await open(randomUUID()));
+    expect(sign).not.toHaveBeenCalled();
+    // The storage service says no.
+    found({ media: { path: "TEST.png" } });
     sign.mockResolvedValue({ data: null, error: new Error("TEST") });
     answers.push(await open(randomUUID()));
-    sign.mockClear();
-    for (const step of refusedSteps) {
-      gate.mockResolvedValue({ step } as Gate);
-      answers.push(await open(randomUUID()));
-    }
-    expect(sign).not.toHaveBeenCalled();
+    found({ publications: { title: "TEST", file_path: "TEST.pdf" } });
+    answers.push(await open(randomUUID()));
     for (const answer of answers) {
       expect(answer.status).toBe(404);
       expect(await answer.text()).toBe("Not found");

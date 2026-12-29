@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { lit, queryRows, randomPassword, runSql, visitorClient } from "../../scripts/local-supabase.mts";
 import {
@@ -87,13 +88,13 @@ describe("an investor", () => {
       .from("publications")
       .insert({ slug: "access-test-added", kind: "article", title: "x" });
     expect(added.error?.code).toBe(refused);
-    // These find no row they may change, so nothing happens and nothing is returned.
     const edited = await asInvestor
       .from("publications")
       .update({ title: "changed" })
       .eq("id", items.public)
       .select("id");
-    expect(edited.data).toEqual([]);
+    expect(edited.error?.code).toBe(refused);
+    // This finds no row they may delete, so nothing happens and nothing is returned.
     const deleted = await asInvestor
       .from("publications")
       .delete()
@@ -179,37 +180,69 @@ test("the owner without the authenticator step reads only their own profile and 
 });
 
 describe("the owner", () => {
-  test("adds, edits and deletes research, private and draft unless told otherwise", async () => {
-    const added = await asOwner
-      .from("publications")
-      .insert({ slug: "access-test-owner", kind: "article", title: "TEST owner" })
-      .select("id, visibility, status")
-      .single();
+  test("changes research only through the functions, and deletes it", async () => {
+    const slug = "access-test-owner";
+    const direct = await asOwner.from("publications").insert({ slug, kind: "article", title: "x" });
+    expect(direct.error?.code).toBe(refused);
+    const added = await asOwner.rpc("create_publication", {
+      new_kind: "article",
+      new_visibility: "selected",
+      new_slug: slug,
+      new_content: { title: "TEST owner" },
+    });
     expect(added.error).toBeNull();
-    expect(added.data).toMatchObject({ visibility: "selected", status: "draft" });
-    const id = String(added.data?.id);
+    const id = String(added.data);
     expect(
-      queryRows(`select created_by from public.publications where id = ${lit(id)}`),
-    ).toEqual([{ created_by: owner.id }]);
+      queryRows(`
+        select visibility, status, created_by from public.publications where id = ${lit(id)}
+      `),
+    ).toEqual([{ visibility: "selected", status: "draft", created_by: owner.id }]);
 
-    const edited = await asOwner
-      .from("publications")
-      .update({ title: "TEST edited" })
-      .eq("id", id)
-      .select("title");
-    expect(edited.data).toEqual([{ title: "TEST edited" }]);
+    for (const change of [{ title: "TEST edited" }, { visibility: "public" }, { status: "published" }]) {
+      const edited = await asOwner.from("publications").update(change).eq("id", id);
+      expect(edited.error?.code).toBe(refused);
+    }
     const deleted = await asOwner.from("publications").delete().eq("id", id).select("id");
     expect(deleted.data).toEqual([{ id }]);
   });
 
+  test("a forgotten choice never leaks: the database itself makes a private draft", () => {
+    expect(
+      queryRows(`
+        select column_name, column_default from information_schema.columns
+        where table_schema = 'public' and table_name = 'publications'
+          and column_name in ('visibility', 'status') order by column_name
+      `),
+    ).toEqual([
+      { column_name: "status", column_default: "'draft'::text" },
+      { column_name: "visibility", column_default: "'selected'::text" },
+    ]);
+  });
+
   test("cannot publish without a date, or a document without a file", async () => {
-    const base = { slug: "access-test-broken", title: "x", status: "published" };
-    const noDate = await asOwner.from("publications").insert({ ...base, kind: "article" });
-    expect(noDate.error?.code).toBe(brokenRule);
-    const noFile = await asOwner
-      .from("publications")
-      .insert({ ...base, kind: "document", published_at: new Date().toISOString() });
-    expect(noFile.error?.code).toBe(brokenRule);
+    const attempts = [
+      { kind: "article", content: { title: "x", date: "" } },
+      { kind: "document", content: { title: "x", date: "2020-01-31", fileId: null } },
+      // A file that does not exist, or belongs to another item, counts as none.
+      { kind: "document", content: { title: "x", date: "2020-01-31", fileId: randomUUID() } },
+    ];
+    for (const [number, { kind, content }] of attempts.entries()) {
+      const added = await asOwner.rpc("create_publication", {
+        new_kind: kind,
+        new_visibility: "public",
+        new_slug: `access-test-broken-${number}`,
+        new_content: content,
+      });
+      expect(added.error).toBeNull();
+      const [version] = queryRows<{ id: string }>(
+        `select id from public.revisions where publication_id = ${lit(String(added.data))}`,
+      );
+      const { error } = await asOwner.rpc("publish_publication", {
+        target_publication: added.data,
+        opened_revision: version?.id,
+      });
+      expect(error?.code, String(number)).toBe(brokenRule);
+    }
   });
 
   test("gives and removes access, but only for investor accounts", async () => {

@@ -24,20 +24,26 @@ export function publicImagesAddress(supabaseUrl: string | undefined): string | u
 
 type Files = { read: string; upload: string };
 
-/** Where /files sends the browser, and where the owner's browser sends a new image. */
+/** Where /files sends the browser for an image, and where the owner's browser sends a new file. */
 export function privateFilesAddress(supabaseUrl: string | undefined): Files | undefined {
   if (!supabaseUrl || !URL.canParse(supabaseUrl)) return undefined;
   const storage = `${new URL(supabaseUrl).origin}/storage/v1/object`;
   return {
     read: `${storage}/sign/private-files/`,
-    upload: `${storage}/upload/sign/private-files/`,
+    upload: `${storage}/upload/sign/private-files/ ${storage}/upload/sign/private-pdfs/`,
   };
 }
 
-/** Our own preview screen shows this address in a frame, at phone and desktop width. */
-export const frameSource = "/admin/pages/:id/frame";
-const isFramed = (path: string) => /^\/admin\/pages\/[^/]+\/frame\/?$/.test(path);
-const isPreview = (path: string) => /^\/admin\/pages\/[^/]+\/preview\/?$/.test(path);
+/** All that a public page may load images from: the public bucket, and research through /files. */
+export function publicImageSources(supabaseUrl: string | undefined): string | undefined {
+  const files = privateFilesAddress(supabaseUrl);
+  return files && `${publicImagesAddress(supabaseUrl)} ${files.read}`;
+}
+
+/** Our own preview screens show these addresses in a frame, at phone and desktop width. */
+export const frameSources = ["/admin/pages/:id/frame", "/admin/research/:id/frame"] as const;
+const isFramed = (path: string) => /^\/admin\/(pages|research)\/[^/]+\/frame\/?$/.test(path);
+const isPreview = (path: string) => /^\/admin\/(pages|research)\/[^/]+\/preview\/?$/.test(path);
 
 type Allowed = { images?: string; uploads?: string; frames?: boolean; framed?: boolean };
 

@@ -457,7 +457,7 @@ describe("the owner", () => {
 
   test("reserved, badly formed and used addresses are refused", async () => {
     const reserved = [
-      "admin", "investors", "portal", "login", "files", "research", "documents", "api", "dev",
+      "admin", "investors", "portal", "login", "files", "research", "insights", "documents", "api", "dev",
     ];
     for (const slug of [...reserved, "Two Words", "a/b", "", "-x"]) {
       const { error } = await asOwner.rpc("create_page", { new_slug: slug, new_title: "x" });

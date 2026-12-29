@@ -31,7 +31,7 @@ export default defineConfig({
       name: "phone",
       use: { ...devices["Desktop Chrome"], viewport: { width: 375, height: 812 } },
       // These set their own width where it matters. Once is enough.
-      testIgnore: ["**/accounts/**", "**/cms/**"],
+      testIgnore: ["**/accounts/**", "**/cms/**", "**/research/**"],
     },
     {
       name: "desktop",

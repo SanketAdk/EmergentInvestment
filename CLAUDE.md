@@ -36,8 +36,8 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 3. The browser never talks to Supabase Auth or the database. Both keys are server-only: no `NEXT_PUBLIC_` key. Cookies are httpOnly, secure, sameSite lax. From browser to Supabase go only signed file links, signed uploads by the owner, and images from the public image bucket. The CSP allows only that Supabase address, for images everywhere and for uploads in `/admin`.
 4. The secret key lives in one server-only module and is used only after the caller is confirmed as owner. Exceptions: login lookup and throttling; checking a password and refreshing a session, only to forward the visitor's address; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if the owner has an authenticator registered); two command-line scripts, to create the first owner and to reset a lost owner authenticator.
 5. Every server action and route handler checks the caller itself, validates input with Zod and returns only what the screen needs.
-6. Private pages are never cached. Public pages are cached and refreshed on publish.
-7. PDFs, public ones included, and images in exclusive or draft items live in a private bucket. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404.
+6. Private pages are never cached. Public pages are cached and refreshed on publish, except public research (`/insights`, `/documents`), which is made on every visit.
+7. PDFs, public ones included, and images in research or in drafts live in private buckets. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404. PDFs are always sent as a download, named after the title: SPEC section 11 says why.
 8. A PDF viewer is not copy protection. Never claim it is.
 9. This repository is PUBLIC. Never commit secrets, `.env` files, the Word document, `.private/`, real investor names, contacts or numbers of clients, exclusive research, or database dumps. Test data is obviously fake.
 

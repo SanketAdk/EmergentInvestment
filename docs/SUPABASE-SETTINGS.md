@@ -17,6 +17,7 @@ The local database takes these from `supabase/config.jsonc`. The hosted project 
 | Access token lifetime | 3600 seconds | `auth.jwt_expiry` |
 | Schemas exposed by the data API | `public` only, so no `graphql_public` | `api.schemas` |
 | Expose new tables automatically | off | `api.auto_expose_new_tables` |
+| Storage: global file size limit | 50 MB | `storage.file_size_limit` |
 | PostgreSQL version | 17, the same as local | `db.major_version` |
 
 Notes

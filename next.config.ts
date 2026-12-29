@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 import {
-  frameSource,
+  frameSources,
   publicContentSecurityPolicy,
-  publicImagesAddress,
+  publicImageSources,
   publicSource,
   securityHeaders,
 } from "./src/lib/security-headers";
@@ -25,8 +25,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
-      // The later value wins. This one page is shown in a frame by our own preview.
-      { source: frameSource, headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
+      // The later value wins. These pages are shown in a frame by our own previews.
+      ...frameSources.map((source) => ({
+        source,
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      })),
       // src/proxy.ts sets the policy of the private areas.
       {
         source: publicSource,
@@ -36,7 +39,7 @@ const nextConfig: NextConfig = {
             // Read when building. Without SUPABASE_URL then, public images are blocked.
             value: publicContentSecurityPolicy(
               process.env.NODE_ENV === "development",
-              publicImagesAddress(process.env.SUPABASE_URL),
+              publicImageSources(process.env.SUPABASE_URL),
             ),
           },
         ],

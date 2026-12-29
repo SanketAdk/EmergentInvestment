@@ -19,6 +19,11 @@ type Action =
   | "page.added-to-menu"
   | "page.removed-from-menu"
   | "menu.changed"
+  | "research.added"
+  | "research.published"
+  | "research.unpublished"
+  | "research.address-changed"
+  | "research.deleted"
   | "owner.password-changed"
   | "owner.authenticator-added"
   | "owner.authenticator-removed";

@@ -53,6 +53,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"pdf_files": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"path": string,"publication_id": string | null,"size_bytes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"path": string,"publication_id"?: string | null,"size_bytes": number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"path"?: string,"publication_id"?: string | null,"size_bytes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pdf_files_publication_id_fkey"
+      columns: ["publication_id"]
+isOneToOne: false
+      referencedRelation: "publications"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"phone": string | null,"role": string,"status": string,"updated_at": string
@@ -101,14 +121,14 @@ isOneToOne: false
                   ]
                 },"publications": {
                   Row: {
-                    "body": Json | null,"body_ne": Json | null,"category": string | null,"created_at": string,"created_by": string | null,"file_path": string | null,"id": string,"kind": string,"published_at": string | null,"slug": string,"status": string,"summary": string | null,"summary_ne": string | null,"tags": (string)[],"title": string,"title_ne": string | null,"updated_at": string,"visibility": string
+                    "body": Json | null,"body_ne": Json | null,"category": string | null,"cover": Json | null,"created_at": string,"created_by": string | null,"file_path": string | null,"id": string,"image_ids": (string)[],"kind": string,"published_at": string | null,"slug": string,"status": string,"summary": string | null,"summary_ne": string | null,"tags": (string)[],"title": string,"title_ne": string | null,"updated_at": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: Json | null,"body_ne"?: Json | null,"category"?: string | null,"created_at"?: string,"created_by"?: string | null,"file_path"?: string | null,"id"?: string,"kind": string,"published_at"?: string | null,"slug": string,"status"?: string,"summary"?: string | null,"summary_ne"?: string | null,"tags"?: (string)[],"title": string,"title_ne"?: string | null,"updated_at"?: string,"visibility"?: string
+                    "body"?: Json | null,"body_ne"?: Json | null,"category"?: string | null,"cover"?: Json | null,"created_at"?: string,"created_by"?: string | null,"file_path"?: string | null,"id"?: string,"image_ids"?: (string)[],"kind": string,"published_at"?: string | null,"slug": string,"status"?: string,"summary"?: string | null,"summary_ne"?: string | null,"tags"?: (string)[],"title": string,"title_ne"?: string | null,"updated_at"?: string,"visibility"?: string
                   }
                   Update: {
-                    "body"?: Json | null,"body_ne"?: Json | null,"category"?: string | null,"created_at"?: string,"created_by"?: string | null,"file_path"?: string | null,"id"?: string,"kind"?: string,"published_at"?: string | null,"slug"?: string,"status"?: string,"summary"?: string | null,"summary_ne"?: string | null,"tags"?: (string)[],"title"?: string,"title_ne"?: string | null,"updated_at"?: string,"visibility"?: string
+                    "body"?: Json | null,"body_ne"?: Json | null,"category"?: string | null,"cover"?: Json | null,"created_at"?: string,"created_by"?: string | null,"file_path"?: string | null,"id"?: string,"image_ids"?: (string)[],"kind"?: string,"published_at"?: string | null,"slug"?: string,"status"?: string,"summary"?: string | null,"summary_ne"?: string | null,"tags"?: (string)[],"title"?: string,"title_ne"?: string | null,"updated_at"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -180,11 +200,17 @@ isOneToOne: false
 "create_page":
 { Args: { "new_slug": string,"new_title": string,"show_in_menu"?: boolean }; Returns: string
                            },
+"create_publication":
+{ Args: { "new_content": Json,"new_kind": string,"new_slug": string,"new_visibility": string }; Returns: string
+                           },
 "end_sessions":
 { Args: { "user_id": string }; Returns: undefined
                            },
 "publish_page":
 { Args: { "opened_revision": string,"target_page": string }; Returns: undefined
+                           },
+"publish_publication":
+{ Args: { "opened_revision": string,"target_publication": string }; Returns: undefined
                            },
 "save_menu":
 { Args: { "new_menu": Json,"opened": string,"page_labels": Json,"removed_pages": (string)[] }; Returns: string
@@ -192,8 +218,20 @@ isOneToOne: false
 "save_page_draft":
 { Args: { "new_content": Json,"opened_revision": string,"target_page": string }; Returns: string
                            },
+"save_publication_draft":
+{ Args: { "new_content": Json,"opened_revision": string,"target_publication": string }; Returns: string
+                           },
+"set_publication_address":
+{ Args: { "new_slug": string,"target_publication": string }; Returns: undefined
+                           },
+"storage_used":
+{ Args: never; Returns: number
+                           },
 "unpublish_page":
 { Args: { "target_page": string }; Returns: undefined
+                           },
+"unpublish_publication":
+{ Args: { "target_publication": string }; Returns: undefined
                            }
           }
           Enums: {

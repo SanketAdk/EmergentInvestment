@@ -1,5 +1,5 @@
-import { FileText } from "lucide-react";
 import Link from "next/link";
+import { PdfLink } from "./pdf-link";
 import {
   formatFullDate,
   groupByYear,
@@ -50,15 +50,9 @@ export function ResearchList({
                   {item.summary}
                 </p>
                 {item.pdfHref ? (
-                  <a
-                    href={item.pdfHref}
-                    className="mt-4 inline-flex items-center gap-2 py-1 font-bold underline decoration-2 underline-offset-4 hover:decoration-4"
-                  >
-                    <FileText aria-hidden="true" className="size-5 shrink-0" />
-                    <span>
-                      PDF<span className="sr-only">: {item.title}</span>
-                    </span>
-                  </a>
+                  <p className="mt-4">
+                    <PdfLink href={item.pdfHref} title={item.title} />
+                  </p>
                 ) : null}
               </li>
             ))}

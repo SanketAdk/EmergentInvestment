@@ -6,11 +6,13 @@ import { queryRows, requireLocal } from "../../scripts/local-supabase.mts";
 
 const roles = "('anon', 'authenticated', 'service_role')";
 
-const publicationWrite = [
-  "slug", "kind", "visibility", "status", "title", "summary", "body", "file_path", "category",
-  "tags", "title_ne", "summary_ne", "body_ne", "published_at",
+// created_by is left out. Nobody may insert or update: only the functions below do.
+const publicationRead = [
+  "id", "slug", "kind", "visibility", "status", "title", "summary", "body", "file_path", "category",
+  "tags", "title_ne", "summary_ne", "body_ne", "published_at", "created_at", "updated_at",
+  "cover", "image_ids",
 ];
-const publicationRead = ["id", ...publicationWrite, "created_at", "updated_at"];
+const pdfAdd = ["publication_id", "path", "name", "size_bytes"];
 
 const pageChange = ["slug", "hidden", "in_menu"];
 const mediaVisitor = [
@@ -70,6 +72,8 @@ test("whole-table grants are exactly these", () => {
       "authenticated SELECT public.revisions",
       "authenticated SELECT public.media",
       "authenticated DELETE public.media",
+      "authenticated SELECT public.pdf_files",
+      "authenticated DELETE public.pdf_files",
       "anon SELECT public.site_settings",
       "authenticated SELECT public.site_settings",
     ].sort(),
@@ -91,8 +95,7 @@ test("column grants are exactly these", () => {
     [
       ...columns("anon", "SELECT", "publications", publicationRead),
       ...columns("authenticated", "SELECT", "publications", publicationRead),
-      ...columns("authenticated", "INSERT", "publications", publicationWrite),
-      ...columns("authenticated", "UPDATE", "publications", publicationWrite),
+      ...columns("authenticated", "INSERT", "pdf_files", pdfAdd),
       ...columns("authenticated", "INSERT", "publication_access", ["publication_id", "investor_id"]),
       ...columns("authenticated", "INSERT", "activity_log", ["action", "target_id", "target_label"]),
       ...columns("authenticated", "UPDATE", "pages", pageChange),
@@ -127,6 +130,12 @@ test("our functions can be run by exactly these roles", () => {
       "authenticated public.publish_page",
       "authenticated public.unpublish_page",
       "authenticated public.save_menu",
+      "authenticated public.create_publication",
+      "authenticated public.save_publication_draft",
+      "authenticated public.publish_publication",
+      "authenticated public.unpublish_publication",
+      "authenticated public.set_publication_address",
+      "authenticated public.storage_used",
       "service_role public.end_sessions",
       "service_role public.begin_login_attempt",
       "service_role public.clear_login_attempts",
@@ -142,10 +151,12 @@ test("files are guarded by exactly these policies", () => {
   expect(rows.map((row) => row.line).sort()).toEqual([
     "DELETE authenticated: The owner deletes files",
     "INSERT authenticated: The owner adds files",
+    "SELECT anon,authenticated: Readers open the files of items they can read",
     "SELECT authenticated: The owner reads files",
   ]);
   expect(queryRows("select id, public from storage.buckets order by id")).toEqual([
     { id: "private-files", public: false },
+    { id: "private-pdfs", public: false },
     { id: "public-images", public: true },
   ]);
 });

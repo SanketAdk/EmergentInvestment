@@ -12,6 +12,7 @@ export const reservedAddresses = [
   "login",
   "files",
   "research",
+  "insights",
   "documents",
   "api",
   "dev",

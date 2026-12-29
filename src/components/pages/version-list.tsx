@@ -5,12 +5,33 @@ import { useState } from "react";
 import { Button, buttonStyle } from "@/components/button";
 import { useHydrated } from "@/components/investors/hydrated";
 import { Notice } from "@/components/notice";
-import type { Reply } from "@/lib/pages/commands";
 import type { SavedVersion } from "@/lib/pages/read";
 import { LoggedOut } from "./logged-out";
 import { send } from "./send";
 
-export function VersionList({ id, versions }: { id: string; versions: readonly SavedVersion[] }) {
+type Reply =
+  | { result: "done" | "failed"; message: string }
+  | { result: "problems" | "saved-elsewhere" | "signed-out" };
+
+type Props = {
+  versions: readonly SavedVersion[];
+  /** The address of the editor. */
+  editor: string;
+  /** What this is, for messages: "page" or "item". */
+  what: string;
+  onRestore: (from: string, newest: string) => Promise<Reply>;
+};
+
+export const PageVersions = ({ id, versions }: { id: string; versions: readonly SavedVersion[] }) => (
+  <VersionList
+    versions={versions}
+    editor={`/admin/pages/${id}`}
+    what="page"
+    onRestore={(from, opened) => send({ do: "restore", id, opened, from })}
+  />
+);
+
+export function VersionList({ versions, editor, what, onRestore }: Props) {
   const router = useRouter();
   const hydrated = useHydrated();
   const [working, setWorking] = useState("");
@@ -19,7 +40,7 @@ export function VersionList({ id, versions }: { id: string; versions: readonly S
 
   async function restore(from: string) {
     setWorking(from);
-    const answer = await send({ do: "restore", id, opened: newest, from });
+    const answer = await onRestore(from, newest);
     setReply(answer);
     setWorking("");
     document.getElementById("restore-result")?.scrollIntoView({ block: "nearest" });
@@ -29,7 +50,7 @@ export function VersionList({ id, versions }: { id: string; versions: readonly S
   return (
     <div className="space-y-8">
       <div id="restore-result">
-        {reply && !(working && reply.result === "done") ? <Answer reply={reply} editor={`/admin/pages/${id}`} /> : null}
+        {reply && !(working && reply.result === "done") ? <Answer reply={reply} editor={editor} what={what} /> : null}
       </div>
       <ol className="divide-y divide-line border-t-2 border-ink">
         {versions.map(({ id: version, savedAt, savedBy, publishedAt }) => (
@@ -50,7 +71,7 @@ export function VersionList({ id, versions }: { id: string; versions: readonly S
             <div className="flex flex-wrap gap-2">
               {/* A full page load: the preview needs its own security settings. */}
               <a
-                href={`/admin/pages/${id}/preview?version=${version}`}
+                href={`${editor}/preview?version=${version}`}
                 aria-label={`View the version of ${savedAt}`}
                 className={buttonStyle("outline", "small")}
               >
@@ -75,7 +96,7 @@ export function VersionList({ id, versions }: { id: string; versions: readonly S
   );
 }
 
-function Answer({ reply, editor }: { reply: Reply; editor: string }) {
+function Answer({ reply, editor, what }: { reply: Reply; editor: string; what: string }) {
   switch (reply.result) {
     case "done":
       return (
@@ -89,7 +110,7 @@ function Answer({ reply, editor }: { reply: Reply; editor: string }) {
       return <LoggedOut then="press “Restore” again" />;
     case "saved-elsewhere":
       return (
-        <Notice tone="error" title="This page was saved somewhere else since you opened this list.">
+        <Notice tone="error" title={`This ${what} was saved somewhere else since you opened this list.`}>
           <p>Nothing was restored. The list now shows the newest versions. Try again.</p>
         </Notice>
       );

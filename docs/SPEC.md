@@ -110,7 +110,10 @@ What stays with the developer
 - Emergent Investment, Dillibazar Height, Kathmandu
 - Email: investmentemergent@gmail.com
 - Phone: +977 9840329488
-- Facebook, Instagram and LinkedIn: links still to come
+- Facebook: https://www.facebook.com/profile.php?id=61597985291026
+- LinkedIn: https://www.linkedin.com/company/emergent-investment/
+- Instagram: link still to come
+- Stage 7 puts these links on the site
 
 ## 9. Hosting
 
@@ -168,8 +171,8 @@ This overrides the stage prompts.
    - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is the owner and already has an authenticator registered, the code must be passed first;
    - two command-line scripts, not reachable from the web: one creates the first owner, the other resets a lost owner authenticator (section 11).
 5. **Every server action and route handler** checks the caller itself, validates input with Zod and returns only what the screen needs.
-6. **Private pages are never cached.** Public pages are cached and refreshed on publish.
-7. **Private files.** PDFs, public ones included, and images used in exclusive or draft items live in a private bucket. They open only through `/files/[id]`, which looks the item up as the current user, then redirects to a signed link valid for 60 seconds. If the lookup finds nothing, answer 404. The link is also signed as the current user, not with the secret key, so the bucket needs its own read policies that match the rules for the item.
+6. **Private pages are never cached.** Public pages are cached and refreshed on publish, except public research, which is made on every visit (section 11).
+7. **Private files.** PDFs, public ones included, and images used in research or in drafts live in private buckets. They open only through `/files/[id]`, which looks the item up as the current user, then redirects to a signed link valid for 60 seconds. If the lookup finds nothing, answer 404. The link is also signed as the current user, not with the secret key, so the bucket needs its own read policies that match the rules for the item.
 8. **A PDF viewer is not copy protection.** Never claim it is.
 9. **The GitHub repository is public.** Never commit secrets, `.env` files, the Word document, `.private/`, real investor names or contacts, exclusive research, or database dumps. Test data is obviously fake.
 
@@ -210,15 +213,14 @@ This overrides the stage prompts.
 
 **Images on public pages (stage 5)**
 - The browser may load them directly from a separate public Supabase bucket. This is a deliberate exception to rule 3, only for images that are already public.
-- PDFs, and images in exclusive or draft items, stay in the private bucket.
-- Draft images are private, so publishing a public item copies its images to the public bucket.
+- This is for the pages of the site only. PDFs, all images in research, and images in drafts stay private.
+- Draft images are private, so publishing a page copies its images to the public bucket.
 - The Content Security Policy allows only that Supabase address for images.
 - The owner's browser draws each image again, at most 2000 pixels on its longer side, before sending it. This also removes hidden details such as the place where a photo was taken.
 - It goes to the private bucket by a signed link for one new file. The server then reads the file itself, and removes it if it is not a real JPEG, PNG or WebP. Only after that can a page use it.
 - Publishing makes the public copies before the page changes. If a copy fails, the live page stays as it was. Images in a hidden section stay private.
 - After publishing, hiding, unpublishing or deleting a page, a public copy is removed when no live page shows it. Every live page is checked. This is finished before the owner gets an answer. If a copy could not be removed, the owner is told that an image is still public, with a "Try again" button. A copy that someone already downloaded, or that a browser still keeps (up to an hour), cannot be recalled.
 - When an image is added, private uploads older than 7 days that no saved version uses are removed, and also files whose upload was not finished within a day.
-- Stage 6 must add public research to the check in `src/lib/images/public-copies.ts`, and investors and PDFs to `/files/[id]`.
 
 **The menu at launch (stages 6 and 7)**
 - Home, Insights, Documents, Contact, Investor Login, in this order.
@@ -227,8 +229,28 @@ This overrides the stage prompts.
 
 **Public research (stage 6)**
 - `/insights` lists the public articles and `/documents` lists the public PDFs. They replace the single `/research` list that was planned before.
-- Only the owner uploads, from `/admin`.
+- Only the owner uploads: public items at `/admin/research`, exclusive items at `/investors`. Each list shows only its own kind, and the server refuses the other kind there too.
 - An exclusive item never appears in either list, not even its title. It appears only in the portal, to those it was opened to.
+
+**Public research pages (stage 6)**
+- `/documents`, `/insights` and the pages under them are made on every visit and never stored. If Next.js cannot make a stored page again, it goes on serving the old one, so the title of an item that is now exclusive could stay public. This also makes a future date exact.
+- The date is a calendar day. The item and its files are hidden until that day begins in Kathmandu.
+
+**Files of research (stage 6)**
+- Every image of an item opens through `/files/[id]`, for public items too, so nothing public is left behind when an item is moved or taken off the site.
+- Files follow their item. The policies on `storage.objects` and `media` ask whether the reader can read an item whose live version uses the file, so the rules are written once, on `publications`.
+- `publications.file_path` and `image_ids` hold the files of the live version. Only publishing sets them, so a file that is only in a draft never opens for a reader.
+- `/files/[id of the item]` gives the live PDF, and stays the same when the PDF is replaced. `/files/[id of the upload]` is for the owner only.
+- A PDF is always sent as a download, never shown in the browser tab. Supabase checks a signed link on every request. A browser that shows a PDF asks for more pieces of it later, and those fail once the link is older than 60 seconds. A download is one request, checked only at its start, so a large file on a slow phone arrives complete. If the connection breaks, the reader presses the link on our page again.
+- Supabase can give a file a readable name only when it is a download. The name comes from the title of the item.
+- PDFs have a private bucket of their own, `private-pdfs`, for PDF files of up to 50 MB. A row in `pdf_files` means that the server checked the size and the first bytes, `%PDF-`. It reads only the start of the file.
+- PDFs of older versions stay, so that they can be restored. Deleting an item deletes its PDFs. An upload that no saved version uses goes after 7 days, and an unfinished one after a day.
+- From 800 MB of files the owner gets a warning.
+- An upload with no progress for a minute counts as interrupted. The form and the chosen file stay, and "Try again" does not send a file again that had already arrived.
+
+**Publishing research (stage 6)**
+- An item changes only through the functions of the database, also for the owner: `create_publication`, `save_publication_draft`, `publish_publication`, `unpublish_publication` and `set_publication_address`. The owner's direct insert and update were taken away.
+- `marked` may be added to read Markdown. Approved on 29 December 2026.
 
 **Design notes for stage 6**
 
@@ -241,22 +263,13 @@ Reuse as it is:
 
 Follow the pattern, but do not reuse the code:
 - `PageEditor`, `toPage()` and `src/lib/pages/run-command.ts` are made for pages with sections. An article is one text with a title, summary, category, tags and date. Write a smaller editor.
-- `save_page_draft`, `publish_page` and `unpublish_page` handle pages only. `revisions.publication_id` is ready, and publications need functions of their own with the same rules: a check of the version that was opened, 30 versions kept, and drafts only in `revisions`. Today the owner may also write `publications` directly. Decide whether to take that grant away.
-- `makePublic()` and `draftImages()` take sections. For an article, get the images with `imagesIn()` from the rich text schema.
+- `save_page_draft`, `publish_page` and `unpublish_page` handle pages only. `revisions.publication_id` is ready, and publications need functions of their own with the same rules: a check of the version that was opened, 30 versions kept, and drafts only in `revisions`.
+- For an article, get the images with `imagesIn()` from the rich text schema, and their addresses with `privateImages()`.
 - `PreviewFrame` can show any address, but the security policy lets only `/admin/pages/[id]/frame` be framed. Extend `src/lib/security-headers.ts` by one exact address. `VersionList` sends page commands.
 
 Must change:
-- `/files/[id]` opens images for the owner only. It needs PDFs, investors, and visitors for public PDFs. Keep its order: look up as the current user, sign as the current user, 60 seconds, and the same 404 for every refusal.
-- The policies on `storage.objects` let only the owner read `private-files`, so nobody else can sign a link yet. Add policies that follow the rules of the publication the file belongs to, and test them for every kind of person.
-- `private-files` accepts only images of up to 5 MB. PDFs need another type and a higher limit, in that bucket or in a private one of their own. The hosted plan allows 50 MB per upload. A PDF goes by a signed upload link, and the server then checks that it really is a PDF.
-- The clean-up of unfinished uploads in `src/lib/images/clean-up.ts` knows only the names of images, so it skips PDFs.
-- `removeUnusedCopies()` must count the images of public articles as used. Otherwise publishing any page removes them from the site.
-- `insights` is not a reserved address yet. Add it to `reservedAddresses` and to `pages_slug_not_reserved` together: a unit test compares them. The migration fails if a page already has that address. Keep `research` reserved.
-- Public lists are stored, and `published_at` may be in the future. Such an item does not appear by itself when its time comes, so refuse future dates or refresh on time.
 - Every page of the portal, and everything about an exclusive item, is rendered on each request and never stored.
-
-Open question for Rabin, before planning:
-- Section 3 has the owner make exclusive items at `/investors`, while uploads are now "from `/admin`". Does that cover exclusive items too, or only public ones? The security policy allows uploads and private images in `/admin` only. If exclusive items stay at `/investors`, it must allow them there as well.
+- The security policy allows uploads and private images in `/admin` only. Exclusive items are made at `/investors`, so it must allow them there as well.
 
 **Contact section (stage 7)**
 - On the home page: address, phone, email, map, social links and a message form. There is no separate contact page.
@@ -265,7 +278,7 @@ Open question for Rabin, before planning:
 - Only the owner reads messages, at `/admin/messages`, and can delete them. Visitors can never read one, not even their own.
 - The email comes from an address on our own domain and goes only to the owner, with `Reply-To` set to the visitor. The visitor gets no automatic copy: otherwise a stranger could use the form to send mail to others.
 - Everything typed is treated as plain text, on the screen and in the email.
-- The number of messages from one network address is limited. A hidden field catches simple spam programs. A short privacy note stands beside the form.
+- The number of messages is limited for each network address. A hidden field catches simple spam programs. A short privacy note stands beside the form.
 - The Resend key is server-only. Rabin sets it. Without a key the form still saves messages.
 
 To settle when stage 7 is planned:
@@ -276,9 +289,9 @@ To settle when stage 7 is planned:
 - Rabin verifies the domain at Resend, in the DNS settings, and checks that its free plan is enough.
 
 **Moving an article from public to exclusive (stage 6)**
-- First check whether another public page or item uses any of the same images. If so, stop the move and tell the owner where each one is used, until they replace it there.
-- Then, in this order: unpublish the article, copy its images to the private bucket, switch the references, and delete the public copies. Only then can it be published as exclusive.
-- If any step fails, the article stays unpublished.
+- First check whether a page or another item uses any of the same images. If so, stop the move and tell the owner where each one is used, until they replace it there.
+- Then one function of the database takes the item off the site, clears its named readers and changes its kind, all or nothing. The owner then publishes it again. There are no public copies to delete.
+- Publishing a page is refused if it uses an image of an exclusive item.
 - Warn the owner that copies already downloaded or cached cannot be recalled.
 - Test that the old links stop working at the source.
 

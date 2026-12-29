@@ -11,7 +11,7 @@ Status is one of: not started, in progress, "written, not tested yet", done.
 | 3 | Database and access rules | done | Tables, Row Level Security, and access tests that prove who can read what |
 | 4 | Logins and accounts | done | Investor login, owner login with authenticator, investor account management |
 | 5 | CMS core | done | Pages, drafts, preview, publish, history, images, first three section types, the menu editor |
-| 6 | Research and portal | not started | Publishing articles and PDFs, the public lists `/insights` and `/documents`, exclusive access, the investor portal, a Home link in the menu |
+| 6 | Research and portal | in progress: round 1 of 5 written, not tested yet | Publishing articles and PDFs, the public lists `/insights` and `/documents`, exclusive access, the investor portal, a Home link in the menu |
 | 7 | Public site | not started | Remaining section types, the contact section with its form and `/admin/messages`, settings (footer, social links, company details, logo), media, activity log, finished design |
 | 8 | Review | not started | Security and quality review, serious findings fixed |
 | 9 | Launch | not started | Production Supabase and Vercel, domain, backups with a proven restore |
@@ -21,5 +21,15 @@ Results of stage 5, reported by Rabin on 29 December 2026: 253 unit tests, 121 a
 The menu at launch: Home, Insights, Documents, Contact, Investor Login. Contact is a section of the home page and not a page of its own.
 
 The menu editor was moved from stage 7 to stage 5. The footer, social links and company details stay in stage 7.
+
+Rounds of stage 6. Each one waits for the results of the one before.
+
+1. Public PDFs: the editor at `/admin/research`, uploads, `/documents`, `/files/[id]` for visitors. Written, not tested yet.
+2. Public articles: English and Nepali text, `/insights`, import from Markdown and HTML.
+3. Exclusive items at `/investors`, for all investors or people by name.
+4. The portal: list, search, category filter, reading.
+5. Moving between public and exclusive, sitemap, RSS and search data.
+
+For stage 9: on the hosted site, open a PDF of about 40 MB on a real phone with a slow connection. The local site cannot be opened on a phone.
 
 Decisions already settled for stages 4 to 7 are in section 11 of `docs/SPEC.md`. It also has design notes for stage 6: read them before planning that stage.

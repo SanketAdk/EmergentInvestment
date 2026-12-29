@@ -81,7 +81,7 @@ async function removeCopy(client: Client, path: string): Promise<unknown> {
  * page, not only the one that changed. False when something could not be removed:
  * the next call tries again.
  *
- * Stage 6: public research uses these images too, and must be added here.
+ * Research never needs a public copy: its images open through /files.
  */
 export async function removeUnusedCopies(): Promise<boolean> {
   try {

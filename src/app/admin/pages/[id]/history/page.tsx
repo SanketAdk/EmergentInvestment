@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeading } from "@/components/page-heading";
-import { VersionList } from "@/components/pages/version-list";
+import { PageVersions } from "@/components/pages/version-list";
 import { ownerMenu, PrivateShell } from "@/components/private-shell";
 import { requireOwner } from "@/lib/auth/session";
 import { findPage, listVersions } from "@/lib/pages/read";
@@ -33,7 +33,7 @@ export default async function HistoryPage({ params }: { params: Promise<{ id: st
           </p>
         </PageHeading>
       </div>
-      <VersionList id={page.id} versions={await listVersions(page.id)} />
+      <PageVersions id={page.id} versions={await listVersions(page.id)} />
     </PrivateShell>
   );
 }
