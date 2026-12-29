@@ -5,7 +5,6 @@ import { safeReason } from "@/lib/supabase/safe-reason";
 import { beginAttempt, clearAttempts } from "@/lib/supabase/secret";
 import { userClient } from "@/lib/supabase/user-client";
 import { visitorAddress } from "@/lib/supabase/visitor-address";
-import { messages } from "./messages";
 import { attemptKeys } from "./throttle";
 import type { Caller } from "./types";
 
