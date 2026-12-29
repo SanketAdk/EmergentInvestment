@@ -1,0 +1,156 @@
+# Emergent Investment: specification
+
+This is the source of truth for what we build and why. Work from this file. If a request conflicts with it, say so and ask before going on. If a decision changes, change it here in the same piece of work.
+
+This file is public, like the rest of the repository. Do not add client numbers, names, credentials or anything private.
+
+## 1. What we are building
+
+Emergent Investment is a small, early-stage investment research company in Kathmandu, Nepal. The site publishes research to the public, and exclusive research to its investors.
+
+It is a research library, not a financial platform. It has no payments, trading, portfolios, market data or calculations. The company does not give buy or sell recommendations.
+
+Engineering is right-sized: one Next.js app and one Supabase project. No microservices, no queue, no extra paid services.
+
+One thing is never simplified: access control. Exclusive research must not reach anyone it was not opened to.
+
+## 2. Stack
+
+- Next.js App Router, React, TypeScript in strict mode, Tailwind CSS, Zod, Vitest, Playwright.
+- Node 26 and npm, not pnpm. Node is pinned with `"engines": { "node": "26.x" }` and an `.nvmrc`, so the laptop, GitHub Actions and Vercel match.
+- Supabase for PostgreSQL, Auth and Storage.
+- Our own CMS inside the app. No Sanity, no Payload, no other CMS.
+- Tiptap for rich text, open source packages only.
+- React Hook Form only for the section editor.
+- shadcn/ui only for admin forms and tables.
+- Lucide for icons.
+- Any other dependency needs Rabin's approval first.
+
+## 3. Four areas
+
+| Area | For | Address | What it holds |
+|---|---|---|---|
+| Public site | everyone | `/` | home, research list and article, documents, contact, disclaimer, privacy, any page the owner adds |
+| Investor portal | investors | `/login`, then `/portal` | one dated list of what they may read, reading page, account page |
+| Site management | owner | `/admin` | pages and layout, public research, media, menus and settings, activity log |
+| Investor management | owner | `/investors` | investor accounts and passwords, exclusive articles and documents, who can read what |
+
+- The public menu always shows "Investor Login", linking to `/login`.
+- `/investors` belongs to the owner. Investors never use it.
+- Nothing public links to `/admin` or `/investors`.
+- One owner account opens both `/admin` and `/investors`. Signed out, each shows the owner login.
+- An investor's details are refused at the owner login, and the owner's at `/login`. Both show the same "incorrect details" message a stranger sees.
+
+## 4. Accounts
+
+Creating accounts
+- There is no public sign-up anywhere.
+- The owner creates investors with a name and an email, a mobile number, or both.
+- The app generates a temporary password and shows it to the owner once. It is never stored readable, logged or emailed.
+- The owner can edit an investor's details, and disable, re-enable or delete the account.
+
+Investor sign-in
+- One field takes an email or a mobile number, plus the password.
+- An `@` means email. Anything else is normalised to E.164, with +977 as the default country code.
+
+Owner sign-in
+- Email, password and an authenticator app code.
+
+Passwords
+- The first sign-in, and the first after a reset, leads only to a change-password screen.
+- There is no self-service reset. The login page says "Forgotten your password? Contact us" with the company's phone and email. The owner presses "Issue new password" at `/investors`.
+- Any signed-in user can change their own password, after their current password is checked. This includes the owner replacing a temporary password at first sign-in, before the authenticator step. If the owner already has an authenticator registered, its code must be passed first.
+
+## 5. Publishing
+
+- One `publications` table holds articles and documents.
+- Visibility is `public`, `investors` (all investors) or `selected` (named investors). The database default is `selected`, so a forgotten choice never leaks.
+- Items made in `/admin` are public: that area sets `public` explicitly and does not rely on the default. Items made in `/investors` are exclusive.
+- Both areas use the same editor. Moving an item between public and exclusive needs a confirmation.
+- Articles are written in the editor, or imported from Markdown or HTML. Imported HTML is sanitised.
+- Documents are PDF only.
+- An article may have an optional Nepali version, written or checked by a person. There is no automatic translation.
+
+## 6. CMS
+
+What the owner can change without a developer
+- Pages: create, rename, hide, delete, search title and description.
+- Layout: add, remove, hide and reorder sections, and choose a ready-made arrangement for each: image left or right, number of columns, light or dark, width.
+- Every heading, paragraph, image, button label and link; menu, footer and social links; logo, address, map, phone and email; portal welcome text.
+- Drafts, preview of the real page, publish, and version history with restore.
+
+Eight section types
+1. Hero
+2. Text
+3. Text with image
+4. List of principles
+5. Featured research
+6. Featured documents
+7. Call to action
+8. Contact with map
+
+What stays with the developer
+- Fonts, spacing, new section types, login and permission rules.
+- There is no free-form drag-anywhere builder, and no custom code or embeds.
+
+## 7. Design
+
+- Black and white only, high contrast, in the spirit of CRED: large confident type and a lot of empty space. No heavy animation, gradients or illustration.
+- Research lists follow Oaktree's memo page: bold title, date written in full, one-paragraph summary, and a PDF link where there is one. Group by year.
+- Public and client-only content split the way Marcellus does it: public research open to all, exclusive material behind the login in the header.
+- As plain and short as Berkshire Hathaway's site.
+- The logo is a black cut-gem mark with a heavy sans-serif wordmark on white. The source is `logo.png`.
+- Accessible: WCAG 2.2 AA, full keyboard use, visible focus, respects reduced motion.
+- Never invent performance figures, client numbers, regulatory status, testimonials, team members or achievements. If copy is missing, leave a clearly marked gap and tell Rabin.
+
+## 8. Company details for the footer
+
+- Emergent Investment, Dillibazar Height, Kathmandu
+- Email: investmentemergent@gmail.com
+- Phone: +977 9840329488
+- Facebook, Instagram and LinkedIn: links still to come
+
+## 9. Hosting
+
+Vercel, free Hobby plan
+- One deploying account, no paid add-ons, no Vercel storage products.
+- The app must still run with plain `next build` and `next start`, so a later move is not a rewrite.
+- There is no lasting local disk. Never write files at runtime.
+
+Supabase, free plan
+- 500 MB of database, 1 GB of files, 5 GB of egress a month, 50 MB per upload.
+- It has no backups, and it pauses a project after about a week with too little activity. Stage 9 deals with both.
+
+Uploads
+- Large files never pass through the app server. The browser uploads them straight to Supabase Storage with a short-lived signed upload link, which the server issues after checking the caller is the owner.
+
+## 10. Security rules
+
+1. **The database decides.** Row Level Security is on for every table, with no access unless a policy grants it. The server checks as well. Hiding a button is never protection.
+2. **Roles live in `profiles`**, never in user metadata, which users can edit.
+3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links.
+4. **The secret key is used in one server-only module**, and only after the caller is confirmed as owner. The exceptions are:
+   - the login lookup and login throttling;
+   - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is the owner and already has an authenticator registered, the code must be passed first;
+   - the command-line script that creates the first owner. It is not reachable from the web.
+5. **Every server action and route handler** checks the caller itself, validates input with Zod and returns only what the screen needs.
+6. **Private pages are never cached.** Public pages are cached and refreshed on publish.
+7. **Private files.** PDFs, public ones included, and images used in exclusive articles live in a private bucket. They open only through `/files/[id]`, which looks the item up as the current user, then redirects to a signed link valid for 60 seconds. If the lookup finds nothing, answer 404. The link is also signed as the current user, not with the secret key, so the bucket needs its own read policies that match the rules for the item.
+8. **A PDF viewer is not copy protection.** Never claim it is.
+9. **The GitHub repository is public.** Never commit secrets, `.env` files, the Word document, `.private/`, real investor names or contacts, exclusive research, or database dumps. Test data is obviously fake.
+
+## 11. Open points for later stages
+
+These are not decided. Settle each one in the plan for its stage.
+
+- **Images on public pages (stage 5).** Rule 3 allows only signed file links from browser to Supabase. Serving public images directly from a public bucket would break it as written. Either route them through the app or add an explicit exception.
+- **Images when an article moves to exclusive (stage 6).** Images it used while public must move to the private bucket, and the old public copies must stop working.
+- **Lost authenticator (stage 4).** The owner is the only person with full access, so there must be a safe, documented way back in.
+
+## 12. Assumptions to confirm
+
+- Nepali versions of articles are optional.
+- "Promoters" and "investors" are the same people.
+- One owner account covers both owner areas.
+- The owner signs in with an authenticator code as well as a password.
+- Vercel's Hobby plan, which is for personal or non-commercial use, still fits when the site goes live for the company. Stage 9 checks this before launch.

@@ -1,0 +1,88 @@
+# Emergent Investment
+
+A website for a small, early-stage investment research company in Kathmandu, Nepal. It publishes research to the public and exclusive research to investors. It is a research library, not a financial platform: no payments, trading, portfolios, market data or calculations, and no buy or sell recommendations. Keep the engineering small: one Next.js app, one Supabase project. The one thing never simplified is access control: exclusive research must not reach anyone it was not opened to.
+
+- Full decisions: `docs/SPEC.md`. Read the relevant section before planning work.
+- Stages and status: `docs/ROADMAP.md`. Work only on the stage Rabin asks for.
+- Rabin is responsible for all development and approves plans.
+
+## Stack
+
+- Next.js App Router, React, TypeScript strict, Tailwind CSS, Zod, Vitest, Playwright
+- Node 26 and npm, never pnpm
+- Supabase for PostgreSQL, Auth and Storage
+- Our own CMS. No Sanity, Payload or other CMS
+- Tiptap (open source packages only) for rich text; Lucide for icons
+- React Hook Form only for the section editor; shadcn/ui only for admin forms and tables
+- Ask before adding any other dependency
+
+## Areas
+
+| Area | For | Address |
+|---|---|---|
+| Public site | everyone | `/` |
+| Investor portal | investors | `/login`, then `/portal` |
+| Site management | owner | `/admin` |
+| Investor management | owner | `/investors` |
+
+`/investors` belongs to the OWNER; investors never use it. Nothing public links to `/admin` or `/investors`.
+
+## Security rules
+
+1. The database decides. RLS on every table, no access unless a policy grants it. The server checks too. Hiding a button is never protection.
+2. Roles live in `profiles`, never in user metadata.
+3. The browser never talks to Supabase Auth or the database. Both keys are server-only: no `NEXT_PUBLIC_` key. Cookies are httpOnly, secure, sameSite lax. Only signed file links go from browser to Supabase.
+4. The secret key lives in one server-only module and is used only after the caller is confirmed as owner. Exceptions: login lookup and throttling; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if the owner has an authenticator registered); the first-owner command-line script.
+5. Every server action and route handler checks the caller itself, validates input with Zod and returns only what the screen needs.
+6. Private pages are never cached. Public pages are cached and refreshed on publish.
+7. PDFs, public ones included, and images in exclusive articles live in a private bucket. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404.
+8. A PDF viewer is not copy protection. Never claim it is.
+9. This repository is PUBLIC. Never commit secrets, `.env` files, the Word document, `.private/`, real investor names, contacts or numbers of clients, exclusive research, or database dumps. Test data is obviously fake.
+
+## Commands (from stage 2)
+
+None of these exist yet. Stage 2 adds the first group, stage 3 the second. Correct this list when they do.
+
+```
+npm run dev | build | start
+npm run lint | typecheck | test
+npm run test:e2e
+```
+
+```
+npm run test:access
+supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta,mailpit
+```
+
+That starts only the services we need: database, Auth, Storage, data API and gateway. Check the names against the installed CLI's help.
+
+## Conventions
+
+- Server Components by default. Client Components only where interaction needs them.
+- Keep interface, business logic and data access apart.
+- Every database change is a new migration file.
+- The app must run with plain `next build` and `next start`. Never write files at runtime.
+- Large files go straight from the browser to Storage by signed upload link, never through the app server.
+- Black and white design. Never invent figures, client numbers, regulatory status, testimonials, people or achievements. Mark missing copy as a gap and tell Rabin.
+- Plain, simple English in the interface and docs.
+
+## Skills
+
+Use the matching skill before starting:
+
+- `database-change`: tables, columns, policies, functions
+- `server-action`: server actions and route handlers
+- `cms-section`: page section types
+- `design-system`: anything visible
+- `verify`: before saying work is finished
+- `release`: production release, started only by Rabin
+
+## Working method
+
+- Before significant work: inspect the code, state the approach, the files affected and the security effect, and wait for Rabin's approval.
+- Check current official documentation for the installed version. Do not rely on memory for Next.js, Supabase or Tailwind.
+- Small steps, one feature branch per stage, meaningful commits. Never push or open a pull request without asking.
+- Never say something works unless you ran it. Say what was not tested.
+- Never weaken or skip a test to make it pass.
+- Never run destructive or remote database commands without explicit approval.
+- The laptop has 7 GB of memory, often with under 2 GB free. Run one heavy thing at a time: not a build, the end-to-end tests and the development server together. Start local Supabase only with the services above, run Playwright with one worker, and stop what you started when a task ends.

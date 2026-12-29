@@ -1,0 +1,41 @@
+# This repository is PUBLIC. Keep private material out of it.
+.private/
+*.docx
+
+# Secrets
+.env*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+# Test output
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# Database dumps and backups
+*.dump
+*.sql.gz
+backups/
+
+# Local settings, logs and system files
+.claude/settings.local.json
+*.log
+.DS_Store
