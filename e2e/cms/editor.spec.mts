@@ -50,6 +50,32 @@ async function addLargeHeading(page: Page, text: string): Promise<void> {
   await page.getByLabel("Heading", { exact: true }).last().fill(text);
 }
 
+/**
+ * Drags with the mouse, step by step. The sections are closed first, so that both
+ * are on the screen. With dragTo(), Playwright scrolls between pressing and
+ * releasing. The mouse may then stay on the same spot, and no drag starts.
+ */
+async function dragSection(page: Page, from: number, to: number): Promise<void> {
+  for (const number of [from, to]) await button(page, `Close section ${number}`).click();
+  const source = page.getByTestId("drag-handle").nth(from - 1);
+  const target = page.getByTestId("drag-handle").nth(to - 1);
+  await source.hover();
+  await expect(target).toBeInViewport({ ratio: 1 });
+  const middle = async (handle: typeof source) => {
+    const box = await handle.boundingBox();
+    if (!box) throw new Error("The drag handle is not on the screen.");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const start = await middle(source);
+  const end = await middle(target);
+  expect(Math.abs(end.y - start.y)).toBeGreaterThan(20);
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps: 15 });
+  await page.mouse.up();
+}
+
 const saved = (page: Page) => page.getByText("Draft saved. Visitors do not see it until you publish.");
 const upToDate = (page: Page) => page.getByText("The site is up to date.");
 const sectionTitles = (page: Page) => page.getByRole("heading", { level: 3, name: /^\d+\. / });
@@ -95,8 +121,9 @@ test("a page is written, arranged, published, seen by a visitor, and taken off a
   await expect(sectionTitles(page)).toHaveText([/Text/, /Large heading/]);
   await expect(button(page, "Down: move section 1")).toBeFocused();
   await expect(text).toContainText("E2E words");
-  await page.getByTestId("drag-handle").nth(1).dragTo(page.getByTestId("drag-handle").nth(0));
+  await dragSection(page, 2, 1);
   await expect(sectionTitles(page)).toHaveText([/Large heading/, /Text/]);
+  await button(page, "Edit section 1").click();
 
   // A copy, which is then hidden.
   await button(page, "Duplicate section 1").click();
