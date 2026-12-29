@@ -20,8 +20,9 @@ export function useAskBeforeLeaving(unsaved: boolean): void {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
       if (!window.confirm(question)) stop(event);
     };
-    // The only form on these screens is the one that logs out.
+    // Logging out is a form. One that saves without leaving says so: `data-stays-here`.
     const onSubmit = (event: SubmitEvent) => {
+      if (event.target instanceof HTMLFormElement && "staysHere" in event.target.dataset) return;
       if (!window.confirm(question)) stop(event);
     };
     window.addEventListener("beforeunload", onUnload);

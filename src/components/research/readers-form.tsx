@@ -85,7 +85,7 @@ export function ReadersForm({ id, readers, people }: Props) {
         {readersText(saved)}. A change here works at once, also for an item that is already published.
         It does not save the text below. Copies that someone already downloaded cannot be called back.
       </p>
-      <form onSubmit={submit} className="space-y-6">
+      <form onSubmit={submit} data-stays-here className="space-y-6">
         {shown?.result === "done" ? <Notice tone="done" title={shown.message} /> : null}
         {shown?.result === "signed-out" ? (
           <LoggedOut then="press “Save who can read this” again" />
