@@ -209,11 +209,18 @@ export function importNodes(root: SourceNode): Imported {
       return withMark(marks, { type: "link", attrs: { href } });
     }
 
-    /** Line breaks count here, unlike everywhere else. */
+    /**
+     * Line breaks and the spaces that indent a line count here, unlike everywhere
+     * else. Our pages show this as an ordinary paragraph, where a browser hides
+     * ordinary spaces after a line break, so they become non-breaking ones.
+     */
     function preformatted(node: SourceNode): void {
       endLine();
       const lines = (node.textContent ?? "").replace(/\r\n?/g, "\n").replace(/^\n|\s+$/g, "").split("\n");
-      lines.forEach((text, index) => {
+      lines.forEach((words, index) => {
+        const text = words.replace(/^[ \t]+/, (indent) =>
+          indent.replace(/\t/g, "    ").replace(/ /g, "\u00a0"),
+        );
         if (index > 0) line.push({ type: "hardBreak" });
         if (text) line.push({ type: "text", text });
       });

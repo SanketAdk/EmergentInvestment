@@ -116,7 +116,8 @@ describe("importing a text", () => {
       plain("custom-tag", "y"),
     );
     expect(richText.safeParse(doc).success).toBe(true);
-    expect(JSON.stringify(doc)).toContain("  b");
+    // Non-breaking, because a page hides ordinary spaces after a line break.
+    expect(JSON.stringify(doc)).toContain("\u00a0\u00a0b");
   });
 });
 
