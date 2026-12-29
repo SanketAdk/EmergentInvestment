@@ -15,6 +15,7 @@ out/
 build/
 dist/
 *.tsbuildinfo
+database.types.tmp
 next-env.d.ts
 .vercel/
 
