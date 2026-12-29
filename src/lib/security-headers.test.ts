@@ -1,27 +1,60 @@
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, securityHeaders } from "./security-headers";
+import { config } from "@/proxy";
+import {
+  privateContentSecurityPolicy,
+  privatePaths,
+  publicContentSecurityPolicy,
+  publicSource,
+  securityHeaders,
+} from "./security-headers";
 
-describe("security headers", () => {
+const policies = {
+  public: publicContentSecurityPolicy,
+  private: (isDev: boolean) => privateContentSecurityPolicy("abc123", isDev),
+};
+
+const scriptsOf = (policy: string) =>
+  policy.split("; ").find((part) => part.startsWith("script-src")) ?? "";
+
+describe.each(Object.entries(policies))("the %s policy", (_name, policy) => {
   it("allows eval in development only", () => {
-    expect(contentSecurityPolicy(true)).toContain("'unsafe-eval'");
-    expect(contentSecurityPolicy(false)).not.toContain("'unsafe-eval'");
+    expect(policy(true)).toContain("'unsafe-eval'");
+    expect(policy(false)).not.toContain("'unsafe-eval'");
   });
 
   it("allows nothing from other sites", () => {
-    const policy = contentSecurityPolicy(false);
-    expect(policy).not.toMatch(/https?:|\*/);
-    expect(policy).toContain("default-src 'self'");
-    expect(policy).toContain("frame-ancestors 'none'");
-    expect(policy).toContain("object-src 'none'");
+    expect(policy(false)).not.toMatch(/https?:|\*/);
+    expect(policy(false)).toContain("default-src 'self'");
+    expect(policy(false)).toContain("frame-ancestors 'none'");
+    expect(policy(false)).toContain("object-src 'none'");
+  });
+});
+
+describe("security headers", () => {
+  it("runs only scripts with the nonce on private pages", () => {
+    const scripts = scriptsOf(policies.private(false));
+    expect(scripts).toContain("'nonce-abc123'");
+    expect(scripts).not.toContain("'unsafe-inline'");
   });
 
   it("sends every header we promise", () => {
-    expect(securityHeaders(false).map(({ key }) => key)).toEqual([
-      "Content-Security-Policy",
+    expect(securityHeaders.map(({ key }) => key)).toEqual([
       "X-Frame-Options",
       "X-Content-Type-Options",
       "Referrer-Policy",
       "Permissions-Policy",
     ]);
+  });
+
+  it("gives every address one policy: from the proxy or from the config", () => {
+    expect(config.matcher).toEqual(privatePaths.map((path) => `/${path}/:path*`));
+    const isPublic = (path: string) => new RegExp(`^${publicSource}$`).test(path);
+    for (const path of privatePaths) {
+      expect(isPublic(`/${path}`)).toBe(false);
+      expect(isPublic(`/${path}/more`)).toBe(false);
+      expect(isPublic(`/${path}-other`)).toBe(true);
+    }
+    expect(isPublic("/")).toBe(true);
+    expect(isPublic("/research/login")).toBe(true);
   });
 });
