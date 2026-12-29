@@ -47,13 +47,13 @@ test("the owner's first login: password, then authenticator, then the area", asy
 
   // The same login opens the other area. The next login asks for a code.
   await page.goto("/admin");
-  await expect(heading(page, "Site management")).toBeVisible();
+  await expect(heading(page, "Website")).toBeVisible();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(heading(page, "Owner login")).toBeVisible();
   await logIn(page, "/admin", owner.email, password);
   await expect(heading(page, "Enter your code")).toBeVisible();
   await enterCode(page, totpCode(key));
-  await expect(heading(page, "Site management")).toBeVisible();
+  await expect(heading(page, "Website")).toBeVisible();
 });
 
 test("an owner with an authenticator passes its code before anything else", async ({ browser }) => {

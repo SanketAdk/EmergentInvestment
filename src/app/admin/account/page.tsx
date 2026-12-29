@@ -19,7 +19,7 @@ export default async function OwnerAccountPage() {
   await requireOwner("/admin");
   const authenticators = await listAuthenticators();
   return (
-    <PrivateShell area="Owner" menu={ownerMenu} logOutTo="/admin">
+    <PrivateShell area="Owner" menu={ownerMenu} current="/admin/account" logOutTo="/admin">
       <PageHeading title="Your account" />
       <div className="mt-12 space-y-16">
         <section className="space-y-6">

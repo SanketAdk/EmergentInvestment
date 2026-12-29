@@ -22,7 +22,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
   if (!investor) notFound();
 
   return (
-    <PrivateShell area="Investor management" menu={ownerMenu} logOutTo="/investors">
+    <PrivateShell area="Investor management" menu={ownerMenu} current="/investors" logOutTo="/investors">
       <TextLink href="/investors">All investors</TextLink>
       <div className="mt-6">
         <PageHeading title={investor.name} />

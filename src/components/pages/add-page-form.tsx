@@ -1,0 +1,56 @@
+"use client";
+
+import { type FormEvent, useState } from "react";
+import { Button } from "@/components/button";
+import { FormField } from "@/components/form-field";
+import { useHydrated } from "@/components/investors/hydrated";
+import { Notice } from "@/components/notice";
+import type { Reply } from "@/lib/pages/commands";
+import { LoggedOut } from "./logged-out";
+import { send } from "./send";
+
+export function AddPageForm() {
+  const hydrated = useHydrated();
+  const [working, setWorking] = useState(false);
+  const [reply, setReply] = useState<Reply | null>(null);
+  const problems = reply?.result === "problems" ? reply.problems : {};
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setWorking(true);
+    const answer = await send({
+      do: "add",
+      title: String(form.get("title") ?? ""),
+      address: String(form.get("address") ?? ""),
+    });
+    if (answer.result === "done" && answer.id) {
+      // A full page load: see page-list.tsx.
+      window.location.assign(`/admin/pages/${answer.id}`);
+      return;
+    }
+    setReply(answer);
+    setWorking(false);
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-8">
+      {reply?.result === "signed-out" ? <LoggedOut then="press “Add page” again" /> : null}
+      {reply?.result === "failed" ? <Notice tone="error" title={reply.message} /> : null}
+      <FormField name="title" label="Title" maxLength={120} error={problems.title} required />
+      <FormField
+        name="address"
+        label="Address"
+        hint="The part after the first slash. For the page /about-us, type about-us."
+        autoCapitalize="none"
+        autoComplete="off"
+        spellCheck={false}
+        error={problems.address}
+        required
+      />
+      <Button type="submit" working={working} disabled={!hydrated}>
+        Add page
+      </Button>
+    </form>
+  );
+}

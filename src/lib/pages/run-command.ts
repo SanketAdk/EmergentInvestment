@@ -1,0 +1,309 @@
+import "server-only";
+import { isDeepStrictEqual } from "node:util";
+import { revalidatePath } from "next/cache";
+import { logActivity, notLogged } from "@/lib/activity-log";
+import type { Json } from "@/lib/database.types";
+import { safeReason } from "@/lib/supabase/safe-reason";
+import { userClient } from "@/lib/supabase/user-client";
+import { addressProblem, homeSlug, pathOf } from "./address";
+import type { Command, Expected, Reply } from "./commands";
+import { checkDraft, type PageDraft } from "./draft";
+import { findPage, type StoredPage } from "./read";
+
+/*
+ * Runs one request from the page screens, as the signed-in owner, so the
+ * database applies its rules too. The caller has already been confirmed.
+ */
+
+const gone: Reply = { result: "failed", message: "This page no longer exists." };
+const notDone: Reply = {
+  result: "failed",
+  message: "It did not finish. Check your connection and try again.",
+};
+const taken = { address: "Another page already uses this address." };
+
+// From the functions in the database.
+const codes = { noSuchPage: "EI404", savedElsewhere: "EI409", taken: "23505" } as const;
+
+const isOnSite = ({ state }: StoredPage) => state === "live" || state === "changed";
+
+/**
+ * Asks Next.js to make this address again on its next visit. It does so after
+ * the answer has been sent, and does not report a failure. So the owner's
+ * browser looks at the site afterwards, and offers "Refresh the site".
+ */
+function refresh(path: string): void {
+  try {
+    revalidatePath(path);
+  } catch (error) {
+    console.error("A public page was not refreshed:", safeReason(error));
+  }
+}
+
+async function logged(
+  action: Parameters<typeof logActivity>[0],
+  page: { id: string; title: string },
+  message: string,
+): Promise<string> {
+  const ok = await logActivity(action, { id: page.id, label: page.title });
+  return ok ? message : `${message} ${notLogged}`;
+}
+
+function failed(what: string, error: unknown): Reply {
+  console.error(`${what} failed:`, safeReason(error));
+  const code = (error as { code?: unknown }).code;
+  return code === codes.noSuchPage ? gone : notDone;
+}
+
+/** Saves a new version, unless nothing changed. Answers with the page as it is then. */
+async function store(
+  page: StoredPage,
+  opened: string,
+  draft: PageDraft,
+): Promise<{ page: StoredPage } | { reply: Reply }> {
+  const elsewhere = (version: StoredPage["version"]) => ({
+    reply: { result: "saved-elsewhere", version } as const,
+  });
+  if (page.version.id !== opened) return elsewhere(page.version);
+  if (isDeepStrictEqual(page.content, draft)) return { page };
+
+  const { error } = await (await userClient()).rpc("save_page_draft", {
+    target_page: page.id,
+    opened_revision: opened,
+    new_content: draft as unknown as Json,
+  });
+  if (error && error.code !== codes.savedElsewhere) return { reply: failed("Saving a page", error) };
+  const now = await findPage(page.id);
+  if (!now) return { reply: gone };
+  return error ? elsewhere(now.version) : { page: now };
+}
+
+async function save(request: Extract<Command, { do: "save" }>): Promise<Reply> {
+  const checked = checkDraft(request.page, { complete: false });
+  if ("problems" in checked) return { result: "problems", problems: checked.problems };
+  const page = await findPage(request.id);
+  if (!page) return gone;
+  const stored = await store(page, request.opened, checked.draft);
+  if ("reply" in stored) return stored.reply;
+  return {
+    result: "done",
+    message: "Draft saved. Visitors do not see it until you publish.",
+    version: stored.page.version,
+    state: stored.page.state,
+  };
+}
+
+async function publish(request: Extract<Command, { do: "publish" }>): Promise<Reply> {
+  const checked = checkDraft(request.page, { complete: true });
+  if ("problems" in checked) return { result: "problems", problems: checked.problems };
+  const page = await findPage(request.id);
+  if (!page) return gone;
+  const stored = await store(page, request.opened, checked.draft);
+  if ("reply" in stored) return stored.reply;
+
+  const { version } = stored.page;
+  const { error } = await (await userClient()).rpc("publish_page", {
+    target_page: page.id,
+    opened_revision: version.id,
+  });
+  if (error?.code === codes.savedElsewhere) {
+    const now = await findPage(page.id);
+    return now ? { result: "saved-elsewhere", version: now.version } : gone;
+  }
+  if (error) {
+    failed("Publishing a page", error);
+    return {
+      result: "failed",
+      message: "Your draft is saved, but it was not published. Try again.",
+      version,
+    };
+  }
+  refresh(pathOf(page.slug));
+
+  // It is published now, whatever happens below.
+  const now = await findPage(page.id).catch(() => null);
+  const hidden = page.state === "hidden";
+  return {
+    result: "done",
+    message: await logged(
+      "page.published",
+      stored.page,
+      hidden
+        ? "Published, but this page is hidden, so visitors cannot see it. Show it in the list of pages."
+        : "Published.",
+    ),
+    version,
+    state: hidden ? "hidden" : "live",
+    expected:
+      hidden || !now ? [] : [{ path: pathOf(now.slug), publishedAt: now.publishedAt }],
+  };
+}
+
+async function add(request: Extract<Command, { do: "add" }>): Promise<Reply> {
+  const problem = addressProblem(request.address);
+  if (problem) return { result: "problems", problems: { address: problem } };
+  const { data, error } = await (await userClient()).rpc("create_page", {
+    new_slug: request.address,
+    new_title: request.title,
+  });
+  if (error?.code === codes.taken) return { result: "problems", problems: taken };
+  if (error) return failed("Adding a page", error);
+  const page = { id: data, title: request.title };
+  return { result: "done", message: await logged("page.added", page, "Added."), id: data };
+}
+
+async function unpublish({ id }: { id: string }): Promise<Reply> {
+  const page = await findPage(id);
+  if (!page) return gone;
+  if (page.slug === homeSlug) {
+    return { result: "failed", message: "The home page must stay on the site." };
+  }
+  const client = await userClient();
+  const { error } = await client.rpc("unpublish_page", { target_page: id });
+  if (error) return failed("Taking a page off the site", error);
+  refresh(pathOf(page.slug));
+  // So that publishing it again shows it, and does not leave it hidden.
+  if (page.state === "hidden") {
+    const shown = await client.from("pages").update({ hidden: false }).eq("id", id);
+    if (shown.error) failed("Clearing the hidden mark", shown.error);
+  }
+  return {
+    result: "done",
+    message: await logged(
+      "page.unpublished",
+      page,
+      "Taken off the site. The page is kept here as a draft.",
+    ),
+    state: "draft",
+    expected: [{ path: pathOf(page.slug), publishedAt: null }],
+  };
+}
+
+async function hide({ id, hidden }: { id: string; hidden: boolean }): Promise<Reply> {
+  const page = await findPage(id);
+  if (!page) return gone;
+  if (page.slug === homeSlug) {
+    return { result: "failed", message: "The home page cannot be hidden." };
+  }
+  if (page.state === "draft") {
+    return { result: "failed", message: "This page is a draft, so visitors do not see it." };
+  }
+  const { data, error } = await (await userClient())
+    .from("pages")
+    .update({ hidden })
+    .eq("id", id)
+    .select("id");
+  if (error) return failed("Hiding or showing a page", error);
+  if (data.length === 0) return gone;
+  const path = pathOf(page.slug);
+  refresh(path);
+  return {
+    result: "done",
+    message: hidden
+      ? await logged("page.hidden", page, `“${page.title}” is hidden from visitors.`)
+      : await logged("page.shown", page, `Visitors can see “${page.title}” again.`),
+    expected: [{ path, publishedAt: hidden ? null : page.publishedAt }],
+  };
+}
+
+async function move(request: Extract<Command, { do: "move" }>): Promise<Reply> {
+  const { id, address, confirmed } = request;
+  const problem = addressProblem(address);
+  if (problem) return { result: "problems", problems: { address: problem } };
+  const page = await findPage(id);
+  if (!page) return gone;
+  if (page.slug === homeSlug) {
+    return { result: "failed", message: "The address of the home page cannot be changed." };
+  }
+  if (page.slug === address) {
+    return { result: "problems", problems: { address: "This page already has this address." } };
+  }
+  if (page.state !== "draft" && !confirmed) {
+    return {
+      result: "problems",
+      problems: { confirmed: "Tick this box to change the address of a page that is on the site." },
+    };
+  }
+  const { data, error } = await (await userClient())
+    .from("pages")
+    .update({ slug: address })
+    .eq("id", id)
+    .select("id");
+  if (error?.code === codes.taken) return { result: "problems", problems: taken };
+  if (error) return failed("Changing an address", error);
+  if (data.length === 0) return gone;
+
+  const from = pathOf(page.slug);
+  const to = pathOf(address);
+  refresh(from);
+  refresh(to);
+  const expected: Expected[] = isOnSite(page)
+    ? [
+        { path: from, publishedAt: null },
+        { path: to, publishedAt: page.publishedAt },
+      ]
+    : [];
+  return {
+    result: "done",
+    message: await logged("page.address-changed", page, `The address is now ${to}.`),
+    expected,
+  };
+}
+
+const sameWords = (text: string) => text.trim().replace(/\s+/g, " ");
+
+async function remove({ id, title }: { id: string; title: string }): Promise<Reply> {
+  const page = await findPage(id);
+  if (!page) return gone;
+  if (page.slug === homeSlug) {
+    return { result: "failed", message: "The home page cannot be deleted." };
+  }
+  if (sameWords(title) !== sameWords(page.title)) {
+    return {
+      result: "problems",
+      problems: { title: "This is not the title of the page as shown above." },
+    };
+  }
+  const { data, error } = await (await userClient())
+    .from("pages")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) return failed("Deleting a page", error);
+  if (data.length === 0) return gone;
+  const path = pathOf(page.slug);
+  refresh(path);
+  return {
+    result: "done",
+    message: await logged("page.deleted", page, `“${page.title}” is deleted.`),
+    expected: isOnSite(page) ? [{ path, publishedAt: null }] : [],
+  };
+}
+
+export async function runCommand(request: Command): Promise<Reply> {
+  try {
+    switch (request.do) {
+      case "add":
+        return await add(request);
+      case "save":
+        return await save(request);
+      case "publish":
+        return await publish(request);
+      case "unpublish":
+        return await unpublish(request);
+      case "hide":
+        return await hide(request);
+      case "move":
+        return await move(request);
+      case "delete":
+        return await remove(request);
+      case "refresh":
+        // Every public page, for when one of them did not refresh.
+        revalidatePath("/", "layout");
+        return { result: "done", message: "The site is being refreshed." };
+    }
+  } catch (error) {
+    console.error("A page request failed:", safeReason(error));
+    return notDone;
+  }
+}

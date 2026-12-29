@@ -3,8 +3,14 @@ import type { ComponentProps } from "react";
 
 type Variant = "solid" | "outline";
 
-const base =
-  "inline-flex min-h-12 items-center justify-center border-2 px-6 py-3 text-body font-bold";
+type Size = "normal" | "small";
+
+const base = "inline-flex items-center justify-center gap-2 border-2 font-bold";
+
+const sizes: Record<Size, string> = {
+  normal: "min-h-12 px-6 py-3 text-body",
+  small: "min-h-10 px-3 py-1 text-small",
+};
 
 const variants: Record<Variant, string> = {
   solid:
@@ -17,12 +23,14 @@ const unavailable =
 
 type ButtonProps = ComponentProps<"button"> & {
   variant?: Variant;
+  size?: Size;
   /** Shows that the action is running and stops a second press. */
   working?: boolean;
 };
 
 export function Button({
   variant = "solid",
+  size = "normal",
   working = false,
   disabled = false,
   type = "button",
@@ -37,7 +45,7 @@ export function Button({
       type={type}
       disabled={off}
       aria-busy={working || undefined}
-      className={`${base} ${off ? unavailable : `cursor-pointer ${variants[variant]}`} ${className}`}
+      className={`${base} ${sizes[size]} ${off ? unavailable : `cursor-pointer ${variants[variant]}`} ${className}`}
     >
       {working ? "Working…" : children}
     </button>
@@ -45,16 +53,18 @@ export function Button({
 }
 
 /** For a link that must look like a button but cannot be a ButtonLink. */
-export const buttonStyle = (variant: Variant) => `${base} ${variants[variant]}`;
+export const buttonStyle = (variant: Variant, size: Size = "normal") =>
+  `${base} ${sizes[size]} ${variants[variant]}`;
 
-type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: Variant };
+type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: Variant; size?: Size };
 
 export function ButtonLink({
   variant = "solid",
+  size = "normal",
   className = "",
   ...rest
 }: ButtonLinkProps) {
   return (
-    <Link {...rest} className={`${buttonStyle(variant)} ${className}`} />
+    <Link {...rest} className={`${buttonStyle(variant, size)} ${className}`} />
   );
 }

@@ -9,6 +9,13 @@ type Action =
   | "investor.disabled"
   | "investor.enabled"
   | "investor.deleted"
+  | "page.added"
+  | "page.published"
+  | "page.unpublished"
+  | "page.hidden"
+  | "page.shown"
+  | "page.address-changed"
+  | "page.deleted"
   | "owner.password-changed"
   | "owner.authenticator-added"
   | "owner.authenticator-removed";

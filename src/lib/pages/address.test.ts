@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { privatePaths } from "@/lib/security-headers";
-import { reservedAddresses, slugFromPath } from "./address";
+import { addressProblem, pathOf, reservedAddresses, slugFromPath, tidyAddress } from "./address";
 
 describe("page addresses", () => {
   it("finds the home page only at /", () => {
@@ -15,6 +15,16 @@ describe("page addresses", () => {
     for (const path of [["a", "b"], ["About"], ["a b"], ["a%20b"], ["-a"], ["a".repeat(81)], ["admin"]]) {
       expect(slugFromPath(path), path.join("/")).toBeNull();
     }
+  });
+
+  it("tidies what the owner types and says what is wrong", () => {
+    expect(tidyAddress(" /About-Us/ ")).toBe("about-us");
+    expect(addressProblem("about-us")).toBeNull();
+    for (const wrong of ["", "two words", "a/b", "é", "a--b", "a".repeat(81), "home", "admin"]) {
+      expect(addressProblem(wrong), wrong).not.toBeNull();
+    }
+    expect(pathOf("home")).toBe("/");
+    expect(pathOf("about-us")).toBe("/about-us");
   });
 
   it("reserves the same addresses as the database, and all that the site uses", () => {

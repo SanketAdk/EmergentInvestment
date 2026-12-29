@@ -6,7 +6,7 @@ type Props = { title: string; children?: ReactNode };
 export function PageHeading({ title, children }: Props) {
   return (
     <header>
-      <h1 className="max-w-[18ch] text-display font-extrabold tracking-tight wrap-break-word">
+      <h1 className="max-w-(--heading-width) text-display font-extrabold tracking-tight wrap-break-word">
         {title}
       </h1>
       {children ? (

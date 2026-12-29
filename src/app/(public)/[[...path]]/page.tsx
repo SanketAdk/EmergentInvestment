@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { homeSlug, slugFromPath } from "@/lib/pages/address";
+import { publishedMark } from "@/lib/pages/commands";
 import { type LivePage, readLivePage } from "@/lib/pages/live";
 import { PageSections } from "@/sections/display";
 
@@ -25,6 +26,8 @@ async function findPage(params: Props["params"]): Promise<{ slug: string; page: 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, page } = await findPage(params);
   const metadata: Metadata = {};
+  // After publishing, the owner's browser looks for this to see that the site is up to date.
+  if (page.publishedAt) metadata.other = { [publishedMark]: page.publishedAt };
   // Without a title of its own, the home page shows only the company's name.
   if (page.searchTitle) metadata.title = page.searchTitle;
   else if (slug !== homeSlug) metadata.title = page.title;

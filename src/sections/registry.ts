@@ -91,6 +91,34 @@ export function readSections(raw: unknown): ReadSection[] {
     : [{ problem: { position: 1, reason: "damaged" } }];
 }
 
+/** What is wrong with the content of a section that could not be read, field by field. */
+export function contentIssues(raw: unknown): z.core.$ZodIssue[] {
+  const outer = envelope.safeParse(raw);
+  if (!outer.success || !isSectionType(outer.data.type)) return [];
+  try {
+    return definitionOf(outer.data.type).content.safeParse(outer.data.content).error?.issues ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export function missingIn(section: Section): Record<string, string> {
+  return definitionOf(section.type).missing(section.content);
+}
+
+export function emptySection(type: SectionType, id: string): Section {
+  const definition = definitionOf(type);
+  return {
+    id,
+    type,
+    version: definition.version,
+    hidden: false,
+    theme: "light",
+    arrangement: definition.arrangements[0]?.value,
+    content: definition.empty(),
+  } as unknown as Section;
+}
+
 export function sectionImages(section: Section): string[] {
   return definitionOf(section.type).images(section.content);
 }

@@ -15,6 +15,8 @@ import { readSections, type Section, sectionImages } from "@/sections/registry";
 
 export type LivePage = {
   title: string;
+  /** Changes each time the page is published. */
+  publishedAt: string | null;
   searchTitle: string | null;
   searchDescription: string | null;
   sections: Section[];
@@ -45,7 +47,7 @@ export const readLivePage = cache(async (slug: string): Promise<LivePage | null>
   const client = visitorClient();
   const { data: page, error } = await client
     .from("pages")
-    .select("title, search_title, search_description, sections")
+    .select("title, published_at, search_title, search_description, sections")
     .eq("slug", slug)
     .maybeSingle();
   if (error) unavailable(error);
@@ -62,6 +64,7 @@ export const readLivePage = cache(async (slug: string): Promise<LivePage | null>
   }
   return {
     title: page.title,
+    publishedAt: page.published_at,
     searchTitle: page.search_title,
     searchDescription: page.search_description,
     sections,
