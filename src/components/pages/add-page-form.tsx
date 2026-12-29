@@ -25,7 +25,9 @@ export function AddPageForm() {
       address: String(form.get("address") ?? ""),
     });
     if (answer.result === "done" && answer.id) {
-      // A full page load: see page-list.tsx.
+      // The full page load is needed. After router.push() the browser's Back button
+      // would leave the editor without asking, and unsaved changes would be lost.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/admin/pages/${answer.id}`);
       return;
     }
