@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/* Only our own colours and type sizes exist. Tailwind's palette is removed. */
+@theme {
+  --color-*: initial;
+  --color-black: #000000;
+  --color-white: #ffffff;
+
+  --text-*: initial;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5;
+  --text-body: 1.125rem;
+  --text-body--line-height: 1.6;
+  --text-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --text-lead--line-height: 1.45;
+  --text-title: clamp(1.375rem, 1.25rem + 0.6vw, 1.75rem);
+  --text-title--line-height: 1.25;
+  --text-heading: clamp(2rem, 1.5rem + 2.2vw, 3.5rem);
+  --text-heading--line-height: 1.08;
+  --text-display: clamp(2.75rem, 1.6rem + 5vw, 6.5rem);
+  --text-display--line-height: 1;
+
+  --spacing-gutter: clamp(1.25rem, 5vw, 5rem);
+  --spacing-section: clamp(4rem, 10vw, 9rem);
+
+  --container-page: 90rem;
+  --container-text: 65ch;
+}
+
+/* These follow the nearest .theme-light or .theme-dark. */
+@theme inline {
+  --font-sans: var(--font-archivo), var(--font-devanagari), sans-serif;
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-control: var(--control);
+  --color-line: var(--line);
+}
+
+/* Contrast against the surface: muted 7.0 and 10.0, control 4.5 and 6.3.
+   Line is decoration only and carries no meaning. */
+.theme-light {
+  --surface: #ffffff;
+  --ink: #000000;
+  --muted: #595959;
+  --control: #767676;
+  --line: #d9d9d9;
+  color-scheme: light;
+}
+
+.theme-dark {
+  --surface: #000000;
+  --ink: #ffffff;
+  --muted: #b3b3b3;
+  --control: #8c8c8c;
+  --line: #404040;
+  color-scheme: dark;
+}
+
+@layer base {
+  .theme-light,
+  .theme-dark {
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  /* The skip link moves focus here; the whole page needs no outline. */
+  main:focus-visible {
+    outline: none;
+  }
+}
+
+/* Devanagari needs more room above and below than Latin. This is outside the
+   layers so that it wins over the line height of the type sizes. */
+:lang(ne) {
+  line-height: 1.6;
+}

@@ -24,6 +24,7 @@ One thing is never simplified: access control. Exclusive research must not reach
 - React Hook Form only for the section editor.
 - shadcn/ui only for admin forms and tables.
 - Lucide for icons.
+- ESLint 9, although it no longer gets updates. Three plugins inside `eslint-config-next` (react, import and jsx-a11y) do not declare support for ESLint 10. Move to 10 when they do.
 - Any other dependency needs Rabin's approval first.
 
 ## 3. Four areas
@@ -125,6 +126,10 @@ Supabase, free plan
 Uploads
 - Large files never pass through the app server. The browser uploads them straight to Supabase Storage with a short-lived signed upload link, which the server issues after checking the caller is the owner.
 
+Cache Components
+
+Next.js's Cache Components stay off (`cacheComponents: false`), although new projects turn them on. Private pages must be rendered fresh on every request, so an investor who has been removed loses access on the next click. Cache Components mix cached and fresh parts in one page and keep recently visited pages alive in the browser, which makes that harder to be sure of. The Next.js documentation says a later major version will remove the option, so check this section before any major upgrade.
+
 Who works in the hosted accounts
 
 This overrides any stage prompt that says otherwise.
@@ -137,7 +142,16 @@ This overrides any stage prompt that says otherwise.
   - whether it is secret;
   - which Vercel environments need it;
   - how to confirm it worked without showing the value.
-- Local Supabase in Docker is Claude's to run and test.
+- Local Supabase in Docker is also Rabin's to run, unless Claude is asked to.
+
+Who runs and tests the work
+
+This overrides the stage prompts.
+- Rabin runs and tests everything: the development server, builds, typecheck, lint, all tests, local Supabase and screenshots. Claude does not, unless asked.
+- Claude writes the tests, and never weakens or skips one.
+- `npm run check` runs typecheck, lint, unit tests and the build in order, and stops at the first failure.
+- Each stage ends with the exact commands to run in order, what Rabin should see, and a short list of things to check in the browser. The work is marked "not tested yet" until Rabin reports the results.
+- Rabin pastes only the failing part. Claude fixes the cause and names the single command to run again.
 
 ## 10. Security rules
 
@@ -169,6 +183,10 @@ This overrides any stage prompt that says otherwise.
 - Warn the owner that copies already downloaded or cached cannot be recalled.
 - Test that the old links stop working at the source.
 
+**Nonces in the Content Security Policy (stage 4)**
+- The policy allows `'unsafe-inline'` scripts and styles for now. Public pages are built ahead of time, so they cannot carry a one-time nonce.
+- Decide in stage 4 whether `/login`, `/portal`, `/admin` and `/investors` use nonces. They are rendered on every request anyway.
+
 **Lost authenticator (stage 4)**
 - A command-line script, run by Rabin with the secret key, removes the owner's authenticator, ends all the owner's sessions and writes to the activity log.
 - The script also sets a new temporary password, shown once to Rabin and never logged. Without this, the old password alone would be enough to register a new authenticator.
@@ -176,6 +194,10 @@ This overrides any stage prompt that says otherwise.
 - It must ask for confirmation before touching a remote project.
 - There is no recovery link on the website.
 - The owner can register a second authenticator as a backup.
+
+**Home page and footer (stage 7)**
+- Remove the visible social links placeholder from the footer.
+- Do not repeat the contact details directly above the footer, as the stage 2 home page does.
 
 ## 12. Assumptions to confirm
 

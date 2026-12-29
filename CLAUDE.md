@@ -1,5 +1,7 @@
 # Emergent Investment
 
+@AGENTS.md
+
 A website for a small, early-stage investment research company in Kathmandu, Nepal. It publishes research to the public and exclusive research to investors. It is a research library, not a financial platform: no payments, trading, portfolios, market data or calculations, and no buy or sell recommendations. Keep the engineering small: one Next.js app, one Supabase project. The one thing never simplified is access control: exclusive research must not reach anyone it was not opened to.
 
 - Full decisions: `docs/SPEC.md`. Read the relevant section before planning work.
@@ -39,18 +41,19 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 8. A PDF viewer is not copy protection. Never claim it is.
 9. This repository is PUBLIC. Never commit secrets, `.env` files, the Word document, `.private/`, real investor names, contacts or numbers of clients, exclusive research, or database dumps. Test data is obviously fake.
 
-## Commands (from stage 2)
-
-None of these exist yet. Stage 2 adds the first group, stage 3 the second. Correct this list when they do.
+## Commands
 
 ```
 npm run dev | build | start
+npm run check        typecheck, lint, unit tests, build
 npm run lint | typecheck | test
-npm run test:e2e
+npm run test:e2e     against the last build
+npm run test:access  a placeholder until stage 3
 ```
 
+From stage 3:
+
 ```
-npm run test:access
 supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,postgres-meta,mailpit
 ```
 
@@ -63,7 +66,7 @@ This overrides any stage prompt that says otherwise. Details: section 9 of `docs
 - Rabin does everything in the hosted Supabase and Vercel accounts: projects, settings, environment variables, keys, linking, remote migrations and deploys. Never log in to them, link to them, or run a command against them.
 - Never ask for a key or password in the chat. Never read or print a `.env` file. Keep `.env.example` up to date, with names and comments only.
 - When something is needed there, stop and give Rabin a numbered checklist, in the form set out in the specification.
-- Local Supabase in Docker is Claude's to run and test.
+- Local Supabase in Docker is also Rabin's to run, unless Claude is asked to.
 
 ## Conventions
 
@@ -83,7 +86,7 @@ Use the matching skill before starting:
 - `server-action`: server actions and route handlers
 - `cms-section`: page section types
 - `design-system`: anything visible
-- `verify`: before saying work is finished
+- `verify`: before handing work over
 - `release`: production release, started only by Rabin
 
 ## Working method
@@ -91,7 +94,12 @@ Use the matching skill before starting:
 - Before significant work: inspect the code, state the approach, the files affected and the security effect, and wait for Rabin's approval.
 - Check current official documentation for the installed version. Do not rely on memory for Next.js, Supabase or Tailwind.
 - Small steps, one feature branch per stage, meaningful commits. Never push or open a pull request without asking.
-- Never say something works unless you ran it. Say what was not tested.
+- Rabin runs and tests everything: the dev server, builds, typecheck, lint, all tests, local Supabase and screenshots. Do not run these or take screenshots unless asked. This overrides the stage prompts.
+- Still write the tests.
+- End each stage with the exact commands to run in order, what Rabin should see, and a short list of things to check in the browser. Mark the work "not tested yet" until Rabin reports the results.
+- Rabin pastes only the failing part. Fix the cause, then name the single command to run again.
+- Never say something works unless Rabin reported it or you were asked to run it and did.
+- Save tokens: read only the files needed, do not reprint whole files, keep summaries short.
 - Never weaken or skip a test to make it pass.
 - Never run a remote database command. Never run a destructive local one without explicit approval.
-- The laptop has 7 GB of memory, often with under 2 GB free. Run one heavy thing at a time: not a build, the end-to-end tests and the development server together. Start local Supabase only with the services above, run Playwright with one worker, and stop what you started when a task ends.
+- The laptop has 7 GB of memory, often with under 2 GB free. Run one heavy thing at a time: not a build, the end-to-end tests and the development server together. Start local Supabase only with the services above and run Playwright with one worker. Give Rabin commands in an order that respects this, and stop anything you were asked to start.

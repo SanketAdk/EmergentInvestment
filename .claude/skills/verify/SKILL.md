@@ -1,21 +1,22 @@
 ---
 name: verify
-description: The checks to run before claiming that work is complete, covering tests, production build, screens and a scan for private data. Use before saying any work is finished, fixed or working, and before every commit that ends a task.
+description: How to hand finished work to Rabin for testing, covering the commands to run, browser checks and a scan for private data. Use before saying any work is finished, fixed or ready, and before every commit that ends a task.
 ---
 
 # Verify
 
-Run what applies, one heavy thing at a time. The laptop has little free memory, so stop the development server before a build or end-to-end tests.
+Rabin runs every check. Do not start the development server, build, typecheck, lint, test, start local Supabase or take screenshots unless asked. Still write the tests.
 
-1. `npm run typecheck`
-2. `npm run lint`
-3. `npm run test`
-4. `npm run test:access`, if the database, login, files or permissions could be affected. It needs local Supabase.
-5. `npm run build`
-6. `npm run test:e2e`, with one worker, if behaviour in the browser changed.
-7. Look at each changed screen at 375 px and 1440 px, and use it by keyboard.
+## Hand over
 
-If a script does not exist yet, say so. Do not count it as passed.
+Give Rabin the commands that apply, in this order, with what to expect from each. The laptop has little free memory, so only one heavy thing runs at a time.
+
+1. `npm run check`: typecheck, lint, unit tests and build. It stops at the first failure.
+2. `npm run test:access`, if the database, login, files or permissions could be affected. It needs local Supabase. Until stage 3 it checks nothing.
+3. `npm run test:e2e`, if behaviour in the browser changed. It tests the last build, and the development server must be stopped.
+4. `npm run dev`, with a short list of what to look at, at 375 px and 1440 px, and by keyboard.
+
+If Rabin pastes a failure, fix the cause and name the single command to run again.
 
 ## Check for private data
 
@@ -30,7 +31,7 @@ If something private was already committed, stop and tell Rabin before doing any
 
 ## Report
 
-- List each check with its real result. Show the output of any failure.
-- Say what was not run or not tested, and why.
+- Mark the work "not tested yet" until Rabin reports the results. Then record the real result of each check.
+- Say what has no test, and why.
 - Never weaken, skip or delete a test to get a pass.
-- Stop everything you started.
+- Keep it short. Stop anything you were asked to start.
