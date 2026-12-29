@@ -195,6 +195,10 @@ This overrides the stage prompts.
 - There is no recovery link on the website.
 - The owner can register a second authenticator as a backup.
 
+**Home page and footer (stage 7)**
+- Remove the visible social links placeholder from the footer.
+- Do not repeat the contact details directly above the footer, as the stage 2 home page does.
+
 ## 12. Assumptions to confirm
 
 - Nepali versions of articles are optional.
