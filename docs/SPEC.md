@@ -161,7 +161,7 @@ This overrides the stage prompts.
 
 1. **The database decides.** Row Level Security is on for every table, with no access unless a policy grants it. The server checks as well. Hiding a button is never protection.
 2. **Roles live in `profiles`**, never in user metadata, which users can edit.
-3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address for images.
+3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, signed uploads by the owner (section 9), and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address, for images everywhere and for uploads in `/admin`.
 4. **The secret key is used in one server-only module**, and only after the caller is confirmed as owner. The exceptions are:
    - the login lookup and login throttling;
    - checking a password and refreshing a session, because Supabase accepts the visitor's address only with this key (section 11). Both answer with an ordinary user session, still under Row Level Security;
@@ -179,6 +179,20 @@ This overrides the stage prompts.
 - They use a compact type scale: page titles about a third of the size of the public hero, and tighter spacing. The giant type is for the public site only.
 - The owner menu shows clearly which area is open, and "Site" becomes "Website".
 - The development server runs on port 3100. The browser tests keep port 3000.
+
+**Pages, drafts and saved versions (stage 5)**
+- A draft lives only in `revisions`, never beside live content. The live row changes only through `publish_page`.
+- Each editor remembers the version it opened. The database refuses a save or publish if a newer version exists, and the owner chooses which to keep. Nothing is lost, because every save stays in history.
+- The latest 30 versions of each item are kept, and every published one.
+- The home page is made by a migration, because the seed is only for fake local data. It cannot be deleted, hidden, unpublished or moved: the database enforces it.
+- Changing the address of a page takes effect at once, with no redirect from the old one. For a live page the owner is warned first.
+- Public pages are made on their first visit and then stored, so a build needs no database. `SUPABASE_URL` must be set when building.
+- If the database cannot be read, the page answers 500 with "temporarily unavailable". That is never stored, and never turned into "not found".
+- A damaged or unknown section is left out of the public page and logged by page and place only, never its content. The editor tells the owner about it.
+- If publishing works but refreshing the page fails, the owner is told that it is saved but may not show yet, with a "Refresh the site" button.
+- If the owner's session ends while editing, a refused save keeps everything on the screen and says how to log in again in another tab.
+- Before a public image is removed, every live page is checked for it. Uploads that no saved version uses are cleaned up.
+- No screen uses the words slug, revision, JSON or bucket.
 
 **Images on public pages (stage 5)**
 - The browser may load them directly from a separate public Supabase bucket. This is a deliberate exception to rule 3, only for images that are already public.

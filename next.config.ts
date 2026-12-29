@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import {
   publicContentSecurityPolicy,
+  publicImagesAddress,
   publicSource,
   securityHeaders,
 } from "./src/lib/security-headers";
@@ -29,7 +30,11 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Content-Security-Policy",
-            value: publicContentSecurityPolicy(process.env.NODE_ENV === "development"),
+            // Read when building. Without SUPABASE_URL then, public images are blocked.
+            value: publicContentSecurityPolicy(
+              process.env.NODE_ENV === "development",
+              publicImagesAddress(process.env.SUPABASE_URL),
+            ),
           },
         ],
       },

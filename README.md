@@ -19,7 +19,7 @@ Open http://localhost:3100. Every component is at http://localhost:3100/dev/comp
 
 Local Supabase needs Docker, and the seed script, access tests and browser tests need `psql`.
 
-The public pages run without any settings. The logins need the four in `.env.example`, in a file named `.env.local`. The browser tests do not read it.
+The site needs the four settings in `.env.example`, in a file named `.env.local`, and a database with every migration applied. `npm run build` needs no database, but it reads `SUPABASE_URL` to allow images from that address: without it, images on public pages are blocked. The browser tests use local Supabase whatever `.env.local` says.
 
 Use `localhost` and not 127.0.0.1, in Chrome or Firefox. The login cookies are marked secure, and Safari does not keep those without https.
 

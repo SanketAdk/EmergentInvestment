@@ -16,13 +16,19 @@ export const privatePaths = ["login", "portal", "admin", "investors", "files"] a
 /** Every address except the private ones, for `headers()` in next.config.ts. */
 export const publicSource = `/((?!(?:${privatePaths.join("|")})(?:/|$)).*)`;
 
-function policy(scripts: string, isDev: boolean): string {
+/** The one place images may come from besides this site: our public bucket. */
+export function publicImagesAddress(supabaseUrl: string | undefined): string | undefined {
+  if (!supabaseUrl || !URL.canParse(supabaseUrl)) return undefined;
+  return `${new URL(supabaseUrl).origin}/storage/v1/object/public/public-images/`;
+}
+
+function policy(scripts: string, isDev: boolean, images?: string): string {
   return [
     "default-src 'self'",
     // React needs eval for its error messages in development only.
     `script-src 'self' ${scripts}${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    `img-src 'self' data:${images ? ` ${images}` : ""}`,
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
@@ -33,8 +39,8 @@ function policy(scripts: string, isDev: boolean): string {
   ].join("; ");
 }
 
-export function publicContentSecurityPolicy(isDev: boolean): string {
-  return policy("'unsafe-inline'", isDev);
+export function publicContentSecurityPolicy(isDev: boolean, images?: string): string {
+  return policy("'unsafe-inline'", isDev, images);
 }
 
 export function privateContentSecurityPolicy(nonce: string, isDev: boolean): string {

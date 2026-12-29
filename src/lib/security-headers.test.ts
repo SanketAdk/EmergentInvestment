@@ -4,6 +4,7 @@ import {
   privateContentSecurityPolicy,
   privatePaths,
   publicContentSecurityPolicy,
+  publicImagesAddress,
   publicSource,
   securityHeaders,
 } from "./security-headers";
@@ -31,6 +32,17 @@ describe.each(Object.entries(policies))("the %s policy", (_name, policy) => {
 });
 
 describe("security headers", () => {
+  it("lets public pages load images from the public bucket and nothing else from there", () => {
+    const address = publicImagesAddress("https://project.example.com");
+    expect(address).toBe("https://project.example.com/storage/v1/object/public/public-images/");
+    const parts = publicContentSecurityPolicy(false, address).split("; ");
+    expect(parts.filter((part) => part.includes("project.example.com"))).toEqual([
+      `img-src 'self' data: ${address}`,
+    ]);
+    expect(publicImagesAddress(undefined)).toBeUndefined();
+    expect(publicImagesAddress("nonsense")).toBeUndefined();
+  });
+
   it("runs only scripts with the nonce on private pages", () => {
     const scripts = scriptsOf(policies.private(false));
     expect(scripts).toContain("'nonce-abc123'");

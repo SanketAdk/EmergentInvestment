@@ -44,6 +44,9 @@ export function Button({
   );
 }
 
+/** For a link that must look like a button but cannot be a ButtonLink. */
+export const buttonStyle = (variant: Variant) => `${base} ${variants[variant]}`;
+
 type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: Variant };
 
 export function ButtonLink({
@@ -52,6 +55,6 @@ export function ButtonLink({
   ...rest
 }: ButtonLinkProps) {
   return (
-    <Link {...rest} className={`${base} ${variants[variant]} ${className}`} />
+    <Link {...rest} className={`${buttonStyle(variant)} ${className}`} />
   );
 }
