@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
+import { firstBytes } from "./first-bytes";
 import { mostPdfBytes, type PdfReply, type pdfRequest, startsLikePdf } from "./pdf-rules";
 import { findItem } from "./read";
 import type { z } from "zod";
@@ -57,7 +58,7 @@ async function finish({
   const problem =
     bytes > mostPdfBytes
       ? "This PDF is larger than 50 MB. Make it smaller and choose it again."
-      : bytes === 0 || !startsLikePdf(await firstBytes(path))
+      : bytes === 0 || !startsLikePdf(await startOf(path))
         ? "This file is not a PDF. Choose another one."
         : null;
   if (problem) {
@@ -81,25 +82,8 @@ const added = (row: { id: string; name: string; size_bytes: number }): PdfReply 
   file: { id: row.id, name: row.name, bytes: row.size_bytes },
 });
 
-/** Never the whole file: it may be 50 MB, and the server has little memory. */
-async function firstBytes(path: string): Promise<Uint8Array> {
+async function startOf(path: string): Promise<Uint8Array> {
   const signed = await (await userClient()).storage.from("private-pdfs").createSignedUrl(path, 60);
   if (signed.error) throw signed.error;
-  const response = await fetch(signed.data.signedUrl, {
-    headers: { Range: "bytes=0-1023" },
-    cache: "no-store",
-  });
-  if (!response.ok || !response.body) throw new Error("The start of a PDF was not read.");
-  const reader = response.body.getReader();
-  let found = new Uint8Array();
-  while (found.length < 5) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const longer = new Uint8Array(found.length + value.length);
-    longer.set(found);
-    longer.set(value, found.length);
-    found = longer;
-  }
-  await reader.cancel();
-  return found;
+  return firstBytes(signed.data.signedUrl);
 }
