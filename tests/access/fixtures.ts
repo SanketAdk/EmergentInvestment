@@ -41,6 +41,7 @@ export function removeTestData(): void {
     delete from public.activity_log
       where action like 'access-test%' or 'Test Person' in (actor_name, target_label)
         or actor in (select id from auth.users where raw_app_meta_data ? 'access_test');
+    delete from public.login_records where name = 'Test Person';
     delete from auth.users where raw_app_meta_data ? 'access_test';
   `);
 }

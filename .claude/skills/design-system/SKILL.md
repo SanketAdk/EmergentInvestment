@@ -18,7 +18,7 @@ Large confident type, a lot of empty space, very little else. Section 7 of `docs
 ## Owner and portal screens
 
 - `/admin`, `/investors` and `/portal` use a compact type scale: page titles about a third of the size of the public hero, and tighter spacing. The giant type is for the public site only.
-- The owner menu shows clearly which area is open, by more than weight or shade alone, and with `aria-current` for screen readers. Its items are "Website", "Investors" and "Your account".
+- The owner menu shows clearly which area is open, by more than weight or shade alone, and with `aria-current` for screen readers. Its items are "Website", "Investors" and "Your account", and for managers also "Staff" and "Dashboard".
 
 ## Research list
 

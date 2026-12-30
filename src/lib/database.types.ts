@@ -33,6 +33,34 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"login_overflow": {
+                  Row: {
+                    "day": string,"times": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"times": number
+                  }
+                  Update: {
+                    "day"?: string,"times"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"login_records": {
+                  Row: {
+                    "account": string | null,"at": string,"device": string | null,"entrance": string,"id": number,"name": string | null,"outcome": string,"role": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account"?: string | null,"at"?: string,"device"?: string | null,"entrance": string,"id"?: never,"name"?: string | null,"outcome": string,"role"?: string | null
+                  }
+                  Update: {
+                    "account"?: string | null,"at"?: string,"device"?: string | null,"entrance"?: string,"id"?: never,"name"?: string | null,"outcome"?: string,"role"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"media": {
                   Row: {
                     "alt": string,"created_at": string,"decorative": boolean,"height": number,"id": string,"mime_type": string,"path": string,"publication_id": string | null,"visibility": string,"width": number
@@ -290,14 +318,23 @@ isOneToOne: false
 "publish_publication":
 { Args: { "opened_revision": string,"target_publication": string }; Returns: undefined
                            },
+"record_download":
+{ Args: { "address_hash": string,"item": string }; Returns: undefined
+                           },
 "record_file_opened":
 { Args: { "opened": string }; Returns: undefined
+                           },
+"record_login":
+{ Args: { "person": string,"result": string,"used_device": string,"used_entrance": string }; Returns: undefined
                            },
 "record_own_change":
 { Args: { "what": string }; Returns: undefined
                            },
 "record_unfinished_reset":
 { Args: { "target": string }; Returns: undefined
+                           },
+"record_visit":
+{ Args: { "address_hash": string,"day_point": number,"month_point": number,"visited": string }; Returns: undefined
                            },
 "reset_manager":
 { Args: { "is_second": boolean,"remove_authenticators": boolean,"target": string }; Returns: undefined
@@ -325,6 +362,9 @@ isOneToOne: false
                            },
 "storage_used":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"traffic_report":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "unpublish_page":
 { Args: { "target_page": string }; Returns: undefined

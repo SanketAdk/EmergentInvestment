@@ -13,6 +13,9 @@
  */
 export const privatePaths = ["login", "portal", "admin", "investors", "files"] as const;
 
+export const isPrivatePath = (path: string) =>
+  privatePaths.some((area) => path === `/${area}` || path.startsWith(`/${area}/`));
+
 /** Every address except the private ones, for `headers()` in next.config.ts. */
 export const publicSource = `/((?!(?:${privatePaths.join("|")})(?:/|$)).*)`;
 

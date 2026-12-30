@@ -186,8 +186,11 @@ const forServer: Record<string, Record<string, unknown>> = {
   reset_manager: { target: nobody, remove_authenticators: true, is_second: false },
 };
 
-// send_message is for visitors. The two others are in activity.test.ts.
-const withOwnTests = ["send_message", "record_own_change", "record_file_opened"];
+// send_message is for visitors. The others are in activity.test.ts and dashboard.test.ts.
+const withOwnTests = [
+  "send_message", "record_own_change", "record_file_opened",
+  "record_visit", "record_download", "record_login", "traffic_report",
+];
 
 test("the lists above hold every function there is", () => {
   const rows = queryRows<{ name: string }>(`

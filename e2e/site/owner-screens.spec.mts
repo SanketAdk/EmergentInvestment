@@ -84,7 +84,7 @@ test("settings reach the public site and the portal, and an old screen changes n
     expect(await (await visitor.request.get(path)).text()).not.toContain(welcome);
   }
 
-  await page.goto("/admin/activity?about=site");
+  await page.goto("/admin/dashboard/activity?about=site");
   await expect(page.getByRole("cell", { name: "Welcome text of the portal" }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "Page added", exact: true })).toHaveCount(0);
 });

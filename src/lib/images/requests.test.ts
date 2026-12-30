@@ -4,12 +4,14 @@ import { POST } from "@/app/admin/images/request/route";
 import { GET } from "@/app/files/[id]/route";
 import { staffGate } from "@/lib/auth/session";
 import { userClient } from "@/lib/supabase/user-client";
+import { countDownload } from "@/lib/traffic/count";
 import { runImageRequest } from "./upload";
 
 const after = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({ after }));
 vi.mock("@/lib/auth/session", () => ({ staffGate: vi.fn() }));
 vi.mock("@/lib/supabase/user-client", () => ({ userClient: vi.fn() }));
+vi.mock("@/lib/traffic/count", () => ({ countDownload: vi.fn() }));
 vi.mock("./upload", () => ({ runImageRequest: vi.fn() }));
 vi.mock("./clean-up", () => ({ cleanUpImages: vi.fn() }));
 
@@ -128,6 +130,13 @@ describe("opening a private file", () => {
     expect(sign).toHaveBeenCalledExactlyOnceWith("TEST.pdf", 60, {
       download: "TEST Banks Nepal.pdf",
     });
+    // Counted after the answer, and not when staff open it.
+    expect(after).toHaveBeenCalledOnce();
+    after.mock.calls[0]?.[0]();
+    expect(countDownload).toHaveBeenCalledOnce();
+    gate.mockResolvedValue({ step: "ready" } as Gate);
+    expect((await open(randomUUID())).status).toBe(302);
+    expect(after).toHaveBeenCalledOnce();
   });
 
   it("opens an uploaded PDF by its own id for the owner only", async () => {

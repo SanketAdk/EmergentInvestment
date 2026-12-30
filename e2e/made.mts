@@ -23,6 +23,8 @@ type Made = {
   messages: string[];
   /** Settings as they were before the tests changed them, by their key. */
   settings?: Record<string, unknown>;
+  /** The last record of a login before the tests. */
+  lastLogin?: number;
   /** The menu as it was before the tests changed it. */
   menu?: unknown;
 };
@@ -42,9 +44,9 @@ export function made(): Made {
 
 export function change(values: Partial<Made>): void {
   const after = { ...made(), ...values };
-  const { pages, research, images, people, messages, menu, settings } = after;
+  const { pages, research, images, people, messages, menu, settings, lastLogin } = after;
   const lists = [pages, research, images, people, messages];
-  if (lists.every((list) => list.length === 0) && !menu && !settings) {
+  if (lists.every((list) => list.length === 0) && !menu && !settings && lastLogin === undefined) {
     return rmSync(file, { force: true });
   }
   mkdirSync(dirname(file), { recursive: true });

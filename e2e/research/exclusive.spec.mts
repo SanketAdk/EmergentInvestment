@@ -100,7 +100,7 @@ test("only the chosen investors open an exclusive PDF, until the next click afte
   expect(await status(page, file)).toBe(302);
   expect(openings()).toHaveLength(before + 1);
   expect(openings().at(-1)?.device).toMatch(/^[A-Z][A-Za-z ]+ on [A-Za-z ]+, computer$/);
-  await page.goto("/admin/activity?about=files");
+  await page.goto("/admin/dashboard/activity?about=files");
   await expect(page.getByRole("cell", { name: "Exclusive PDF opened" }).first()).toBeVisible();
   await page.goto(`/investors/research/${id}/settings`);
   await expect(page.getByText("Last published by")).toBeVisible();

@@ -1,8 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import type { ReadyStaff } from "@/lib/auth/types";
+import type { Entrance, ReadyStaff } from "@/lib/auth/types";
 import type { Database } from "@/lib/database.types";
+import type { LoginOutcome } from "@/lib/logins/record";
 import { safeReason } from "./safe-reason";
 import { setting } from "./settings";
 
@@ -84,6 +85,31 @@ export async function findLoginProfile(
     .maybeSingle();
   if (error) throw error;
   return data && { id: data.id, role: data.role, status: data.status, loginAddress: data.login_address };
+}
+
+/**
+ * For the dashboard. The account comes from findLoginProfile() or the session,
+ * and what was typed is never sent. It does not throw: nobody is kept out only
+ * because this failed.
+ */
+export async function recordLogin(
+  entrance: Entrance,
+  outcome: LoginOutcome,
+  account: string | null,
+  device: string,
+): Promise<void> {
+  try {
+    const { error } = await secretClient().rpc("record_login", {
+      used_entrance: entrance,
+      result: outcome,
+      // The generated types do not know that this may be empty.
+      person: account as string,
+      used_device: device,
+    });
+    if (error) throw error;
+  } catch (error) {
+    console.error("A login was not recorded:", safeReason(error));
+  }
 }
 
 /** Only for the caller's own id, taken from their session, after their new password is set. */

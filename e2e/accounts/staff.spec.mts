@@ -32,7 +32,9 @@ const managersOnly = (id: string) => [
   "/admin/staff/new",
   "/admin/staff/new?role=owner",
   `/admin/staff/${id}`,
-  "/admin/activity",
+  "/admin/dashboard",
+  "/admin/dashboard/logins",
+  "/admin/dashboard/activity",
 ];
 
 async function expectNotFound(page: Page, paths: readonly string[]): Promise<void> {
@@ -82,7 +84,7 @@ test("the owner adds an employee, who does the daily work and sees nothing of th
   const key = await registerAuthenticator(employee);
   await expect(heading(employee, "Website")).toBeVisible();
   await expect(staffMenu(employee)).toHaveCount(0);
-  await expect(employee.getByRole("link", { name: "Activity log" })).toHaveCount(0);
+  await expect(employee.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
 
   for (const path of [
     "/admin/pages", "/admin/research", "/admin/messages", "/admin/menu", "/admin/settings",

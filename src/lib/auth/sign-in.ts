@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { isAuthRetryableFetchError, isAuthSessionMissingError } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { noteLogin } from "@/lib/logins/record";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import {
   beginAttempt,
@@ -56,21 +57,31 @@ async function attempt(entrance: Entrance, input: unknown): Promise<SignInResult
 
   const address = visitorAddress(await headers());
   const keys = attemptKeys(`${entrance}-login`, typedAccount(typed), address);
-  if (!(await beginAttempt(keys))) return "wait";
-
+  const mayTry = await beginAttempt(keys);
   const identifier = entrance === "staff" ? parseStaffIdentifier(typed) : parseIdentifier(typed);
   const profile = identifier && (await findLoginProfile(identifier.kind, identifier.value));
+  const note = (outcome: "ok" | "password" | "limit") =>
+    noteLogin(entrance, outcome, profile?.id ?? null);
+  if (!mayTry) {
+    await note("limit");
+    return "wait";
+  }
   const allowed = mayUse(profile, entrance);
 
   // For anyone else, ask about an account that does not exist: the same work,
   // and no session is ever opened that would have to be closed again.
   const loginEmail = allowed ? profile.loginAddress : internalAddress(randomUUID());
   const checked = await checkPassword(loginEmail, password, address);
-  if (checked.result !== "correct") return checked.result;
+  if (checked.result !== "correct") {
+    if (checked.result === "incorrect") await note("password");
+    if (checked.result === "wait") await note("limit");
+    return checked.result;
+  }
 
   // The account may have been disabled in the meantime.
   if (!allowed || !mayUse(await findLoginProfile("id", profile.id), entrance)) {
     await checked.discard();
+    await note("password");
     return "incorrect";
   }
 
@@ -81,6 +92,8 @@ async function attempt(entrance: Entrance, input: unknown): Promise<SignInResult
     throw error;
   }
   await clearAttempts(keys);
+  // Staff are not in yet. The code comes next: see submitCode().
+  if (entrance === "investor") await note("ok");
   return "ok";
 }
 

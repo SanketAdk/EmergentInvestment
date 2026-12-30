@@ -148,7 +148,8 @@ test("every screen: names, headings, contrast, sizes, and nothing private is sto
     [
       "/admin", "/admin/account", "/admin/pages", "/admin/pages/new", `/admin/pages/${page}`,
       `/admin/pages/${page}/settings`, `/admin/pages/${page}/history`, `/admin/pages/${page}/preview`,
-      "/admin/menu", "/admin/messages", "/admin/settings", "/admin/media", "/admin/activity",
+      "/admin/menu", "/admin/messages", "/admin/settings", "/admin/media",
+      "/admin/dashboard", "/admin/dashboard/logins", "/admin/dashboard/activity",
       "/admin/staff", "/admin/staff/new", `/admin/staff/${employee.id}`,
       "/admin/research", "/admin/research/new", `/admin/research/${id}`, `/admin/research/${id}/settings`,
       `/admin/research/${id}/history`, `/admin/research/${id}/preview`,

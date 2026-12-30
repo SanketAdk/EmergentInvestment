@@ -66,7 +66,10 @@ export const portalMenu = [
 ] as const;
 
 /** What the superadmin and the owner see. Everybody else gets "not found" there. */
-const managerMenu = [{ label: "Staff", href: "/admin/staff" }] as const;
+const managerMenu = [
+  { label: "Staff", href: "/admin/staff" },
+  { label: "Dashboard", href: "/admin/dashboard" },
+] as const;
 
 export const staffMenu = (isManager: boolean) => [
   { label: "Website", href: "/admin" },

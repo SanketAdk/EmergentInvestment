@@ -37,12 +37,18 @@ export function fakeContact() {
 /** Everyone these tests made, also through the site itself, and nobody else. */
 export function removePeople(): void {
   const people = `select id from public.profiles where email in (${sqlList(made().people)})`;
+  // Failed logins of unknown accounts have no name, so those since the tests began.
+  const { lastLogin } = made();
   runSql(`
+    delete from public.login_records where account in (${people}) or name like 'E2E Person %'
+      ${lastLogin === undefined ? "" : `or (account is null and id > ${lastLogin})`};
     delete from public.activity_log
       where actor in (${people}) or target_id in (select id::text from (${people}) p);
     delete from auth.users where id in (${people});
   `);
-  change({ people: [] });
+  const [newest] = queryRows<{ id: number }>("select coalesce(max(id), 0) as id from public.login_records");
+  // Called before and after the tests of each file.
+  change({ people: [], lastLogin: lastLogin === undefined ? (newest?.id ?? 0) : undefined });
 }
 
 export async function createPerson(

@@ -33,7 +33,7 @@ One thing is never simplified: access control. Exclusive research must not reach
 |---|---|---|---|
 | Public site | everyone | `/` | home with the contact section, `/insights` with public articles, `/documents` with public PDFs, disclaimer, privacy, any page the owner adds |
 | Investor portal | investors | `/login`, then `/portal` | one dated list of what they may read, reading page, account page |
-| Site management | staff | `/admin` | pages and layout, public research, media, menus and settings. For managers also staff accounts and the activity log |
+| Site management | staff | `/admin` | pages and layout, public research, media, menus and settings. For managers also staff accounts and the dashboard |
 | Investor management | staff | `/investors` | investor accounts and passwords, exclusive articles and documents, who can read what |
 
 - The public menu always ends with a link to `/login`. The owner can change its label, "Investor Login", but cannot remove it.
@@ -49,7 +49,7 @@ Roles
 | Role | How many | What they may do |
 |---|---|---|
 | Superadmin | 1 | everything the owner may, and look after the owner: add, edit, disable, reset, delete, hand over the role |
-| Owner | 1 | the daily work, employees, and the activity log |
+| Owner | 1 | the daily work, employees, and the dashboard |
 | Employee | up to 3 | the daily work: pages, research, media, messages, settings and investors |
 | Investor | any number | read what was opened to them |
 
@@ -181,7 +181,7 @@ This overrides the stage prompts.
 2. **Roles live in `profiles`**, never in user metadata, which users can edit.
 3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, signed uploads by staff (section 9), and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address, for images everywhere and for uploads in `/admin` and `/investors`.
 4. **The secret key is used in one server-only module**, and only after the caller is confirmed as staff, or as a manager for staff accounts. It makes logins and sets passwords, which only Supabase Auth keeps. It cannot write to `profiles`: accounts change only through database functions that run as the signed-in person and compare both roles. The exceptions are:
-   - the login lookup and login throttling;
+   - the login lookup and login throttling, and noting each login for the dashboard;
    - checking a password and refreshing a session, because Supabase accepts the visitor's address only with this key (section 11). Both answer with an ordinary user session, still under Row Level Security;
    - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is staff and already has an authenticator registered, the code must be passed first;
    - two command-line scripts, not reachable from the web: one creates the superadmin, the other resets a lost password or authenticator of the superadmin or the owner (section 11).
@@ -398,6 +398,17 @@ How it is built:
 - `item_people` holds who made each item and who last published it. It is a table of its own for managers, because visitors may read every column of `pages`. "Not known" stands for what happened before.
 - Entries go by themselves after 24 months.
 
+**The dashboard (stage 8b)**
+- `/admin/dashboard` has three parts: Traffic, Logins and Activity. The database gives them to managers only. Everybody else gets "not found", and no link.
+- A login of staff counts only after the code. An unknown account is stored as that, never with what was typed. In a day at most 100 failed logins of unknown accounts and 50 of each known one are stored, and the rest is only counted.
+- Stored pages are sent without running our code. So `CountVisit`, a few lines of our own in the layout of the public site, sends the address of the page to `/count.json` after the page is shown. Nothing else is sent, no cookie is set, and it is never in `/admin`, `/investors`, `/portal`, `/login` or a preview.
+- The database counts only addresses that everybody can open at that moment, as one total for each page and day. A visitor is never a row: the network address and the browser become one of 16384 points of the day and of the month, through a keyed hash. How many points are marked gives an estimate. The pattern of a day or month goes when it is over.
+- Limits: 300 visits an hour for one address, and 20000 a day for the site. The hash of an address is kept for the hour only.
+- Staff, browsers run by a program and robots that say so are not counted. PDF downloads are counted at `/files/[id]`, also of exclusive items, without who it was. Deleting an item deletes its count.
+- Our server counts as a visitor, like for the message form. The secret key is not used for that.
+- This month is compared with the same days of last month. For that, each day also keeps the estimate of its month so far.
+- Logins stay 12 months, visits 13 months besides the current one. `docs/PRIVACY-NOTES.md` says all of this in plain words.
+
 **Lost password or authenticator of staff (stages 4 and 8b)**
 - The superadmin resets the owner, and managers reset employees, at `/admin/staff`. For the superadmin, or an owner without one, a command-line script run by Rabin with the secret key does it. Both end all sessions.
 - A lost authenticator always means a new temporary password too, shown once and never logged. Without this, the old password alone would be enough to register a new authenticator.
@@ -428,7 +439,6 @@ How it is built:
 **Screens of the owner (stage 7)**
 - `/admin/settings` saves one group at a time, and refuses if it was saved elsewhere since.
 - `/admin/media` lists every image with the places that use it, in any saved version. Only an image that nothing uses can be deleted. Descriptions are written where an image is used.
-- `/admin/activity` shows managers the record, by subject and date.
 - `/admin/messages` shows 50 messages at a time.
 
 ## 12. Assumptions to confirm

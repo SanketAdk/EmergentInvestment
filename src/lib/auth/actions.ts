@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { recordOwnChange, recordUnfinishedChange } from "@/lib/activity/own";
+import { noteLogin } from "@/lib/logins/record";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import {
   listAuthenticators,
@@ -85,6 +86,10 @@ export async function submitCode(_state: FormState, form: FormData): Promise<For
     return { error: messages.unavailable };
   }
   const result = await passCode(gate.caller, ids, code.data);
+  if (result !== "unavailable") {
+    const outcome = { ok: "ok", incorrect: "code", wait: "limit" } as const;
+    await noteLogin("staff", outcome[result], gate.caller.id);
+  }
   if (result === "incorrect") return { fields: { code: messages.wrongCode } };
   if (result !== "ok") return { error: messages[result] };
   redirect(area);
@@ -137,7 +142,11 @@ export async function confirmAuthenticator(
   if (result === "incorrect") return { fields: { code: messages.wrongCode } };
   if (result !== "ok") return { error: messages[result] };
 
-  if (gate.step === "setup") redirect(area);
+  if (gate.step === "setup") {
+    // The first login of this person is complete only now.
+    await noteLogin("staff", "ok", gate.caller.id);
+    redirect(area);
+  }
   refresh();
   return {
     addedId: id.data,
