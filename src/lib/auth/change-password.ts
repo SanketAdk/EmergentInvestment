@@ -6,7 +6,6 @@ import {
   beginAttempt,
   clearAttempts,
   clearMustChangePassword,
-  internalAddress,
 } from "@/lib/supabase/secret";
 import { userClient } from "@/lib/supabase/user-client";
 import { visitorAddress } from "@/lib/supabase/visitor-address";
@@ -21,7 +20,7 @@ const halfway =
 
 /**
  * Changes the caller's own password. The caller comes from the session, never
- * from input, and an owner with an authenticator has already passed its code.
+ * from input, and staff with an authenticator has already passed its code.
  *
  * All OTHER sessions end and this one stays, with its authenticator step:
  * Supabase Auth deletes every session but the one making the change, and
@@ -34,7 +33,7 @@ export async function changeOwnPassword(caller: Caller, input: unknown): Promise
   const { current, next } = parsed.data;
 
   try {
-    const loginEmail = caller.role === "owner" ? caller.email : internalAddress(caller.id);
+    const { loginEmail } = caller;
     if (!loginEmail) return { error: messages.failed };
 
     const address = visitorAddress(await headers());
@@ -73,7 +72,7 @@ export async function changeOwnPassword(caller: Caller, input: unknown): Promise
       return { error: halfway };
     }
 
-    // If the owner issued a new password at this very moment, this session has
+    // If somebody issued a new password at this very moment, this session has
     // just been ended, and the flag they set must stay.
     if ((await client.auth.getUser()).error) return { error: halfway };
     await clearMustChangePassword(caller.id);

@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/button";
 import { FormField } from "@/components/form-field";
-import { useHydrated } from "@/components/investors/hydrated";
+import { useHydrated } from "@/components/accounts/hydrated";
 import { Notice } from "@/components/notice";
 import { TextLink } from "@/components/text-link";
 import { checkMenu, menuLinkHelp, type MenuProblems, mostItems } from "@/lib/menu/schema";

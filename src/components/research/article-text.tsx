@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useState } from "react";
 import { FormField } from "@/components/form-field";
-import { useHydrated } from "@/components/investors/hydrated";
+import { useHydrated } from "@/components/accounts/hydrated";
 import { Notice } from "@/components/notice";
 import { RichTextField } from "@/components/pages/rich-text-field";
 import { emptyRichText, isEmptyRichText, type RichTextDoc } from "@/lib/rich-text/schema";

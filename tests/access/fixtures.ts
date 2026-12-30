@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   adminClient,
+  insertProfile,
   lit,
   queryRows,
   randomPassword,
@@ -12,7 +13,7 @@ import { totpCode } from "./totp.mts";
 
 export type Client = ReturnType<typeof visitorClient>;
 export type Person = { id: string; loginEmail: string; password: string };
-type Role = "owner" | "investor";
+export type Role = "superadmin" | "owner" | "employee" | "investor";
 
 const slugPrefix = "access-test-";
 
@@ -61,15 +62,15 @@ export async function createPerson(
     app_metadata: { access_test: true },
   });
   if (created.error) throw created.error;
-  const { error } = await admin.from("profiles").insert({
+  insertProfile({
     id,
     role,
-    status: options.status ?? "active",
-    full_name: "Test Person",
+    status: options.status,
+    name: "Test Person",
+    username: role === "investor" ? null : `t${id.replaceAll("-", "").slice(0, 20)}`,
     email: contact,
-    must_change_password: options.mustChange ?? false,
+    mustChange: options.mustChange,
   });
-  if (error) throw error;
   return person;
 }
 

@@ -1,5 +1,5 @@
 import "server-only";
-import type { ReadyOwner } from "@/lib/auth/types";
+import type { ReadyStaff } from "@/lib/auth/types";
 import { dateAndTime } from "@/lib/dates";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { lastSignIns } from "@/lib/supabase/secret";
@@ -34,7 +34,7 @@ const toInvestor = (row: Row): Investor => ({
   temporaryPassword: row.must_change_password,
 });
 
-/** Read as the owner, so the database checks again. */
+/** Read as the signed-in person, so the database checks again. */
 export async function listInvestors(): Promise<Investor[]> {
   const { data, error } = await (await userClient())
     .from("profiles")
@@ -57,9 +57,12 @@ export async function findInvestor(id: string): Promise<Investor | null> {
 }
 
 /** Ready to show, by account id. A failure must not hide the list itself. */
-export async function lastSignInTexts(owner: ReadyOwner): Promise<(id: string) => string> {
+export async function lastSignInTexts(
+  staff: ReadyStaff,
+  investors: readonly Investor[],
+): Promise<(id: string) => string> {
   try {
-    const times = await lastSignIns(owner);
+    const times = await lastSignIns(staff, new Set(investors.map(({ id }) => id)));
     return (id) => {
       const time = times.get(id);
       return time ? dateAndTime.format(new Date(time)) : "Never";

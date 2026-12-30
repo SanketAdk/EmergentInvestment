@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { CheckField, FormField } from "@/components/form-field";
-import { useHydrated } from "@/components/investors/hydrated";
+import { useHydrated } from "@/components/accounts/hydrated";
 import type { ImageUse } from "@/lib/rich-text/schema";
 import { describeImage } from "@/sections/define";
 import { LoggedOut } from "./logged-out";

@@ -7,7 +7,7 @@ import { visitorAddress } from "@/lib/supabase/visitor-address";
 /**
  * Refreshes the session and sets the headers of the private areas. It is NOT
  * the permission check: every page and action calls requireInvestor() or
- * requireOwner() itself.
+ * requireStaff() itself.
  */
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");

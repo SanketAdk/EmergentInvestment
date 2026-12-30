@@ -102,7 +102,7 @@ describe("what login attempts are counted against", () => {
   it("is keyed, readable by nobody, and separate for each entrance", async () => {
     const { attemptKeys } = await loadThrottle();
     const investor = attemptKeys("investor-login", "a@example.com", "192.0.2.1");
-    const owner = attemptKeys("owner-login", "a@example.com", "192.0.2.1");
+    const owner = attemptKeys("staff-login", "a@example.com", "192.0.2.1");
     expect(investor.account_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(investor.ip_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(owner.account_hash).not.toBe(investor.account_hash);

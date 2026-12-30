@@ -1,4 +1,4 @@
-export type Identifier = { kind: "email" | "phone"; value: string };
+export type Identifier = { kind: "email" | "phone" | "username"; value: string };
 
 const nepaliDigits = "०१२३४५६७८९";
 
@@ -34,5 +34,18 @@ export function normalizePhone(input: string): string | null {
 export function parseIdentifier(input: string): Identifier | null {
   const kind = input.includes("@") ? "email" : "phone";
   const value = kind === "email" ? normalizeEmail(input) : normalizePhone(input);
+  return value ? { kind, value } : null;
+}
+
+/** As the database wants it, or null. It starts with a letter, unlike a phone number. */
+export function normalizeUsername(input: string): string | null {
+  const username = input.trim().toLowerCase();
+  return /^[a-z][a-z0-9._-]{2,29}$/.test(username) ? username : null;
+}
+
+/** For staff: an @ means email. Anything else is a username, never a phone number. */
+export function parseStaffIdentifier(input: string): Identifier | null {
+  const kind = input.includes("@") ? "email" : "username";
+  const value = kind === "email" ? normalizeEmail(input) : normalizeUsername(input);
   return value ? { kind, value } : null;
 }

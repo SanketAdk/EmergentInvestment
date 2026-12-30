@@ -5,10 +5,10 @@ import { Button } from "@/components/button";
 import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
 import { submitCode } from "@/lib/auth/actions";
-import type { FormState, OwnerArea } from "@/lib/auth/types";
+import type { FormState, StaffArea } from "@/lib/auth/types";
 
 type Props = {
-  area: OwnerArea;
+  area: StaffArea;
   state: FormState;
   action: (form: FormData) => void;
   working: boolean;
@@ -40,7 +40,7 @@ export function CodeForm({ area, state, action, working, factorId }: Props) {
 }
 
 /** The authenticator step of the owner login. */
-export function LoginCodeForm({ area }: { area: OwnerArea }) {
+export function LoginCodeForm({ area }: { area: StaffArea }) {
   const [state, action, working] = useActionState(submitCode, {});
   return <CodeForm area={area} state={state} action={action} working={working} />;
 }

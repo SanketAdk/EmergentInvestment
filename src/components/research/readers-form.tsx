@@ -3,7 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/button";
 import { CheckField } from "@/components/form-field";
-import { useHydrated } from "@/components/investors/hydrated";
+import { useHydrated } from "@/components/accounts/hydrated";
 import { Notice } from "@/components/notice";
 import { useAskBeforeLeaving } from "@/components/pages/ask-before-leaving";
 import { LoggedOut } from "@/components/pages/logged-out";

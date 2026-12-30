@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeading } from "@/components/page-heading";
 import { PreviewFrame } from "@/components/pages/preview-frame";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
-import { requireOwner } from "@/lib/auth/session";
+import { StaffShell } from "@/components/staff-shell";
+import { requireStaff } from "@/lib/auth/session";
 import { type Area, areas } from "@/lib/research/area";
 import { findItem, findVersion } from "@/lib/research/read";
 
@@ -17,7 +17,7 @@ const link = "inline-block py-1 underline decoration-2 underline-offset-4 hover:
 
 export async function PreviewScreen({ area, params, searchParams }: Props) {
   const { home, owner, shell } = areas[area];
-  await requireOwner(owner);
+  await requireStaff(owner);
   const id = z.uuid().safeParse((await params).id);
   const version = z.uuid().optional().safeParse((await searchParams).version);
   const item = id.success && version.success ? await findItem(area, id.data) : null;
@@ -27,7 +27,7 @@ export async function PreviewScreen({ area, params, searchParams }: Props) {
 
   const editor = `${home}/${item.id}`;
   return (
-    <PrivateShell area={shell} menu={ownerMenu} current={owner} logOutTo={owner}>
+    <StaffShell area={shell} current={owner} logOutTo={owner}>
       {/* Full page loads, so that the editor always opens the newest version. */}
       <div className="flex flex-wrap gap-x-6">
         <a href={editor} className={link}>
@@ -48,6 +48,6 @@ export async function PreviewScreen({ area, params, searchParams }: Props) {
       <PreviewFrame
         address={`${editor}/frame${version.data ? `?version=${version.data}` : ""}`}
       />
-    </PrivateShell>
+    </StaffShell>
   );
 }

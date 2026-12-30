@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeading } from "@/components/page-heading";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { ItemSettings } from "@/components/research/item-settings";
 import { TextLink } from "@/components/text-link";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 import { type Area, areas } from "@/lib/research/area";
 import { findItem } from "@/lib/research/read";
 
@@ -12,13 +12,13 @@ type Props = { area: Area; params: Promise<{ id: string }> };
 
 export async function SettingsScreen({ area, params }: Props) {
   const { home, owner, shell, title } = areas[area];
-  await requireOwner(owner);
+  await requireStaff(owner);
   const id = z.uuid().safeParse((await params).id);
   const item = id.success ? await findItem(area, id.data) : null;
   if (!item) notFound();
 
   return (
-    <PrivateShell area={shell} menu={ownerMenu} current={owner} logOutTo={owner}>
+    <StaffShell area={shell} current={owner} logOutTo={owner}>
       <TextLink href={home}>{title}</TextLink>
       <div className="mt-4 mb-10">
         <PageHeading title={`Address, move or delete: ${item.title}`} />
@@ -31,6 +31,6 @@ export async function SettingsScreen({ area, params }: Props) {
         slug={item.slug}
         isDraft={item.state === "draft"}
       />
-    </PrivateShell>
+    </StaffShell>
   );
 }

@@ -49,7 +49,7 @@ test("the owner's first login: password, then authenticator, then the area", asy
   await page.goto("/admin");
   await expect(heading(page, "Website")).toBeVisible();
   await page.getByRole("button", { name: "Log out" }).click();
-  await expect(heading(page, "Owner login")).toBeVisible();
+  await expect(heading(page, "Staff login")).toBeVisible();
   await logIn(page, "/admin", owner.email, password);
   await expect(heading(page, "Enter your code")).toBeVisible();
   await enterCode(page, totpCode(key));
@@ -85,7 +85,7 @@ test("an investor's session opens nothing of the owner's", async ({ browser }) =
   const page = await investorPage(browser, await createPerson("investor"));
   for (const path of ["/admin", "/admin/account", "/investors", "/investors/new"]) {
     await page.goto(path);
-    await expect(heading(page, "Owner login")).toBeVisible();
+    await expect(heading(page, "Staff login")).toBeVisible();
   }
 });
 
@@ -139,7 +139,7 @@ test("the owner keeps the authenticator step after changing their password", asy
   await here.goto("/investors");
   await expect(heading(here, "Investors")).toBeVisible();
   await elsewhere.goto("/investors");
-  await expect(heading(elsewhere, "Owner login")).toBeVisible();
+  await expect(heading(elsewhere, "Staff login")).toBeVisible();
 });
 
 test("logging out deletes the session in the database", async ({ browser }) => {

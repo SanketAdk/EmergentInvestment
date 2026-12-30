@@ -9,25 +9,25 @@ Anyone can call these directly with any input. A page or layout check does not p
 
 ## Order inside the function
 
-1. **Check the caller** with `requireOwner()` or `requireInvestor()`. If it is meant to be public, say so in a comment.
+1. **Check the caller** with `requireStaff()`, `requireManager()` or `requireInvestor()`. If it is meant to be public, say so in a comment.
 2. **Validate all input** with a Zod schema: arguments, form data, route parameters and search parameters.
 3. **Make the change** as the signed-in user, so the database applies its rules too.
-4. **Write the activity log** for owner actions. Never log passwords, tokens or file links.
+4. **Write the activity log** for what staff do. Never log passwords, tokens or file links.
 5. **Refresh the right pages.** Only the public pages affected. Private pages are never cached.
 6. **Return a small typed result**: success, or a safe message. No database errors, no whole rows, no hint that a hidden item exists.
 
 ## Screens with long text
 
-The page editor uses a route handler and not a server action, because `requireOwner()` redirects, and an owner whose session has ended would lose what they typed. Use `ownerGate()` there, answer "signed-out", and check the `Origin` header, which Next.js checks only for server actions. See `src/app/admin/pages/request/route.ts`.
+The page editor uses a route handler and not a server action, because `requireStaff()` redirects, and a person whose session has ended would lose what they typed. Use `staffGate()` there, answer "signed-out", and check the `Origin` header, which Next.js checks only for server actions. See `src/app/admin/pages/request/route.ts`.
 
 ## Secret key
 
-Use it only through its one server-only module, and only after the caller is confirmed as owner. The full list of exceptions:
+Use it only through its one server-only module, and only after the caller is confirmed as staff, or as a manager for staff accounts. It cannot write to `profiles`: use the functions in `src/lib/accounts/change.ts`. The full list of exceptions:
 
 - login lookup and login throttling;
 - checking a password and refreshing a session, through `forwardingFetch` only, so that Supabase sees the visitor's address;
-- any signed-in user changing their own password. Take the account id from the session, never from input. Check the current password first. If the owner already has an authenticator registered, the code must be passed first;
-- two command-line scripts, never reachable from the web: one creates the first owner, the other resets a lost owner authenticator. Both ask for confirmation before touching a remote project.
+- any signed-in user changing their own password. Take the account id from the session, never from input. Check the current password first. If a member of staff already has an authenticator registered, the code must be passed first;
+- two command-line scripts, never reachable from the web: one creates the superadmin, the other resets the superadmin or the owner. Both ask for confirmation before touching a remote project.
 
 A new exception needs Rabin's approval and a change to `docs/SPEC.md`.
 
@@ -41,5 +41,6 @@ Call the action directly and test the refusals as well as the success:
 
 - a visitor, and the wrong role;
 - a disabled account, and one still on a temporary password;
-- an owner session without the authenticator step;
+- a staff session without the authenticator step;
+- an employee, for anything that only managers may do;
 - invalid input, and another person's id.

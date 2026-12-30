@@ -3,9 +3,9 @@ import { z } from "zod";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PageHeading } from "@/components/page-heading";
 import { PagesOf } from "@/components/pages-of";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { TextLink } from "@/components/text-link";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 import { deleteMessage } from "@/lib/messages/actions";
 import { listMessages, messagesPerPage } from "@/lib/messages/list";
 
@@ -16,11 +16,11 @@ type Props = { searchParams: Promise<{ page?: string | string[] }> };
 const pageNumber = z.coerce.number().int().min(1).max(100_000).catch(1);
 
 export default async function MessagesPage({ searchParams }: Props) {
-  await requireOwner("/admin");
+  await requireStaff("/admin");
   const page = pageNumber.parse((await searchParams).page ?? 1);
   const { messages, total } = await listMessages(page);
   return (
-    <PrivateShell area="Site management" menu={ownerMenu} current="/admin" logOutTo="/admin">
+    <StaffShell area="Site management" current="/admin" logOutTo="/admin">
       <TextLink href="/admin">Website</TextLink>
       <div className="mt-4">
         <PageHeading title="Messages">
@@ -55,6 +55,6 @@ export default async function MessagesPage({ searchParams }: Props) {
         </ul>
       )}
       <PagesOf page={page} total={total} perPage={messagesPerPage} href={(to) => `/admin/messages?page=${to}`} />
-    </PrivateShell>
+    </StaffShell>
   );
 }

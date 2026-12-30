@@ -5,9 +5,9 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { FormField } from "@/components/form-field";
 import { PageHeading } from "@/components/page-heading";
 import { PagesOf } from "@/components/pages-of";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { TextLink } from "@/components/text-link";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 import { privateFile } from "@/lib/images/private-file";
 import { deleteImage } from "@/lib/media/actions";
 import { type ImageUsePlace, listImages, searchImages } from "@/lib/media/list";
@@ -30,12 +30,12 @@ const editors: Record<ImageUsePlace["place"], { label: string; at: (id: string |
 };
 
 export default async function MediaPage({ searchParams }: Props) {
-  await requireOwner("/admin");
+  await requireStaff("/admin");
   const { q, page } = search.parse(await searchParams);
   const found = searchImages(await listImages(), q);
   const shown = found.slice((page - 1) * perPage, page * perPage);
   return (
-    <PrivateShell area="Site management" menu={ownerMenu} current="/admin" logOutTo="/admin">
+    <StaffShell area="Site management" current="/admin" logOutTo="/admin">
       <TextLink href="/admin">Website</TextLink>
       <div className="mt-4">
         <PageHeading title="Images">
@@ -106,6 +106,6 @@ export default async function MediaPage({ searchParams }: Props) {
         perPage={perPage}
         href={(next) => `/admin/media?${new URLSearchParams({ q, page: String(next) })}`}
       />
-    </PrivateShell>
+    </StaffShell>
   );
 }

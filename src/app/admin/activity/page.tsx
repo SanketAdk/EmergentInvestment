@@ -3,11 +3,11 @@ import { Button } from "@/components/button";
 import { FormField, SelectField } from "@/components/form-field";
 import { PageHeading } from "@/components/page-heading";
 import { PagesOf } from "@/components/pages-of";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { TextLink } from "@/components/text-link";
 import { actionGroups } from "@/lib/activity/labels";
 import { activityFilter, entriesPerPage, listActivity } from "@/lib/activity/list";
-import { requireOwner } from "@/lib/auth/session";
+import { requireManager } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Activity log", robots: { index: false } };
@@ -15,12 +15,12 @@ export const metadata: Metadata = { title: "Activity log", robots: { index: fals
 type Props = { searchParams: Promise<Record<string, string | string[]>> };
 
 export default async function ActivityPage({ searchParams }: Props) {
-  await requireOwner("/admin");
+  await requireManager();
   const filter = activityFilter.parse(await searchParams);
   const { entries, total } = await listActivity(filter);
   const { about, from, to, page } = filter;
   return (
-    <PrivateShell area="Site management" menu={ownerMenu} current="/admin" logOutTo="/admin">
+    <StaffShell area="Site management" current="/admin" logOutTo="/admin">
       <TextLink href="/admin">Website</TextLink>
       <div className="mt-4">
         <PageHeading title="Activity log">
@@ -76,6 +76,6 @@ export default async function ActivityPage({ searchParams }: Props) {
         perPage={entriesPerPage}
         href={(next) => `/admin/activity?${new URLSearchParams({ about, from, to, page: String(next) })}`}
       />
-    </PrivateShell>
+    </StaffShell>
   );
 }

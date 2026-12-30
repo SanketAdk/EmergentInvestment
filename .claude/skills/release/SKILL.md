@@ -20,7 +20,7 @@ Rabin does everything in the hosted Supabase and Vercel accounts, including back
 4. **Deploy.** Rabin deploys. Migrations must work with the version already live, since it keeps running until the new one is up. The steps are in `docs/DEPLOY.md`, section 3.
 5. **Smoke test on the live site.** Rabin signs in and does the checks that need an account.
    - Public pages load.
-   - The owner can sign in to both owner areas.
+   - Staff can sign in to both staff areas, and an employee gets "not found" at `/admin/staff`.
    - A test investor can sign in and read only what was opened to them.
    - A stranger gets 404 for an exclusive item and its file.
    - Remove the test investor afterwards.

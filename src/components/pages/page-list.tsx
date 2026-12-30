@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, buttonStyle } from "@/components/button";
-import { useHydrated } from "@/components/investors/hydrated";
+import { useHydrated } from "@/components/accounts/hydrated";
 import { Notice } from "@/components/notice";
 import type { Reply } from "@/lib/pages/commands";
 import type { ListedPage } from "@/lib/pages/read";

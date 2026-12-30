@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { OwnerEntrance } from "@/components/auth/owner-entrance";
+import { StaffEntrance } from "@/components/auth/staff-entrance";
 import { ButtonLink } from "@/components/button";
 import { PageHeading } from "@/components/page-heading";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
-import { ownerGate, requireOwner } from "@/lib/auth/session";
+import { StaffShell } from "@/components/staff-shell";
+import { staffGate, requireStaff } from "@/lib/auth/session";
 import { lastSignInTexts, listInvestors } from "@/lib/investors/list";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Investors", robots: { index: false } };
 
 export default async function InvestorsPage() {
-  const gate = await ownerGate();
-  if (gate.step !== "ready") return <OwnerEntrance area="/investors" step={gate.step} />;
-  const owner = await requireOwner("/investors");
-  const [investors, lastSignIn] = await Promise.all([listInvestors(), lastSignInTexts(owner)]);
+  const gate = await staffGate();
+  if (gate.step !== "ready") return <StaffEntrance area="/investors" step={gate.step} />;
+  const staff = await requireStaff("/investors");
+  const investors = await listInvestors();
+  const lastSignIn = await lastSignInTexts(staff, investors);
 
   return (
-    <PrivateShell area="Investor management" menu={ownerMenu} current="/investors" logOutTo="/investors">
+    <StaffShell area="Investor management" current="/investors" logOutTo="/investors">
       <PageHeading title="Investors" />
       <div className="mt-10 flex flex-wrap gap-3">
         <ButtonLink href="/investors/new">Add an investor</ButtonLink>
@@ -57,6 +58,6 @@ export default async function InvestorsPage() {
           ))}
         </ul>
       )}
-    </PrivateShell>
+    </StaffShell>
   );
 }

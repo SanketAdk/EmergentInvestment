@@ -3,9 +3,9 @@ import { AuthenticatorList } from "@/components/auth/authenticator-list";
 import { AuthenticatorSetup } from "@/components/auth/authenticator-setup";
 import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { PageHeading } from "@/components/page-heading";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { listAuthenticators, mostAuthenticators } from "@/lib/auth/authenticator";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your account", robots: { index: false } };
@@ -15,11 +15,11 @@ const fullDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kathmandu",
 });
 
-export default async function OwnerAccountPage() {
-  await requireOwner("/admin");
+export default async function StaffAccountPage() {
+  await requireStaff("/admin");
   const authenticators = await listAuthenticators();
   return (
-    <PrivateShell area="Owner" menu={ownerMenu} current="/admin/account" logOutTo="/admin">
+    <StaffShell area="Your account" current="/admin/account" logOutTo="/admin">
       <PageHeading title="Your account" />
       <div className="mt-12 space-y-16">
         <section className="space-y-6">
@@ -42,6 +42,6 @@ export default async function OwnerAccountPage() {
           <ChangePasswordForm area="/admin" />
         </section>
       </div>
-    </PrivateShell>
+    </StaffShell>
   );
 }

@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { PageHeading } from "@/components/page-heading";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { SettingsForms } from "@/components/settings/settings-forms";
 import { TextLink } from "@/components/text-link";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 import { readSettings } from "@/lib/settings/save";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 
 export default async function SettingsPage() {
-  await requireOwner("/admin");
+  await requireStaff("/admin");
   const settings = await readSettings();
   return (
-    <PrivateShell area="Site management" menu={ownerMenu} current="/admin" logOutTo="/admin">
+    <StaffShell area="Site management" current="/admin" logOutTo="/admin">
       <TextLink href="/admin">Website</TextLink>
       <div className="mt-4">
         <PageHeading title="Settings" />
@@ -21,6 +21,6 @@ export default async function SettingsPage() {
       <div className="mt-10">
         <SettingsForms {...settings} />
       </div>
-    </PrivateShell>
+    </StaffShell>
   );
 }

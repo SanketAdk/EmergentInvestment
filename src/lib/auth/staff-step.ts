@@ -1,4 +1,4 @@
-export type OwnerStep = "login" | "code" | "password" | "setup" | "ready" | "unavailable";
+export type StaffStep = "login" | "code" | "password" | "setup" | "ready" | "unavailable";
 
 type Facts = {
   passedCode: boolean;
@@ -8,7 +8,7 @@ type Facts = {
 };
 
 /** What a signed-in owner must do next. The code always comes first. */
-export function ownerStep({ passedCode, mustChangePassword, authenticators }: Facts): OwnerStep {
+export function staffStep({ passedCode, mustChangePassword, authenticators }: Facts): StaffStep {
   if (!passedCode && authenticators > 0) return "code";
   if (mustChangePassword) return "password";
   return passedCode ? "ready" : "setup";

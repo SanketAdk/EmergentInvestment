@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { lit, queryRows, runSql, visitorClient } from "../../scripts/local-supabase.mts";
+import { changeProfile, lit, queryRows, runSql, visitorClient } from "../../scripts/local-supabase.mts";
 import { samplePdf } from "../../scripts/sample-pdf.mts";
 import {
   admin,
@@ -102,8 +102,7 @@ beforeAll(async () => {
   asOwner = (await signInWithAuthenticator(owner)).reader;
   clients["owner with the authenticator step"] = asOwner;
   clients["owner without the authenticator step"] = (await signIn(owner)).reader;
-  const { error } = await admin.from("profiles").update({ status: "disabled" }).eq("id", disabled.id);
-  if (error) throw error;
+  changeProfile(disabled.id, { status: "disabled" });
 });
 
 afterAll(async () => {

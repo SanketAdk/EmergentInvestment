@@ -105,3 +105,44 @@ export function randomPassword(): string {
   const from = (set: string) => set.charAt(randomInt(set.length));
   return from(letters) + from(digits) + Array.from({ length: 18 }, () => from(letters + digits)).join("");
 }
+
+export type NewProfile = {
+  id: string;
+  role: "superadmin" | "owner" | "employee" | "investor";
+  name: string;
+  username?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  status?: "active" | "disabled";
+  mustChange?: boolean;
+};
+
+/**
+ * Adds a profile for a test, as the database owner. Only the limit on the number
+ * of staff is off, and only inside this one transaction: a computer that already
+ * has an owner must be able to run the tests. The limit has tests of its own.
+ */
+export function insertProfile(person: NewProfile): void {
+  const { id, role, name, username = null, email = null, phone = null } = person;
+  const { status = "active", mustChange = false } = person;
+  runSql(`
+    begin;
+    alter table public.profiles disable trigger profiles_limit_staff;
+    insert into public.profiles
+      (id, role, full_name, username, email, phone, status, must_change_password)
+    values (${[id, role, name, username, email, phone, status].map(lit).join(", ")}, ${mustChange});
+    alter table public.profiles enable trigger profiles_limit_staff;
+    commit;
+  `);
+}
+
+/** Changes a profile past every rule but the limit and the checks of the table. */
+export function changeProfile(id: string, change: { status?: string; must_change_password?: boolean }): void {
+  const values = Object.entries(change).map(([column, value]) => `${column} = ${lit(String(value))}`);
+  runSql(`update public.profiles set ${values.join(", ")} where id = ${lit(id)};`);
+}
+
+/** Switches only the limit on the number of staff, for a test that adds one on the site. */
+export function limitStaff(on: boolean): void {
+  runSql(`alter table public.profiles ${on ? "enable" : "disable"} trigger profiles_limit_staff;`);
+}

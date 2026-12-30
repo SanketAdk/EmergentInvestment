@@ -4,10 +4,12 @@ import { actionLabels } from "./labels";
 import { activityFilter, startOfDay } from "./list";
 
 describe("the activity log", () => {
-  it("has words for every action that is ever written", () => {
-    const written = ["src/lib/activity-log.ts", "scripts/create-owner.mts", "scripts/reset-authenticator.mts"]
+  it("has words for every action that is ever written, also by the old scripts", () => {
+    const written = ["src/lib/activity-log.ts", "src/lib/auth/actions.ts"]
       .flatMap((file) => [...readFileSync(file, "utf8").matchAll(/"([a-z]+\.[a-z-]+)"/g)])
       .map((match) => match[1]);
+    const before = ["created", "password-changed", "authenticator-added", "authenticator-removed", "authenticator-reset"];
+    for (const name of before) written.push(`owner.${name}`);
     expect(new Set(written)).toEqual(new Set(Object.keys(actionLabels)));
   });
 

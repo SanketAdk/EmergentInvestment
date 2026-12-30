@@ -1,18 +1,21 @@
 // Fills the LOCAL database with obviously fake people and research.
 // Safe to run again: it replaces its own sample data and touches nothing else.
 import { randomUUID } from "node:crypto";
-import { adminClient, lit, queryRows, randomPassword, runSql } from "./local-supabase.mts";
+import { adminClient, insertProfile, lit, queryRows, randomPassword, runSql } from "./local-supabase.mts";
 import { samplePdf } from "./sample-pdf.mts";
 
 type Person = {
   name: string;
-  role: "owner" | "investor";
+  role: "superadmin" | "owner" | "employee" | "investor";
+  username?: string;
   email: string | null;
   phone: string | null;
   mustChange: boolean;
 };
 
 const people: Person[] = [
+  { name: "Sample Superadmin", role: "superadmin", username: "sample.superadmin", email: null, phone: null, mustChange: false },
+  { name: "Sample Employee", role: "employee", username: "sample.employee", email: null, phone: null, mustChange: false },
   { name: "Sample Owner", role: "owner", email: "owner@example.com", phone: null, mustChange: false },
   { name: "Sample Investor One", role: "investor", email: "one@example.com", phone: null, mustChange: false },
   { name: "Sample Investor Two", role: "investor", email: null, phone: "+9770000000002", mustChange: false },
@@ -48,7 +51,7 @@ const ids = new Map<string, string>();
 for (const person of people) {
   const id = randomUUID();
   const password = randomPassword();
-  // Investors sign in to Auth with an internal address. The owner keeps their own.
+  // People sign in to Auth with an internal address. The first owner keeps their own.
   const loginEmail =
     person.role === "owner" && person.email ? person.email : `${id}@logins.emergentinvestment.com`;
   const created = await admin.auth.admin.createUser({
@@ -59,17 +62,9 @@ for (const person of people) {
     app_metadata: { sample_data: true },
   });
   if (created.error) throw created.error;
-  const { error } = await admin.from("profiles").insert({
-    id,
-    role: person.role,
-    full_name: person.name,
-    email: person.email,
-    phone: person.phone,
-    must_change_password: person.mustChange,
-  });
-  if (error) throw error;
+  insertProfile({ ...person, id });
   ids.set(person.name, id);
-  console.log(`${person.name}: ${person.email ?? person.phone}  password: ${password}`);
+  console.log(`${person.name}: ${person.username ?? person.email ?? person.phone}  password: ${password}`);
 }
 
 const owner = lit(ids.get("Sample Owner") ?? null);

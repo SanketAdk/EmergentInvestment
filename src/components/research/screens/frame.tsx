@@ -4,7 +4,7 @@ import { StillLinks } from "@/components/pages/still-links";
 import { PrivateShell, portalMenu } from "@/components/private-shell";
 import { portalList, ReadingView } from "@/components/research/reading-view";
 import { LiveShellOrLogin } from "@/components/live-shell";
-import { ownerGate } from "@/lib/auth/session";
+import { staffGate } from "@/lib/auth/session";
 import { privateImages } from "@/lib/images/draft-images";
 import { privateFile } from "@/lib/images/private-file";
 import type { Area } from "@/lib/research/area";
@@ -21,8 +21,8 @@ type Props = {
 
 /** Only what the preview shows in its frame: a saved version, drawn as its readers would see it. */
 export async function FrameScreen({ area, params, searchParams }: Props) {
-  // Not requireOwner(): the login page refuses to open in a frame.
-  const gate = await ownerGate();
+  // Not requireStaff(): the login page refuses to open in a frame.
+  const gate = await staffGate();
   if (gate.step !== "ready") {
     return <p className="p-8 font-bold">You have been logged out. Log in again to see the preview.</p>;
   }

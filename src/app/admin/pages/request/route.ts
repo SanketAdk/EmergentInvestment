@@ -1,4 +1,4 @@
-import { refuseUnlessOwner } from "@/lib/auth/owner-request";
+import { refuseUnlessStaff } from "@/lib/auth/staff-request";
 import { command, type Reply } from "@/lib/pages/commands";
 import { runCommand } from "@/lib/pages/run-command";
 
@@ -17,7 +17,7 @@ const answer = (reply: Reply, code = status[reply.result]) => Response.json(repl
  * whose session has ended keeps what was typed.
  */
 export async function POST(request: Request): Promise<Response> {
-  const refusal = await refuseUnlessOwner(request);
+  const refusal = await refuseUnlessStaff(request);
   if (refusal) return refusal;
 
   const parsed = command.safeParse(await request.json().catch(() => null));

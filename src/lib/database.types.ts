@@ -89,14 +89,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"phone": string | null,"role": string,"status": string,"updated_at": string
+                    "created_at": string,"email": string | null,"full_name": string,"id": string,"must_change_password": boolean,"phone": string | null,"role": string,"status": string,"updated_at": string,"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"phone"?: string | null,"role": string,"status"?: string,"updated_at"?: string
+                    "created_at"?: string,"email"?: string | null,"full_name": string,"id": string,"must_change_password"?: boolean,"phone"?: string | null,"role": string,"status"?: string,"updated_at"?: string,"username"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"phone"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string
+                    "created_at"?: string,"email"?: string | null,"full_name"?: string,"id"?: string,"must_change_password"?: boolean,"phone"?: string | null,"role"?: string,"status"?: string,"updated_at"?: string,"username"?: string | null
                   }
                   Relationships: [
                     
@@ -205,8 +205,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "begin_login_attempt":
+            "add_investor":
+{ Args: { "new_email": string,"new_id": string,"new_name": string,"new_phone": string }; Returns: undefined
+                           },
+"add_staff":
+{ Args: { "new_email": string,"new_id": string,"new_name": string,"new_role": string,"new_username": string }; Returns: undefined
+                           },
+"begin_login_attempt":
 { Args: { "account_hash": string,"ip_hash": string }; Returns: boolean
+                           },
+"begin_reset":
+{ Args: { "remove_authenticators": boolean,"target": string }; Returns: undefined
                            },
 "clear_login_attempts":
 { Args: { "account_hash": string,"ip_hash": string }; Returns: undefined
@@ -217,6 +226,18 @@ isOneToOne: false
 "create_publication":
 { Args: { "new_content": Json,"new_kind": string,"new_slug": string,"new_visibility": string }; Returns: string
                            },
+"create_superadmin":
+{ Args: { "new_email": string,"new_id": string,"new_name": string,"new_username": string }; Returns: undefined
+                           },
+"delete_account":
+{ Args: { "target": string }; Returns: undefined
+                           },
+"edit_investor":
+{ Args: { "new_email": string,"new_name": string,"new_phone": string,"target": string }; Returns: undefined
+                           },
+"edit_staff":
+{ Args: { "new_email": string,"new_name": string,"new_username": string,"target": string }; Returns: undefined
+                           },
 "end_sessions":
 { Args: { "user_id": string }; Returns: undefined
                            },
@@ -224,6 +245,17 @@ isOneToOne: false
 { Args: { "images": (string)[] }; Returns: {
               "title": string
             }[]
+                           },
+"find_login":
+{ Args: { "by_kind": string,"by_value": string }; Returns: {
+              "id": string,"login_address": string,"role": string,"status": string
+            }[]
+                           },
+"finish_reset":
+{ Args: { "target": string }; Returns: undefined
+                           },
+"hand_over_ownership":
+{ Args: { "new_owner": string,"old_owner": string,"old_owner_username": string }; Returns: undefined
                            },
 "image_uses":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -235,11 +267,17 @@ isOneToOne: false
               "place": string,"title": string
             }[]
                            },
+"password_was_changed":
+{ Args: { "target": string }; Returns: undefined
+                           },
 "publish_page":
 { Args: { "opened_revision": string,"target_page": string }; Returns: undefined
                            },
 "publish_publication":
 { Args: { "opened_revision": string,"target_publication": string }; Returns: undefined
+                           },
+"reset_manager":
+{ Args: { "remove_authenticators": boolean,"target": string }; Returns: undefined
                            },
 "save_menu":
 { Args: { "new_menu": Json,"opened": string,"page_labels": Json,"removed_pages": (string)[] }; Returns: string
@@ -252,6 +290,9 @@ isOneToOne: false
                            },
 "send_message":
 { Args: { "ip_hash": string,"message_body": string,"message_subject": string,"sender_email": string,"sender_name": string }; Returns: boolean
+                           },
+"set_account_status":
+{ Args: { "new_status": string,"target": string }; Returns: undefined
                            },
 "set_publication_address":
 { Args: { "new_slug": string,"target_publication": string }; Returns: undefined

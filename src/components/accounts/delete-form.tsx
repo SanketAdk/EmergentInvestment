@@ -4,17 +4,25 @@ import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
-import { removeInvestor } from "@/lib/investors/actions";
+import type { FormState } from "@/lib/auth/types";
 
-export function DeleteInvestorForm({ id, name }: { id: string; name: string }) {
-  const [state, action, working] = useActionState(removeInvestor, {});
+type Props = {
+  id: string;
+  name: string;
+  label: string;
+  /** The server action. It checks the caller itself. */
+  remove: (state: FormState, form: FormData) => Promise<FormState>;
+};
+
+export function DeleteForm({ id, name, label, remove }: Props) {
+  const [state, action, working] = useActionState(remove, {});
   return (
     <form action={action} className="space-y-8">
       <FormMessage state={state} />
       <input type="hidden" name="id" value={id} />
       <FormField
         name="confirmName"
-        label="Type the investor's name to delete the account"
+        label={label}
         hint={name}
         autoComplete="off"
         error={state.fields?.confirmName}

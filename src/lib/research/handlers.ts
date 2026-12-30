@@ -1,6 +1,6 @@
 import "server-only";
 import { after } from "next/server";
-import { refuseUnlessOwner } from "@/lib/auth/owner-request";
+import { refuseUnlessStaff } from "@/lib/auth/staff-request";
 import type { Area } from "./area";
 import { cleanUpPdfs } from "./clean-up-pdfs";
 import { command, type Reply } from "./commands";
@@ -29,7 +29,7 @@ const answer = (reply: Reply, code = commandStatus[reply.result]) =>
 export const commandHandler =
   (area: Area) =>
   async (request: Request): Promise<Response> => {
-    const refusal = await refuseUnlessOwner(request);
+    const refusal = await refuseUnlessStaff(request);
     if (refusal) return refusal;
 
     const parsed = command.safeParse(await request.json().catch(() => null));
@@ -55,7 +55,7 @@ const uploadStatus: Record<PdfReply["result"], number> = {
 export const uploadHandler =
   (area: Area) =>
   async (request: Request): Promise<Response> => {
-    const refusal = await refuseUnlessOwner(request);
+    const refusal = await refuseUnlessStaff(request);
     if (refusal) return refusal;
 
     const parsed = pdfRequest.safeParse(await request.json().catch(() => null));

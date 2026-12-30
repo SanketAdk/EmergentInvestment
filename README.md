@@ -39,8 +39,8 @@ Use `localhost` and not 127.0.0.1, in Chrome or Firefox. The login cookies are m
 | `npm run db:seed` | adds obviously fake people and research, and prints their passwords once |
 | `npm run db:types` | regenerates the TypeScript types from the local database |
 | `npm run test:access` | proves who can read what, against local Supabase |
-| `npm run owner:create` | creates the first owner in the project named in `.env.local` |
-| `npm run owner:reset` | for an owner who has lost every authenticator |
+| `npm run superadmin:create` | creates the superadmin in the project named in `.env.local` |
+| `npm run staff:reset` | for a superadmin or owner who has lost their password or every authenticator |
 | `npm run build`, `npm run start` | production build, then serve it |
 
 This repository is public. Never commit secrets, real investor details or exclusive research.

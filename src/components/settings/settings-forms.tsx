@@ -3,7 +3,7 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/button";
 import { FormField, TextAreaField } from "@/components/form-field";
-import { useHydrated } from "@/components/investors/hydrated";
+import { useHydrated } from "@/components/accounts/hydrated";
 import { Notice } from "@/components/notice";
 import { useAskBeforeLeaving } from "@/components/pages/ask-before-leaving";
 import { ImageUpload } from "@/components/pages/image-upload";

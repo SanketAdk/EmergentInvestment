@@ -14,9 +14,9 @@ import {
 import { userClient } from "@/lib/supabase/user-client";
 import { visitorAddress } from "@/lib/supabase/visitor-address";
 import { checkPassword } from "./check-password";
-import { parseIdentifier } from "./identifier";
+import { parseIdentifier, parseStaffIdentifier } from "./identifier";
 import { attemptKeys, typedAccount } from "./throttle";
-import type { Role } from "./types";
+import { type Entrance, isStaffRole } from "./types";
 
 export type SignInResult = "ok" | "incorrect" | "wait" | "unavailable";
 
@@ -28,15 +28,16 @@ const details = z.object({
 /** Supabase answers sooner for an unknown account, so every failure takes at least this long. */
 const slowestAnswerMs = 1000;
 
-const mayUse = (profile: LoginProfile | null, role: Role): profile is LoginProfile =>
-  profile?.role === role && profile.status === "active";
+const mayUse = (profile: LoginProfile | null, entrance: Entrance): profile is LoginProfile =>
+  profile?.status === "active" &&
+  (entrance === "staff" ? isStaffRole(profile.role) : profile.role === "investor");
 
 /** The same steps for both entrances. A failure never sets a cookie or says why. */
-export async function signIn(role: Role, input: unknown): Promise<SignInResult> {
+export async function signIn(entrance: Entrance, input: unknown): Promise<SignInResult> {
   const started = performance.now();
   let result: SignInResult;
   try {
-    result = await attempt(role, input);
+    result = await attempt(entrance, input);
   } catch (error) {
     console.error("A login failed:", safeReason(error));
     result = "unavailable";
@@ -48,34 +49,27 @@ export async function signIn(role: Role, input: unknown): Promise<SignInResult> 
   return result;
 }
 
-async function attempt(role: Role, input: unknown): Promise<SignInResult> {
+async function attempt(entrance: Entrance, input: unknown): Promise<SignInResult> {
   const parsed = details.safeParse(input);
   if (!parsed.success) return "incorrect";
   const { identifier: typed, password } = parsed.data;
 
   const address = visitorAddress(await headers());
-  const keys = attemptKeys(`${role}-login`, typedAccount(typed), address);
+  const keys = attemptKeys(`${entrance}-login`, typedAccount(typed), address);
   if (!(await beginAttempt(keys))) return "wait";
 
-  // The owner signs in with an email address only.
-  const identifier = parseIdentifier(typed);
-  const profile =
-    identifier && (role === "investor" || identifier.kind === "email")
-      ? await findLoginProfile(identifier.kind, identifier.value)
-      : null;
-  const allowed = mayUse(profile, role);
+  const identifier = entrance === "staff" ? parseStaffIdentifier(typed) : parseIdentifier(typed);
+  const profile = identifier && (await findLoginProfile(identifier.kind, identifier.value));
+  const allowed = mayUse(profile, entrance);
 
   // For anyone else, ask about an account that does not exist: the same work,
   // and no session is ever opened that would have to be closed again.
-  const loginEmail =
-    allowed && role === "owner" && profile.email
-      ? profile.email
-      : internalAddress(allowed ? profile.id : randomUUID());
+  const loginEmail = allowed ? profile.loginAddress : internalAddress(randomUUID());
   const checked = await checkPassword(loginEmail, password, address);
   if (checked.result !== "correct") return checked.result;
 
   // The account may have been disabled in the meantime.
-  if (!allowed || !mayUse(await findLoginProfile("id", profile.id), role)) {
+  if (!allowed || !mayUse(await findLoginProfile("id", profile.id), entrance)) {
     await checked.discard();
     return "incorrect";
   }

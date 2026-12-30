@@ -25,7 +25,7 @@ Read sections 5 and 10 of `docs/SPEC.md` first. Show Rabin the schema and polici
 ## Rules
 
 - Local database only. Never link, push to or reset a remote project. Rabin applies remote migrations, from a checklist you give.
-- Never `select *` on `publications`, not even as the owner: it asks for `created_by` and is refused. List the columns.
+- Never `select *` on `publications`, not even as staff: it asks for `created_by` and is refused. List the columns.
 - The secret key has no access to `publications` or `publication_access`. Do not grant it any.
 - Roles come from `profiles`, never from user metadata.
 - Drafts never share a row with live content. Row Level Security works on whole rows.

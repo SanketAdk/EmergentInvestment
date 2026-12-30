@@ -1,4 +1,4 @@
-// Shared by create-owner.mts and reset-authenticator.mts. Rabin runs both by
+// Shared by create-superadmin.mts and reset-staff.mts. Rabin runs both by
 // hand. They work on the project named in the environment, local or hosted.
 import { createInterface } from "node:readline/promises";
 import { createClient } from "@supabase/supabase-js";

@@ -4,19 +4,19 @@ import { POST as change } from "@/app/admin/research/request/route";
 import { POST as upload } from "@/app/admin/research/upload/route";
 import { POST as changeExclusive } from "@/app/investors/research/request/route";
 import { POST as uploadExclusive } from "@/app/investors/research/upload/route";
-import { ownerGate } from "@/lib/auth/session";
+import { staffGate } from "@/lib/auth/session";
 import { runPdfRequest } from "./pdf-upload";
 import { runCommand } from "./run-command";
 
 const after = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({ after }));
-vi.mock("@/lib/auth/session", () => ({ ownerGate: vi.fn() }));
+vi.mock("@/lib/auth/session", () => ({ staffGate: vi.fn() }));
 vi.mock("./run-command", () => ({ runCommand: vi.fn() }));
 vi.mock("./pdf-upload", () => ({ runPdfRequest: vi.fn() }));
 vi.mock("./clean-up-pdfs", () => ({ cleanUpPdfs: vi.fn() }));
 
-type Gate = Awaited<ReturnType<typeof ownerGate>>;
-const gate = vi.mocked(ownerGate);
+type Gate = Awaited<ReturnType<typeof staffGate>>;
+const gate = vi.mocked(staffGate);
 const run = vi.mocked(runCommand);
 const runPdf = vi.mocked(runPdfRequest);
 

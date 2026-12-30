@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { lit, queryRows } from "../../scripts/local-supabase.mts";
 import { totpCode } from "../../tests/access/totp.mts";
+import { type Call, record, recordHere, send } from "./calls.mts";
 import {
   createPerson,
   enterCode,
@@ -21,50 +22,6 @@ import {
 
 test.beforeAll(removePeople);
 test.afterAll(removePeople);
-
-type Call = { path: string; headers: Record<string, string>; body: string };
-
-const kept = ["next-action", "next-router-state-tree", "content-type", "accept"];
-
-/** Opens a page and records what a button there would send, and stops it. */
-async function record(page: Page, path: string, press: () => Promise<void>): Promise<Call> {
-  await page.goto(path, { waitUntil: "networkidle" });
-  return recordHere(page, press, "stop");
-}
-
-async function recordHere(
-  page: Page,
-  press: () => Promise<void>,
-  then: "stop" | "let through",
-): Promise<Call> {
-  const caught = new Promise<Call>((resolve) => {
-    void page.route("**/*", async (route) => {
-      const request = route.request();
-      const headers = request.headers();
-      if (request.method() !== "POST" || !headers["next-action"]) return route.fallback();
-      resolve({
-        path: new URL(request.url()).pathname,
-        headers: Object.fromEntries(kept.flatMap((name) => (headers[name] ? [[name, headers[name]]] : []))),
-        // One character per byte.
-        body: request.postDataBuffer()?.toString("latin1") ?? "",
-      });
-      return then === "stop" ? route.abort() : route.continue();
-    });
-  });
-  await press();
-  const call = await caught;
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  return call;
-}
-
-/** Sends a recorded call with this browser's own cookies, or with none. */
-async function send(page: Page, call: Call): Promise<string> {
-  return page.evaluate(async ({ path, headers, body }) => {
-    const bytes = Uint8Array.from(body, (character) => character.charCodeAt(0));
-    const response = await fetch(path, { method: "POST", headers, body: bytes, redirect: "manual" });
-    return response.text();
-  }, call);
-}
 
 /** Everything these calls could change. */
 function everything(owner: Person, investor: Person): unknown {
@@ -186,7 +143,7 @@ test("authenticators change only after the code, are logged, and the last one st
   await owner.getByRole("button", { name: "Remove Authenticator 2" }).click();
   await expect(owner.getByText("Authenticator 2 is removed.")).toBeVisible();
   await expect(owner.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
-  expect(loggedActions(second.id)).toEqual(["owner.authenticator-removed"]);
+  expect(loggedActions(second.id)).toEqual(["own.authenticator-removed"]);
   const last = { ...remove, body: remove.body.replaceAll(second.id, first.id) };
   await refused(last, { owner });
 
@@ -207,7 +164,7 @@ test("authenticators change only after the code, are logged, and the last one st
   const added = queryRows<{ id: string }>(
     `select id from auth.mfa_factors where user_id = ${lit(person.id)} and friendly_name = 'Authenticator 2'`,
   )[0];
-  expect(loggedActions(added?.id ?? "")).toEqual(["owner.authenticator-added"]);
+  expect(loggedActions(added?.id ?? "")).toEqual(["own.authenticator-added"]);
 
   // Removing it on the same page brings the button back, and not the old key.
   await owner.getByRole("button", { name: "Remove Authenticator 2" }).click();

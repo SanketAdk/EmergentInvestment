@@ -3,10 +3,17 @@
 import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { FormMessage } from "@/components/form-message";
-import { changeInvestorStatus } from "@/lib/investors/actions";
+import type { FormState } from "@/lib/auth/types";
 
-export function StatusForm({ id, disabled }: { id: string; disabled: boolean }) {
-  const [state, action, working] = useActionState(changeInvestorStatus, {});
+type Props = {
+  id: string;
+  disabled: boolean;
+  /** The server action. It checks the caller itself. */
+  change: (state: FormState, form: FormData) => Promise<FormState>;
+};
+
+export function StatusForm({ id, disabled, change }: Props) {
+  const [state, action, working] = useActionState(change, {});
   return (
     <form action={action} className="space-y-8">
       <FormMessage state={state} />

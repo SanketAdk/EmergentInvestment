@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ownerGate } from "@/lib/auth/session";
+import { staffGate } from "@/lib/auth/session";
 import { pdfFileName } from "@/lib/research/file-name";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
@@ -73,7 +73,7 @@ async function image(client: Client, id: string): Promise<Found | null> {
 
 /** One uploaded PDF, by its own id, for the owner while editing. */
 async function draftPdf(client: Client, id: string): Promise<Found | null> {
-  if ((await ownerGate()).step !== "ready") return null;
+  if ((await staffGate()).step !== "ready") return null;
   const { data, error } = await client
     .from("pdf_files")
     .select("path, publications(title)")

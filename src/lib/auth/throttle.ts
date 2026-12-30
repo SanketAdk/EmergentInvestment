@@ -5,7 +5,7 @@ import { setting } from "@/lib/supabase/settings";
 import { parseIdentifier } from "./identifier";
 
 /** What is being guessed. Each has its own count. */
-type Purpose = "investor-login" | "owner-login" | "code" | "current-password";
+type Purpose = "investor-login" | "staff-login" | "code" | "current-password";
 
 /** Keyed, because a plain hash of a phone number is easy to reverse. */
 export function attemptKeys(purpose: Purpose, account: string, address: string | null): AttemptKeys {

@@ -3,6 +3,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { type Browser, type BrowserContext, expect, type Page } from "@playwright/test";
 import {
   adminClient,
+  insertProfile,
   lit,
   queryRows,
   randomPassword,
@@ -17,6 +18,8 @@ export type Person = {
   name: string;
   email: string;
   phone: string;
+  /** Staff have one. */
+  username: string;
   password: string;
   /** One key per registered authenticator. */
   keys: string[];
@@ -43,13 +46,14 @@ export function removePeople(): void {
 }
 
 export async function createPerson(
-  role: "owner" | "investor",
-  { mustChange = false, authenticators = role === "owner" ? 1 : 0 } = {},
+  role: "superadmin" | "owner" | "employee" | "investor",
+  { mustChange = false, authenticators = role === "investor" ? 0 : 1 } = {},
 ): Promise<Person> {
   const admin = adminClient();
   const id = randomUUID();
   const contact = fakeContact();
-  const person: Person = { id, ...contact, password: randomPassword(), keys: [] };
+  const username = `e2e${id.replaceAll("-", "").slice(0, 20)}`;
+  const person: Person = { id, ...contact, username, password: randomPassword(), keys: [] };
   const loginEmail = role === "owner" ? person.email : `${id}@logins.emergentinvestment.com`;
 
   const created = await admin.auth.admin.createUser({
@@ -59,15 +63,15 @@ export async function createPerson(
     email_confirm: true,
   });
   if (created.error) throw created.error;
-  const { error } = await admin.from("profiles").insert({
+  insertProfile({
     id,
     role,
-    full_name: person.name,
+    name: person.name,
+    username: role === "investor" ? null : username,
     email: person.email,
     phone: person.phone,
-    must_change_password: mustChange,
+    mustChange,
   });
-  if (error) throw error;
 
   if (authenticators > 0) {
     const client = visitorClient();
@@ -102,7 +106,7 @@ export async function newVisitor(browser: Browser): Promise<Page> {
 
 export async function logIn(page: Page, path: string, name: string, password: string) {
   await page.goto(path);
-  await page.getByLabel(/^Email/).fill(name);
+  await page.getByLabel(/^(Email|Username)/).fill(name);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
 }
@@ -119,6 +123,7 @@ export async function investorPage(browser: Browser, person: Person): Promise<Pa
   return page;
 }
 
+/** For any member of staff. */
 export async function ownerPage(browser: Browser, owner: Person): Promise<Page> {
   const page = await newVisitor(browser);
   await logIn(page, "/investors", owner.email, owner.password);

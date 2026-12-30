@@ -1,7 +1,6 @@
 import { z } from "zod";
+import type { InvestorDetails } from "@/lib/accounts/change";
 import { normalizeEmail, normalizePhone } from "@/lib/auth/identifier";
-
-export type InvestorDetails = { full_name: string; email: string | null; phone: string | null };
 
 /** An empty field becomes null. Anything else must be readable. */
 const contact = (normalize: (text: string) => string | null, message: string) =>

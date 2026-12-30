@@ -120,6 +120,7 @@ test("every screen: names, headings, contrast, sizes, and nothing private is sto
   test.setTimeout(240_000);
   const { page: owner } = await newOwner(browser);
   const investor = await createPerson("investor");
+  const employee = await createPerson("employee");
   const mark = randomUUID().slice(0, 8);
 
   const open = address("open");
@@ -148,6 +149,7 @@ test("every screen: names, headings, contrast, sizes, and nothing private is sto
       "/admin", "/admin/account", "/admin/pages", "/admin/pages/new", `/admin/pages/${page}`,
       `/admin/pages/${page}/settings`, `/admin/pages/${page}/history`, `/admin/pages/${page}/preview`,
       "/admin/menu", "/admin/messages", "/admin/settings", "/admin/media", "/admin/activity",
+      "/admin/staff", "/admin/staff/new", `/admin/staff/${employee.id}`,
       "/admin/research", "/admin/research/new", `/admin/research/${id}`, `/admin/research/${id}/settings`,
       `/admin/research/${id}/history`, `/admin/research/${id}/preview`,
       "/investors", "/investors/new", `/investors/${investor.id}`, "/investors/research", "/investors/research/new",

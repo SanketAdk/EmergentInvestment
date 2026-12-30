@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeading } from "@/components/page-heading";
 import { PreviewFrame } from "@/components/pages/preview-frame";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
-import { requireOwner } from "@/lib/auth/session";
+import { StaffShell } from "@/components/staff-shell";
+import { requireStaff } from "@/lib/auth/session";
 import { findPage, findVersion } from "@/lib/pages/read";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ type Props = {
 const link = "inline-block py-1 underline decoration-2 underline-offset-4 hover:decoration-4";
 
 export default async function PreviewPage({ params, searchParams }: Props) {
-  await requireOwner("/admin");
+  await requireStaff("/admin");
   const id = z.uuid().safeParse((await params).id);
   const version = z.uuid().optional().safeParse((await searchParams).version);
   const page = id.success && version.success ? await findPage(id.data) : null;
@@ -29,7 +29,7 @@ export default async function PreviewPage({ params, searchParams }: Props) {
   const editor = `/admin/pages/${page.id}`;
   const frame = `${editor}/frame${version.data ? `?version=${version.data}` : ""}`;
   return (
-    <PrivateShell area="Site management" menu={ownerMenu} current="/admin" logOutTo="/admin">
+    <StaffShell area="Site management" current="/admin" logOutTo="/admin">
       {/* Full page loads, so that the editor always opens the newest version. */}
       <div className="flex flex-wrap gap-x-6">
         <a href={editor} className={link}>
@@ -48,6 +48,6 @@ export default async function PreviewPage({ params, searchParams }: Props) {
         </PageHeading>
       </div>
       <PreviewFrame address={frame} />
-    </PrivateShell>
+    </StaffShell>
   );
 }

@@ -25,17 +25,17 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 |---|---|---|
 | Public site | everyone | `/` |
 | Investor portal | investors | `/login`, then `/portal` |
-| Site management | owner | `/admin` |
-| Investor management | owner | `/investors` |
+| Site management | staff | `/admin` |
+| Investor management | staff | `/investors` |
 
-`/investors` belongs to the OWNER; investors never use it. Nothing public links to `/admin` or `/investors`.
+Staff are the superadmin, the owner and up to three employees. Managers are the superadmin and the owner: only they open `/admin/staff` and the activity log. `/investors` belongs to the STAFF; investors never use it. Nothing public links to `/admin` or `/investors`.
 
 ## Security rules
 
 1. The database decides. RLS on every table, no access unless a policy grants it. The server checks too. Hiding a button is never protection.
 2. Roles live in `profiles`, never in user metadata.
-3. The browser never talks to Supabase Auth or the database. Both keys are server-only: no `NEXT_PUBLIC_` key. Cookies are httpOnly, secure, sameSite lax. From browser to Supabase go only signed file links, signed uploads by the owner, and images from the public image bucket. The CSP allows only that Supabase address, for images everywhere and for uploads in `/admin` and `/investors`.
-4. The secret key lives in one server-only module and is used only after the caller is confirmed as owner. Exceptions: login lookup and throttling; checking a password and refreshing a session, only to forward the visitor's address; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if the owner has an authenticator registered); two command-line scripts, to create the first owner and to reset a lost owner authenticator.
+3. The browser never talks to Supabase Auth or the database. Both keys are server-only: no `NEXT_PUBLIC_` key. Cookies are httpOnly, secure, sameSite lax. From browser to Supabase go only signed file links, signed uploads by staff, and images from the public image bucket. The CSP allows only that Supabase address, for images everywhere and for uploads in `/admin` and `/investors`.
+4. The secret key lives in one server-only module and is used only after the caller is confirmed as staff, or as a manager for staff accounts. It cannot write to `profiles`: accounts change only through database functions that run as the signed-in person and compare both roles. Exceptions: login lookup and throttling; checking a password and refreshing a session, only to forward the visitor's address; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if a member of staff has an authenticator registered); two command-line scripts, to create the superadmin and to reset the superadmin or the owner.
 5. Every server action and route handler checks the caller itself, validates input with Zod and returns only what the screen needs.
 6. Private pages are never cached. Public pages are cached and refreshed on publish, except public research (`/insights`, `/documents`), which is made on every visit.
 7. PDFs, public ones included, and images in research or in drafts live in private buckets. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404. PDFs are always sent as a download, named after the title: SPEC section 11 says why.
@@ -54,8 +54,8 @@ npm run db:start | db:stop
 npm run db:reset     from zero, applies every migration
 npm run db:seed      obviously fake people and research
 npm run db:types     regenerates src/lib/database.types.ts
-npm run owner:create creates the first owner, in the project of .env.local
-npm run owner:reset  replaces a lost owner authenticator
+npm run superadmin:create creates the superadmin, in the project of .env.local
+npm run staff:reset  a lost password or authenticator of the superadmin or owner
 ```
 
 `db:start` runs:

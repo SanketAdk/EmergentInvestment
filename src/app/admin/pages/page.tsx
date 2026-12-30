@@ -3,8 +3,8 @@ import { ButtonLink } from "@/components/button";
 import { PageHeading } from "@/components/page-heading";
 import { PageList } from "@/components/pages/page-list";
 import { RefreshSite } from "@/components/pages/refresh-site";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
-import { requireOwner } from "@/lib/auth/session";
+import { StaffShell } from "@/components/staff-shell";
+import { requireStaff } from "@/lib/auth/session";
 import { homeSlug, pathOf } from "@/lib/pages/address";
 import { listPages } from "@/lib/pages/read";
 
@@ -12,10 +12,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pages", robots: { index: false } };
 
 export default async function PagesPage() {
-  await requireOwner("/admin");
+  await requireStaff("/admin");
   const pages = await listPages();
   return (
-    <PrivateShell area="Site management" menu={ownerMenu} current="/admin" logOutTo="/admin">
+    <StaffShell area="Site management" current="/admin" logOutTo="/admin">
       <PageHeading title="Pages" />
       <ButtonLink href="/admin/pages/new" className="mt-8">
         Add a page
@@ -37,6 +37,6 @@ export default async function PagesPage() {
         </p>
         <RefreshSite />
       </section>
-    </PrivateShell>
+    </StaffShell>
   );
 }

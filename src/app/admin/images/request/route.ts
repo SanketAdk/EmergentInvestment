@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { refuseUnlessOwner } from "@/lib/auth/owner-request";
+import { refuseUnlessStaff } from "@/lib/auth/staff-request";
 import { cleanUpImages } from "@/lib/images/clean-up";
 import { type ImageReply, imageRequest } from "@/lib/images/rules";
 import { runImageRequest } from "@/lib/images/upload";
@@ -13,7 +13,7 @@ const status: Record<ImageReply["result"], number> = {
 
 /** Before and after an upload. The file itself never passes through here. */
 export async function POST(request: Request): Promise<Response> {
-  const refusal = await refuseUnlessOwner(request);
+  const refusal = await refuseUnlessStaff(request);
   if (refusal) return refusal;
 
   const parsed = imageRequest.safeParse(await request.json().catch(() => null));

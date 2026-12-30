@@ -1,9 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import type { ReadyOwner } from "@/lib/auth/types";
+import type { ReadyStaff } from "@/lib/auth/types";
 import type { Database } from "@/lib/database.types";
-import type { InvestorDetails } from "@/lib/investors/details";
 import { safeReason } from "./safe-reason";
 import { setting } from "./settings";
 
@@ -24,7 +23,7 @@ function secretClient() {
   });
 }
 
-/** Investors sign in to Supabase with this. Nobody can receive mail there. */
+/** People sign in to Supabase with this. Nobody can receive mail there. */
 export function internalAddress(id: string): string {
   return `${id}@logins.emergentinvestment.com`;
 }
@@ -74,130 +73,68 @@ export async function clearAttempts(keys: AttemptKeys): Promise<void> {
   if (error) console.error("Login attempts were not cleared:", safeReason(error));
 }
 
-export type LoginProfile = { id: string; role: string; status: string; email: string | null };
+export type LoginProfile = { id: string; role: string; status: string; loginAddress: string };
 
 export async function findLoginProfile(
-  by: "id" | "email" | "phone",
+  by: "id" | "email" | "phone" | "username",
   value: string,
 ): Promise<LoginProfile | null> {
   const { data, error } = await secretClient()
-    .from("profiles")
-    .select("id, role, status, email")
-    .eq(by, value)
+    .rpc("find_login", { by_kind: by, by_value: value })
     .maybeSingle();
   if (error) throw error;
-  return data;
+  return data && { id: data.id, role: data.role, status: data.status, loginAddress: data.login_address };
 }
 
 /** Only for the caller's own id, taken from their session, after their new password is set. */
 export async function clearMustChangePassword(ownId: string): Promise<void> {
-  const { error } = await secretClient()
-    .from("profiles")
-    .update({ must_change_password: false })
-    .eq("id", ownId);
+  const { error } = await secretClient().rpc("password_was_changed", { target: ownId });
   if (error) throw error;
 }
 
 // ---------------------------------------------------------------------------
-// Used by the owner. The first argument can only come from requireOwner().
-// Each one touches investor accounts only, never the owner's.
+// Used by staff. The first argument proves that the caller was confirmed.
+// Supabase Auth keeps the logins and passwords, and only this key can make them.
+// Everything else about an account is changed by the database, as the person who
+// is signed in: see src/lib/accounts/change.ts. That is also where the rules are.
 // ---------------------------------------------------------------------------
 
-export type AccountResult = "ok" | "not-found" | "email-taken" | "phone-taken" | "failed";
-
-function accountError(context: string, error: { code?: string; message?: string }): AccountResult {
-  if (error.code === "23505") {
-    return error.message?.includes("phone") ? "phone-taken" : "email-taken";
-  }
-  console.error(`${context}:`, safeReason(error));
-  return "failed";
-}
-
-/** Changes one investor's row. The role filter keeps the owner's row out of reach. */
-async function updateProfile(
-  id: string,
-  change: Partial<InvestorDetails> & { status?: string; must_change_password?: boolean },
-): Promise<AccountResult> {
-  const { data, error } = await secretClient()
-    .from("profiles")
-    .update(change)
-    .eq("id", id)
-    .eq("role", "investor")
-    .select("id")
-    .maybeSingle();
-  if (error) return accountError("An investor was not updated", error);
-  return data ? "ok" : "not-found";
-}
-
-async function endSessions(id: string): Promise<AccountResult> {
-  const { error } = await secretClient().rpc("end_sessions", { user_id: id });
-  return error ? accountError("Sessions were not ended", error) : "ok";
-}
-
-export async function createInvestor(
-  _owner: ReadyOwner,
-  details: InvestorDetails,
-  password: string,
-): Promise<{ result: AccountResult; id: string }> {
-  const client = secretClient();
+/** A login without a profile. It opens nothing until the database has added one. */
+export async function createLogin(_staff: ReadyStaff, password: string): Promise<string | null> {
   const id = randomUUID();
-  const created = await client.auth.admin.createUser({
+  const { error } = await secretClient().auth.admin.createUser({
     id,
     email: internalAddress(id),
     password,
     email_confirm: true,
   });
-  if (created.error) return { result: accountError("An account was not created", created.error), id };
-
-  const { error } = await client
-    .from("profiles")
-    .insert({ id, role: "investor", must_change_password: true, ...details });
-  if (!error) return { result: "ok", id };
-
-  // Without a profile the login opens nothing, but do not leave it behind.
-  const removed = await client.auth.admin.deleteUser(id);
-  if (removed.error) {
-    console.error(`Remove the unused Auth user ${id} by hand:`, safeReason(removed.error));
-  }
-  return { result: accountError("A profile was not created", error), id };
+  if (error) console.error("A login was not created:", safeReason(error));
+  return error ? null : id;
 }
 
-export function updateInvestor(_owner: ReadyOwner, id: string, details: InvestorDetails) {
-  return updateProfile(id, details);
-}
-
-/** In this order, so that a failure halfway never leaves the account more open. */
-export async function issueInvestorPassword(
-  _owner: ReadyOwner,
-  id: string,
-  password: string,
-): Promise<AccountResult> {
-  const flagged = await updateProfile(id, { must_change_password: true });
-  if (flagged !== "ok") return flagged;
-  const { error } = await secretClient().auth.admin.updateUserById(id, { password });
-  if (error) return accountError("A password was not changed", error);
-  return endSessions(id);
-}
-
-export async function setInvestorStatus(
-  _owner: ReadyOwner,
-  id: string,
-  status: "active" | "disabled",
-): Promise<AccountResult> {
-  const updated = await updateProfile(id, { status });
-  if (updated !== "ok" || status === "active") return updated;
-  return endSessions(id);
-}
-
-/** The profile, its grants and its sessions go with the Auth user. */
-export async function deleteInvestor(_owner: ReadyOwner, id: string): Promise<AccountResult> {
-  if ((await findLoginProfile("id", id))?.role !== "investor") return "not-found";
+/** Takes back a login that the database did not want. */
+export async function removeUnusedLogin(_staff: ReadyStaff, id: string): Promise<void> {
+  // Never one with a profile, whatever the caller says.
+  if (await findLoginProfile("id", id)) throw new Error("This login is in use");
   const { error } = await secretClient().auth.admin.deleteUser(id);
-  return error ? accountError("An investor was not deleted", error) : "ok";
+  if (error) console.error(`Remove the unused Auth user ${id} by hand:`, safeReason(error));
 }
 
-/** Investors' last sign-in, by account id. Only Supabase Auth knows it. */
-export async function lastSignIns(owner: ReadyOwner): Promise<Map<string, string>> {
+declare const allowed: unique symbol;
+/** An account that the database let this person reset. Only beginReset() makes one. */
+export type StartedReset = { id: string; readonly [allowed]: true };
+
+export async function setPassword(reset: StartedReset, password: string): Promise<boolean> {
+  const { error } = await secretClient().auth.admin.updateUserById(reset.id, { password });
+  if (error) console.error("A password was not changed:", safeReason(error));
+  return !error;
+}
+
+/** The last sign-in of these investors, by account id. Only Supabase Auth knows it. */
+export async function lastSignIns(
+  _staff: ReadyStaff,
+  investors: ReadonlySet<string>,
+): Promise<Map<string, string>> {
   const client = secretClient();
   const times = new Map<string, string>();
   const perPage = 1000;
@@ -205,7 +142,7 @@ export async function lastSignIns(owner: ReadyOwner): Promise<Map<string, string
     const { data, error } = await client.auth.admin.listUsers({ page, perPage });
     if (error) throw error;
     for (const user of data.users) {
-      if (user.id !== owner.id && user.last_sign_in_at) times.set(user.id, user.last_sign_in_at);
+      if (investors.has(user.id) && user.last_sign_in_at) times.set(user.id, user.last_sign_in_at);
     }
     if (data.users.length < perPage) return times;
   }

@@ -1,4 +1,4 @@
-import { refuseUnlessOwner } from "@/lib/auth/owner-request";
+import { refuseUnlessStaff } from "@/lib/auth/staff-request";
 import { settingsCommand, type SettingsReply } from "@/lib/settings/commands";
 import { saveSettings } from "@/lib/settings/save";
 
@@ -11,7 +11,7 @@ const status: Record<SettingsReply["result"], number> = {
 
 /** It never redirects, so that a screen whose session has ended keeps what was typed. */
 export async function POST(request: Request): Promise<Response> {
-  const refusal = await refuseUnlessOwner(request);
+  const refusal = await refuseUnlessStaff(request);
   if (refusal) return refusal;
   const parsed = settingsCommand.safeParse(await request.json().catch(() => null));
   const reply: SettingsReply = parsed.success

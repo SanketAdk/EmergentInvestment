@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { lit, randomPassword, runSql } from "../../scripts/local-supabase.mts";
+import { changeProfile, lit, randomPassword, runSql } from "../../scripts/local-supabase.mts";
 import {
   admin,
   createItems,
@@ -36,9 +36,11 @@ function setSessionAge(person: Person, age: string): void {
   `);
 }
 
-async function updateProfile(person: Person, change: Record<string, unknown>): Promise<void> {
-  const { error } = await admin.from("profiles").update(change).eq("id", person.id);
-  if (error) throw error;
+async function updateProfile(
+  person: Person,
+  change: { status?: string; must_change_password?: boolean },
+): Promise<void> {
+  changeProfile(person.id, change);
 }
 
 beforeAll(async () => {
@@ -112,20 +114,30 @@ test("an investor's session lasts 7 days", async () => {
   expect((await reader.from("profiles").select("id")).data).toEqual([]);
 });
 
-test("the owner's session lasts 12 hours", async () => {
-  const owner = await createPerson("owner");
-  const { reader } = await signInWithAuthenticator(owner);
-  setSessionAge(owner, "11 hours 59 minutes");
+const staff = ["superadmin", "owner", "employee"] as const;
+
+test.each(staff)("a session of the %s lasts 12 hours", async (role) => {
+  const person = await createPerson(role);
+  const { reader } = await signInWithAuthenticator(person);
+  setSessionAge(person, "11 hours 59 minutes");
   expect(await listTitles(reader)).toEqual(titlesOf(itemNames));
-  setSessionAge(owner, "12 hours 1 minute");
+  setSessionAge(person, "12 hours 1 minute");
   expect(await listTitles(reader)).toEqual(publicOnly);
   expect((await reader.from("profiles").select("id")).data).toEqual([]);
 });
 
-test("an owner on a temporary password is not yet the owner", async () => {
-  const owner = await createPerson("owner");
-  const { reader } = await signInWithAuthenticator(owner);
-  await updateProfile(owner, { must_change_password: true });
+test.each(staff)("%s on a temporary password is not staff yet", async (role) => {
+  const person = await createPerson(role);
+  const { reader } = await signInWithAuthenticator(person);
+  await updateProfile(person, { must_change_password: true });
+  expect(await listTitles(reader)).toEqual(publicOnly);
+});
+
+test.each(staff)("disabling the %s cuts an open session at once", async (role) => {
+  const person = await createPerson(role);
+  const { reader } = await signInWithAuthenticator(person);
+  expect(await listTitles(reader)).toEqual(titlesOf(itemNames));
+  await updateProfile(person, { status: "disabled" });
   expect(await listTitles(reader)).toEqual(publicOnly);
 });
 

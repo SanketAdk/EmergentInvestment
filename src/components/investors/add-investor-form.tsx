@@ -6,8 +6,8 @@ import { FormMessage } from "@/components/form-message";
 import { TextLink } from "@/components/text-link";
 import { addInvestor } from "@/lib/investors/actions";
 import { DetailFields } from "./detail-fields";
-import { useHydrated } from "./hydrated";
-import { PasswordOnce } from "./password-once";
+import { useHydrated } from "@/components/accounts/hydrated";
+import { PasswordOnce } from "@/components/accounts/password-once";
 
 export function AddInvestorForm() {
   const [state, action, working] = useActionState(addInvestor, {});

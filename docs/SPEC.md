@@ -33,35 +33,50 @@ One thing is never simplified: access control. Exclusive research must not reach
 |---|---|---|---|
 | Public site | everyone | `/` | home with the contact section, `/insights` with public articles, `/documents` with public PDFs, disclaimer, privacy, any page the owner adds |
 | Investor portal | investors | `/login`, then `/portal` | one dated list of what they may read, reading page, account page |
-| Site management | owner | `/admin` | pages and layout, public research, media, menus and settings, activity log |
-| Investor management | owner | `/investors` | investor accounts and passwords, exclusive articles and documents, who can read what |
+| Site management | staff | `/admin` | pages and layout, public research, media, menus and settings. For managers also staff accounts and the activity log |
+| Investor management | staff | `/investors` | investor accounts and passwords, exclusive articles and documents, who can read what |
 
 - The public menu always ends with a link to `/login`. The owner can change its label, "Investor Login", but cannot remove it.
-- `/investors` belongs to the owner. Investors never use it.
+- `/investors` belongs to the staff. Investors never use it.
 - Nothing public links to `/admin` or `/investors`.
-- One owner account opens both `/admin` and `/investors`. Signed out, each shows the owner login.
-- An investor's details are refused at the owner login, and the owner's at `/login`. Both show the same "incorrect details" message a stranger sees.
+- One staff account opens both `/admin` and `/investors`. Signed out, each shows the staff login.
+- The screens for managers answer "not found" to everybody else, signed out or not.
+- An investor's details are refused at the staff login, and those of staff at `/login`. Both show the same "incorrect details" message a stranger sees.
 
 ## 4. Accounts
 
+Roles
+| Role | How many | What they may do |
+|---|---|---|
+| Superadmin | 1 | everything the owner may, and look after the owner: add, edit, disable, reset, delete, hand over the role |
+| Owner | 1 | the daily work, employees, and the activity log |
+| Employee | up to 3 | the daily work: pages, research, media, messages, settings and investors |
+| Investor | any number | read what was opened to them |
+
+- "Staff" means the first three. "Managers" means the superadmin and the owner. Where this document says "the owner" for the daily work, it means any member of staff.
+- A disabled account keeps its place. Deleting it frees the place, and its research and records stay.
+- Nobody can change their own role, their own rank or a higher one.
+- Handing over the role of owner is one step that swaps the owner and an employee, by the superadmin only. The old owner gets a username if they had none, and both are logged out.
+
 Creating accounts
 - There is no public sign-up anywhere.
-- The owner creates investors with a name and an email, a mobile number, or both.
-- The app generates a temporary password and shows it to the owner once. It is never stored readable, logged or emailed.
-- The owner can edit an investor's details, and disable, re-enable or delete the account.
+- The superadmin is created from the terminal. Managers create employees at `/admin/staff`, with a username and, if wanted, an email.
+- Staff create investors with a name and an email, a mobile number, or both.
+- The app generates a temporary password and shows it once to the person who asked for it. It is never stored readable, logged or emailed.
+- Staff can edit an investor's details, and disable, re-enable or delete the account.
 
 Investor sign-in
 - One field takes an email or a mobile number, plus the password.
 - An `@` means email. Anything else is normalised to E.164, with +977 as the default country code.
 
-Owner sign-in
-- Email, password and an authenticator app code.
-- The owner can register a second authenticator as a backup. If all are lost, see section 11.
+Staff sign-in
+- Username or email, password and an authenticator app code.
+- Everyone can register a second authenticator as a backup. If all are lost, see section 11.
 
 Passwords
 - The first sign-in, and the first after a reset, leads only to a change-password screen.
-- There is no self-service reset. The login page says "Forgotten your password? Contact us" with the company's phone and email. The owner presses "Issue new password" at `/investors`.
-- Any signed-in user can change their own password, after their current password is checked. This includes the owner replacing a temporary password at first sign-in, before the authenticator step. If the owner already has an authenticator registered, its code must be passed first.
+- There is no self-service reset. The login page says "Forgotten your password? Contact us" with the company's phone and email. Staff press "Issue new password" at `/investors`, and a manager does the same for an employee at `/admin/staff`.
+- Any signed-in user can change their own password, after their current password is checked. This includes staff replacing a temporary password at first sign-in, before the authenticator step. If they already have an authenticator registered, its code must be passed first.
 
 ## 5. Publishing
 
@@ -164,12 +179,12 @@ This overrides the stage prompts.
 
 1. **The database decides.** Row Level Security is on for every table, with no access unless a policy grants it. The server checks as well. Hiding a button is never protection.
 2. **Roles live in `profiles`**, never in user metadata, which users can edit.
-3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, signed uploads by the owner (section 9), and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address, for images everywhere and for uploads in `/admin` and `/investors`.
-4. **The secret key is used in one server-only module**, and only after the caller is confirmed as owner. The exceptions are:
+3. **The browser never talks to Supabase Auth or the database directly.** Both Supabase keys are server-only: there is no `NEXT_PUBLIC_` key. Session cookies are httpOnly, secure and sameSite lax. The only browser-to-Supabase traffic is signed file links, signed uploads by staff (section 9), and images in the public image bucket (section 11). The Content Security Policy allows only that Supabase address, for images everywhere and for uploads in `/admin` and `/investors`.
+4. **The secret key is used in one server-only module**, and only after the caller is confirmed as staff, or as a manager for staff accounts. It makes logins and sets passwords, which only Supabase Auth keeps. It cannot write to `profiles`: accounts change only through database functions that run as the signed-in person and compare both roles. The exceptions are:
    - the login lookup and login throttling;
    - checking a password and refreshing a session, because Supabase accepts the visitor's address only with this key (section 11). Both answer with an ordinary user session, still under Row Level Security;
-   - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is the owner and already has an authenticator registered, the code must be passed first;
-   - two command-line scripts, not reachable from the web: one creates the first owner, the other resets a lost owner authenticator (section 11).
+   - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is staff and already has an authenticator registered, the code must be passed first;
+   - two command-line scripts, not reachable from the web: one creates the superadmin, the other resets a lost password or authenticator of the superadmin or the owner (section 11).
 5. **Every server action and route handler** checks the caller itself, validates input with Zod and returns only what the screen needs.
 6. **Private pages are never cached.** Public pages are cached and refreshed on publish, except public research, which is made on every visit (section 11).
 7. **Private files.** PDFs, public ones included, and images used in research or in drafts live in private buckets. They open only through `/files/[id]`, which looks the item up as the current user, then redirects to a signed link valid for 60 seconds. If the lookup finds nothing, answer 404. The link is also signed as the current user, not with the secret key, so the bucket needs its own read policies that match the rules for the item.
@@ -279,7 +294,7 @@ This overrides the stage prompts.
 Reuse as it is:
 - `RichTextField` in `src/components/pages/rich-text-field.tsx` for the body of an article, with `src/lib/rich-text/schema.ts` as the check on the server, and `RichText` in `src/components/rich-text.tsx` to show it. The schema is what keeps text safe, not the editor.
 - `uploadImage()`, `ImageUpload` and `ImageField` in `src/components/pages/`, with `/admin/images/request` and `src/lib/images/`.
-- `refuseUnlessOwner()` in `src/lib/auth/owner-request.ts`: one request handler that never redirects, as in `/admin/pages/request`. Also `LoggedOut`, `SiteCheck` and `useAskBeforeLeaving()`.
+- `refuseUnlessStaff()` in `src/lib/auth/staff-request.ts`: one request handler that never redirects, as in `/admin/pages/request`. Also `LoggedOut`, `SiteCheck` and `useAskBeforeLeaving()`.
 - `refresh()` and `refreshAll()` in `src/lib/pages/refresh.ts`, and `visitorClient()` for all public reading.
 - `ResearchList` for both public lists and for the portal, which already shows it empty.
 
@@ -348,27 +363,34 @@ How it is built:
 - Those two calls send the visitor's address in `Sb-Forwarded-For`. This needs an `sb_secret_` key and a setting in the hosted project: see `docs/SUPABASE-SETTINGS.md`.
 - The address is the last one in `x-forwarded-for`. Vercel overwrites that header, so it cannot be faked there. Any other host needs a proxy in front that does the same.
 
-**The owner's sign-in address (stages 4 and 9)**
-- The owner signs in with a private email address, not the company address shown on the site. Otherwise strangers could keep locking the account by guessing passwords.
+**What staff sign in with (stages 4, 8b and 9)**
+- A username that strangers cannot guess, or a private email address, not the company address shown on the site. Otherwise strangers could keep locking the account by guessing passwords.
 - It is never committed, shown on the site or used in an example.
 
 **How investors sign in (stage 4)**
 - Supabase phone login needs a paid SMS provider, so it is off. Each investor's Auth user has an internal address, `[id]@logins.emergentinvestment.com`. The real email and phone are kept only in `profiles`.
 - The server finds the profile by email or phone, then signs in with the internal address. So nobody can trigger a password email to an investor.
 - An account that is unknown, disabled or belongs to the other entrance is refused before its password is tested, so no session is opened. Role and status are checked again after sign-in.
-- The owner's Auth user keeps the real email.
+- Staff made since stage 8b have an internal address too. The Auth user of the first owner keeps the real email.
 
 **Sessions and database access (stage 3)**
-- An access token outlives its session by up to an hour, so the database checks on every request that the session still exists. It also limits session age: 12 hours for the owner, 7 days for investors.
-- The secret key can write accounts and add to the activity log. It cannot read or write `publications` or `publication_access`.
-- Changing your own password ends every other session and keeps this one, with its authenticator step. Supabase Auth does this for the session that makes the change, and `signOut({ scope: "others" })` then does it again on purpose. `end_sessions()` ends every session, so it is only for the owner acting on an investor, and for the reset script.
+- An access token outlives its session by up to an hour, so the database checks on every request that the session still exists. It also limits session age: 12 hours for staff, 7 days for investors.
+- The secret key can read accounts, but not write them. It cannot read or write `publications` or `publication_access`.
+- Changing your own password ends every other session and keeps this one, with its authenticator step. Supabase Auth does this for the session that makes the change, and `signOut({ scope: "others" })` then does it again on purpose. `end_sessions()` ends every session, so it is only for acting on another account, and for the reset script.
 - Logging out deletes the session in the database first, then the cookies. If the first step fails, the person is told that they are still logged in.
 - `publications.created_by` cannot be read or set through the API. It becomes empty if that account is deleted; the research stays.
 
-**Lost authenticator (stage 4)**
-- A command-line script, run by Rabin with the secret key, removes the owner's authenticator, ends all the owner's sessions and writes to the activity log.
-- The script also sets a new temporary password, shown once to Rabin and never logged. Without this, the old password alone would be enough to register a new authenticator.
-- At the next sign-in the owner replaces the temporary password, then registers a new authenticator.
+**Roles in the database (stage 8b)**
+- Every policy and function asks `private.is_staff()` or `private.is_manager()`. Both need an active account, a password of their own, the authenticator code and a session of under 12 hours. `private.is_owner()` is gone.
+- `private.may_manage()` says who looks after whom: staff after investors, managers after employees, the superadmin after the owner. An account that the caller may not touch gives the same answer as one that does not exist.
+- A trigger with a lock keeps one superadmin, one owner and three employees, also when two are added at the same moment.
+- Disabling, resetting or changing a role ends the sessions in the same step.
+- Employees read the profiles of investors and their own. Managers read all.
+
+**Lost password or authenticator of staff (stages 4 and 8b)**
+- The superadmin resets the owner, and managers reset employees, at `/admin/staff`. For the superadmin, or an owner without one, a command-line script run by Rabin with the secret key does it. Both end all sessions.
+- A lost authenticator always means a new temporary password too, shown once and never logged. Without this, the old password alone would be enough to register a new authenticator.
+- At the next sign-in they replace the temporary password, then register a new authenticator.
 - It must ask for confirmation before touching a remote project.
 - There is no recovery link on the website.
 - The owner can register a second authenticator as a backup.
@@ -377,7 +399,7 @@ How it is built:
 
 **Temporary passwords (stage 4)**
 - Four groups of four characters, about 77 bits, in lower case and without characters that look alike.
-- Shown only in the answer to the owner's own click. Never in an address, browser storage, a cookie, a log or the activity log, and gone after a refresh.
+- Shown only in the answer to the click of the person who asked for it. Never in an address, browser storage, a cookie, a log or the activity log, and gone after a refresh.
 - Next.js prints server action arguments in development, so `next.config.ts` turns that off.
 
 **Home page and footer (stage 7)**

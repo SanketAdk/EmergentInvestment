@@ -30,12 +30,20 @@ type Action =
   | "settings.changed"
   | "image.deleted"
   | "message.deleted"
-  | "owner.password-changed"
-  | "owner.authenticator-added"
-  | "owner.authenticator-removed";
+  | "staff.added"
+  | "staff.edited"
+  | "staff.password-issued"
+  | "staff.authenticator-reset"
+  | "staff.disabled"
+  | "staff.enabled"
+  | "staff.deleted"
+  | "staff.ownership-handed-over"
+  | "own.password-changed"
+  | "own.authenticator-added"
+  | "own.authenticator-removed";
 
 /**
- * Adds an entry as the signed-in owner; the database fills in who and when.
+ * Adds an entry as the signed-in person; the database fills in who and when.
  * Never pass a password, a code or a key. Returns false if it was not written.
  */
 export async function logActivity(

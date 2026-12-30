@@ -3,7 +3,7 @@
 import { type FormEvent, useActionState } from "react";
 import { Button } from "@/components/button";
 import { FormMessage } from "@/components/form-message";
-import { useHydrated } from "@/components/investors/hydrated";
+import { useHydrated } from "@/components/accounts/hydrated";
 import type { FormState } from "@/lib/auth/types";
 
 type Props = {

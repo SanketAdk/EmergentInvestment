@@ -1,9 +1,9 @@
 import { ButtonLink, buttonStyle } from "@/components/button";
 import { PageHeading } from "@/components/page-heading";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { StorageNotice } from "@/components/research/storage-notice";
 import { TextLink } from "@/components/text-link";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 import { formatFullDate } from "@/lib/research-list";
 import { type Area, areas, readingPath, stateLabel } from "@/lib/research/area";
 import { kinds } from "@/lib/research/kinds";
@@ -12,10 +12,10 @@ import { readersText } from "@/lib/research/readers";
 
 export async function ResearchListScreen({ area }: { area: Area }) {
   const { home, intro, owner, shell, title } = areas[area];
-  await requireOwner(owner);
+  await requireStaff(owner);
   const [items, used] = await Promise.all([listItems(area), storageUsed()]);
   return (
-    <PrivateShell area={shell} menu={ownerMenu} current={owner} logOutTo={owner}>
+    <StaffShell area={shell} current={owner} logOutTo={owner}>
       <TextLink href={owner}>{owner === "/admin" ? "Website" : "Investors"}</TextLink>
       <div className="mt-4">
         <PageHeading title={title}>
@@ -72,6 +72,6 @@ export async function ResearchListScreen({ area }: { area: Area }) {
           ))}
         </ul>
       )}
-    </PrivateShell>
+    </StaffShell>
   );
 }

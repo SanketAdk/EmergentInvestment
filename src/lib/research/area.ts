@@ -1,4 +1,4 @@
-import type { OwnerArea } from "@/lib/auth/types";
+import type { StaffArea } from "@/lib/auth/types";
 import { type ItemKind, itemPath } from "./kinds";
 import { type ItemState, stateLabels } from "./state";
 
@@ -10,7 +10,7 @@ import { type ItemState, stateLabels } from "./state";
 type AreaTexts = {
   /** Where its screens and its request handlers are. */
   home: string;
-  owner: OwnerArea;
+  owner: StaffArea;
   /** The name of the part of the site, beside the logo. */
   shell: string;
   title: string;

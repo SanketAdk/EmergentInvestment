@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { logActivity, notLogged } from "@/lib/activity-log";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 import type { FormState } from "@/lib/auth/types";
 import { removeUnusedCopies } from "@/lib/images/public-copies";
 import { safeReason } from "@/lib/supabase/safe-reason";
@@ -14,7 +14,7 @@ const failed = "The image was not deleted. Try again.";
 
 /** Only an image that nothing uses, in no saved version either. */
 export async function deleteImage(_state: FormState, form: FormData): Promise<FormState> {
-  await requireOwner("/admin");
+  await requireStaff("/admin");
   const id = z.uuid().safeParse(form.get("id"));
   if (!id.success) return { error: failed };
   try {

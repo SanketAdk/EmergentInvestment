@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { ownerStep } from "./owner-step";
+import { staffStep } from "./staff-step";
 
 it.each([
   // passed a code, temporary password, authenticators, next step
@@ -11,5 +11,5 @@ it.each([
   [true, true, 1, "password"],
   [true, false, 1, "ready"],
 ] as const)("code %s, temporary %s, %i registered: %s", (passedCode, mustChangePassword, authenticators, step) => {
-  expect(ownerStep({ passedCode, mustChangePassword, authenticators })).toBe(step);
+  expect(staffStep({ passedCode, mustChangePassword, authenticators })).toBe(step);
 });

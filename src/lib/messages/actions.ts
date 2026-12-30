@@ -3,13 +3,13 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { logActivity, notLogged } from "@/lib/activity-log";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 import type { FormState } from "@/lib/auth/types";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
 
 export async function deleteMessage(_state: FormState, form: FormData): Promise<FormState> {
-  await requireOwner("/admin");
+  await requireStaff("/admin");
   const id = z.uuid().safeParse(form.get("id"));
   if (!id.success) return { error: "It did not finish. Load the page again." };
   try {

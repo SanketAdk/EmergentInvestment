@@ -5,11 +5,11 @@ import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { FormMessage } from "@/components/form-message";
 import { beginAuthenticator, confirmAuthenticator } from "@/lib/auth/actions";
-import type { OwnerArea } from "@/lib/auth/types";
+import type { StaffArea } from "@/lib/auth/types";
 import { CodeForm } from "./code-form";
 
 type Props = {
-  area: OwnerArea;
+  area: StaffArea;
   label: string;
   /** No more can be added. Keep this on the page all the same: when the last
    *  one is added the page refreshes, and this still has to say so. */

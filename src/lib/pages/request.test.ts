@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/admin/pages/request/route";
-import { ownerGate } from "@/lib/auth/session";
+import { staffGate } from "@/lib/auth/session";
 import { runCommand } from "./run-command";
 
-vi.mock("@/lib/auth/session", () => ({ ownerGate: vi.fn() }));
+vi.mock("@/lib/auth/session", () => ({ staffGate: vi.fn() }));
 vi.mock("./run-command", () => ({ runCommand: vi.fn() }));
 
-const gate = vi.mocked(ownerGate);
+const gate = vi.mocked(staffGate);
 const run = vi.mocked(runCommand);
 const save = { do: "save", id: randomUUID(), opened: randomUUID(), page: {} };
 
@@ -23,7 +23,7 @@ const ask = (body: unknown, origin: string | null = "http://localhost:3000") =>
 beforeEach(() => {
   gate.mockReset();
   run.mockReset();
-  gate.mockResolvedValue({ step: "ready" } as Awaited<ReturnType<typeof ownerGate>>);
+  gate.mockResolvedValue({ step: "ready" } as Awaited<ReturnType<typeof staffGate>>);
   run.mockResolvedValue({ result: "done", message: "TEST" });
 });
 
@@ -37,7 +37,7 @@ describe("the request handler of the page screens", () => {
   it.each(["login", "code", "password", "setup"])(
     "at the step %j it answers that the owner is logged out, and never redirects",
     async (step) => {
-      gate.mockResolvedValue({ step } as Awaited<ReturnType<typeof ownerGate>>);
+      gate.mockResolvedValue({ step } as Awaited<ReturnType<typeof staffGate>>);
       const response = await ask(save);
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({ result: "signed-out" });

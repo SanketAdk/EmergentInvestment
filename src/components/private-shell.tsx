@@ -5,7 +5,7 @@ import { Logo } from "./logo";
 import { SiteShell } from "./site-shell";
 
 type Props = {
-  /** Shown beside the logo, so the owner knows which area this is. */
+  /** Shown beside the logo, so people know which area this is. */
   area: string;
   menu?: readonly { label: string; href: string }[];
   /** The menu item that is open: its address. */
@@ -15,7 +15,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** The frame of the portal and of both owner areas. */
+/** The frame of the portal and of both staff areas. */
 export function PrivateShell({ area, menu = [], current, logOutTo, children }: Props) {
   const header = (
     <header className="theme-light border-b border-line">
@@ -65,8 +65,12 @@ export const portalMenu = [
   { label: "Your account", href: "/portal/account" },
 ] as const;
 
-export const ownerMenu = [
+/** What the superadmin and the owner see. Everybody else gets "not found" there. */
+const managerMenu = [{ label: "Staff", href: "/admin/staff" }] as const;
+
+export const staffMenu = (isManager: boolean) => [
   { label: "Website", href: "/admin" },
   { label: "Investors", href: "/investors" },
+  ...(isManager ? managerMenu : []),
   { label: "Your account", href: "/admin/account" },
-] as const;
+];

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { DeleteInvestorForm } from "@/components/investors/delete-investor-form";
+import { DeleteForm } from "@/components/accounts/delete-form";
+import { IssuePasswordForm } from "@/components/accounts/issue-password-form";
+import { StatusForm } from "@/components/accounts/status-form";
 import { EditInvestorForm } from "@/components/investors/edit-investor-form";
-import { IssuePasswordForm } from "@/components/investors/issue-password-form";
-import { StatusForm } from "@/components/investors/status-form";
 import { PageHeading } from "@/components/page-heading";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { TextLink } from "@/components/text-link";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
+import { changeInvestorStatus, issuePassword, removeInvestor } from "@/lib/investors/actions";
 import { findInvestor } from "@/lib/investors/list";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +17,13 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Investor", robots: { index: false } };
 
 export default async function InvestorPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireOwner("/investors");
+  await requireStaff("/investors");
   const id = z.uuid().safeParse((await params).id);
   const investor = id.success ? await findInvestor(id.data) : null;
   if (!investor) notFound();
 
   return (
-    <PrivateShell area="Investor management" menu={ownerMenu} current="/investors" logOutTo="/investors">
+    <StaffShell area="Investor management" current="/investors" logOutTo="/investors">
       <TextLink href="/investors">All investors</TextLink>
       <div className="mt-6">
         <PageHeading title={investor.name} />
@@ -40,7 +41,7 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
               : "They have chosen their own password."}{" "}
             A new password logs them out everywhere, and they must replace it when they next log in.
           </p>
-          <IssuePasswordForm id={investor.id} />
+          <IssuePasswordForm id={investor.id} issue={issuePassword} />
         </section>
         <section className="space-y-6">
           <h2 className="text-title font-bold">Access</h2>
@@ -49,16 +50,21 @@ export default async function InvestorPage({ params }: { params: Promise<{ id: s
               ? "This account is disabled. They cannot log in."
               : "This account is active. Disabling it logs them out everywhere at once."}
           </p>
-          <StatusForm id={investor.id} disabled={investor.disabled} />
+          <StatusForm id={investor.id} disabled={investor.disabled} change={changeInvestorStatus} />
         </section>
         <section className="space-y-6">
           <h2 className="text-title font-bold">Delete</h2>
           <p className="max-w-text">
             This removes the account and everything that was opened to it. It cannot be undone.
           </p>
-          <DeleteInvestorForm id={investor.id} name={investor.name} />
+          <DeleteForm
+            id={investor.id}
+            name={investor.name}
+            label="Type the investor's name to delete the account"
+            remove={removeInvestor}
+          />
         </section>
       </div>
-    </PrivateShell>
+    </StaffShell>
   );
 }

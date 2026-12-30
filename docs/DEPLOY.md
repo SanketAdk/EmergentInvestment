@@ -74,15 +74,18 @@ A change to a setting works only after a new deployment.
 6. Send yourself a message with the form. It is at `/admin/messages` and in your mailbox. Press Reply: it goes to the visitor's address. If only the email is missing, look in the log of Vercel for "A message was saved, but its email".
 7. Look at the limits of the free plan. When one is reached, messages are still saved.
 
-## 6. The first owner
+## 6. The superadmin, then the owner
 
 The script works on the project named in `.env.local`.
 
 1. Keep a copy of your local `.env.local`. Put the hosted `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in it.
-2. Run `npm run owner:create`. It says REMOTE and asks for the address of the project. Use a private email address, not the one on the site.
+2. Run `npm run superadmin:create`. It says REMOTE and asks for the address of the project. Choose a username that strangers cannot guess. An email is not needed.
 3. Put the local values back at once.
-4. Open `https://emergentinvestment.com/admin`, log in with the temporary password, choose a new one, and register the authenticator.
-5. Register a second authenticator under "Your account", on another device. Without one, a lost phone needs `npm run owner:reset`, in the same way as above.
+4. Open `https://emergentinvestment.com/admin`, log in with the username and the temporary password, choose a new one, and register the authenticator.
+5. Register a second authenticator under "Your account", on another device.
+6. Under "Staff", add the owner and give them the temporary password in person. The owner or you add the employees, three at most.
+
+If the superadmin or the owner has lost a password or every authenticator, run `npm run staff:reset` in the same way as above. The superadmin can also reset the owner under "Staff". Employees are always reset there.
 
 ## 7. Backups
 

@@ -3,12 +3,19 @@
 import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { FormMessage } from "@/components/form-message";
-import { issuePassword } from "@/lib/investors/actions";
+import type { IssueState } from "@/lib/accounts/form";
 import { useHydrated } from "./hydrated";
 import { PasswordOnce } from "./password-once";
 
-export function IssuePasswordForm({ id }: { id: string }) {
-  const [state, action, working] = useActionState(issuePassword, {});
+type Props = {
+  id: string;
+  /** The server action. It checks the caller itself. */
+  issue: (state: IssueState, form: FormData) => Promise<IssueState>;
+  label?: string;
+};
+
+export function IssuePasswordForm({ id, issue, label = "Issue new password" }: Props) {
+  const [state, action, working] = useActionState(issue, {});
   const hydrated = useHydrated();
   return (
     <div className="space-y-8">
@@ -18,7 +25,7 @@ export function IssuePasswordForm({ id }: { id: string }) {
       <form action={action}>
         <input type="hidden" name="id" value={id} />
         <Button type="submit" variant="outline" working={working} disabled={!hydrated}>
-          Issue new password
+          {label}
         </Button>
       </form>
     </div>

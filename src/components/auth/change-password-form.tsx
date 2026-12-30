@@ -4,20 +4,20 @@ import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
-import { changeInvestorPassword, changeOwnerPassword } from "@/lib/auth/actions";
+import { changeInvestorPassword, changeStaffPassword } from "@/lib/auth/actions";
 import { passwordHint } from "@/lib/auth/new-password";
-import type { OwnerArea } from "@/lib/auth/types";
+import type { StaffArea } from "@/lib/auth/types";
 
 type Props = {
   /** The owner's area. Without it this is an investor's form. */
-  area?: OwnerArea;
+  area?: StaffArea;
   /** True while they are on a password that was given to them. */
   temporary?: boolean;
 };
 
 export function ChangePasswordForm({ area, temporary = false }: Props) {
   const [state, action, working] = useActionState(
-    area ? changeOwnerPassword : changeInvestorPassword,
+    area ? changeStaffPassword : changeInvestorPassword,
     {},
   );
   return (

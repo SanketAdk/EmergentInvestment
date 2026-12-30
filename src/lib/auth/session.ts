@@ -1,11 +1,18 @@
 import "server-only";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
-import { redirect, unstable_rethrow } from "next/navigation";
+import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
-import { type OwnerStep, ownerStep } from "./owner-step";
-import type { Caller, OwnerArea, ReadyOwner } from "./types";
+import { type StaffStep, staffStep } from "./staff-step";
+import {
+  type Caller,
+  isManagerRole,
+  isStaffRole,
+  type ReadyManager,
+  type ReadyStaff,
+  type StaffArea,
+} from "./types";
 
 type Session =
   | { state: "signed-in"; caller: Caller }
@@ -37,16 +44,18 @@ export const readSession = cache(async (): Promise<Session> => {
       .maybeSingle();
     if (profileError) return unavailable(profileError);
     if (!profile || profile.status !== "active") return { state: "signed-out" };
-    if (profile.role !== "owner" && profile.role !== "investor") return { state: "signed-out" };
+    const { role } = profile;
+    if (!isStaffRole(role) && role !== "investor") return { state: "signed-out" };
 
     return {
       state: "signed-in",
       caller: {
         id: profile.id,
-        role: profile.role,
+        role,
         fullName: profile.full_name,
         email: profile.email,
         phone: profile.phone,
+        loginEmail: data.claims.email ?? null,
         mustChangePassword: profile.must_change_password,
         passedCode: data.claims.aal === "aal2",
       },
@@ -71,15 +80,17 @@ export async function requireInvestor(): Promise<Caller> {
   return session.caller;
 }
 
-export type OwnerGate =
+export type StaffGate =
   | { step: "login" | "unavailable"; caller?: undefined }
-  | { step: Exclude<OwnerStep, "login" | "unavailable">; caller: Caller };
+  | { step: Exclude<StaffStep, "login" | "unavailable">; caller: Caller };
 
-/** How far the owner has come. Used by the login screens and by requireOwner(). */
-export async function ownerGate(): Promise<OwnerGate> {
+/** How far a member of staff has come. Used by the login screens and by requireStaff(). */
+export async function staffGate(): Promise<StaffGate> {
   const session = await readSession();
   if (session.state === "unavailable") return { step: "unavailable" };
-  if (session.state === "signed-out" || session.caller.role !== "owner") return { step: "login" };
+  if (session.state === "signed-out" || !isStaffRole(session.caller.role)) {
+    return { step: "login" };
+  }
 
   const { caller } = session;
   let authenticators = 0;
@@ -89,13 +100,23 @@ export async function ownerGate(): Promise<OwnerGate> {
     if (error) return { step: unavailable(error).state };
     authenticators = data.totp.length;
   }
-  const step = ownerStep({ ...caller, authenticators });
+  const step = staffStep({ ...caller, authenticators });
   return step === "login" || step === "unavailable" ? { step } : { step, caller };
 }
 
-/** Every private owner page and action calls this. */
-export async function requireOwner(area: OwnerArea): Promise<ReadyOwner> {
-  const gate = await ownerGate();
+/** Every page and action in /admin and /investors calls this, or requireManager(). */
+export async function requireStaff(area: StaffArea): Promise<ReadyStaff> {
+  const gate = await staffGate();
   if (gate.step !== "ready") redirect(area);
-  return gate.caller as ReadyOwner;
+  return gate.caller as ReadyStaff;
+}
+
+/**
+ * For what only the superadmin and the owner may see or do. Everybody else gets
+ * "not found", signed out or not, so that nothing says it is there.
+ */
+export async function requireManager(): Promise<ReadyManager> {
+  const gate = await staffGate();
+  if (gate.step !== "ready" || !isManagerRole(gate.caller.role)) notFound();
+  return gate.caller as ReadyManager;
 }

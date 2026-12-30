@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { Button } from "@/components/button";
 import { FormField, TextAreaField } from "@/components/form-field";
-import { useHydrated } from "@/components/investors/hydrated";
+import { useHydrated } from "@/components/accounts/hydrated";
 import { Notice } from "@/components/notice";
 import type { Reply, Version } from "@/lib/pages/commands";
 import { mostSections, type Problems } from "@/lib/pages/draft";

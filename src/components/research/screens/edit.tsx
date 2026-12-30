@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeading } from "@/components/page-heading";
-import { ownerMenu, PrivateShell } from "@/components/private-shell";
+import { StaffShell } from "@/components/staff-shell";
 import { ItemEditor } from "@/components/research/item-editor";
 import { type PossibleReader, ReadersForm } from "@/components/research/readers-form";
 import { StorageNotice } from "@/components/research/storage-notice";
 import { TextLink } from "@/components/text-link";
-import { requireOwner } from "@/lib/auth/session";
+import { requireStaff } from "@/lib/auth/session";
 import { listInvestors } from "@/lib/investors/list";
 import { type Area, areas, readingPath } from "@/lib/research/area";
 import { hasDamagedText, readStored } from "@/lib/research/draft";
@@ -30,7 +30,7 @@ type Props = { area: Area; params: Promise<{ id: string }> };
 
 export async function EditItemScreen({ area, params }: Props) {
   const { home, owner, shell, title } = areas[area];
-  await requireOwner(owner);
+  await requireStaff(owner);
   const id = z.uuid().safeParse((await params).id);
   const found = id.success ? await findItem(area, id.data) : null;
   if (!found) notFound();
@@ -43,7 +43,7 @@ export async function EditItemScreen({ area, params }: Props) {
     area === "exclusive" ? possibleReaders() : [],
   ]);
   return (
-    <PrivateShell area={shell} menu={ownerMenu} current={owner} logOutTo={owner}>
+    <StaffShell area={shell} current={owner} logOutTo={owner}>
       <TextLink href={home}>{title}</TextLink>
       <div className="mt-4 mb-6 space-y-6">
         <PageHeading title={`Edit: ${found.title}`} />
@@ -66,6 +66,6 @@ export async function EditItemScreen({ area, params }: Props) {
         pdf={pdf}
         categories={categories}
       />
-    </PrivateShell>
+    </StaffShell>
   );
 }

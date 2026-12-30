@@ -2,19 +2,19 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/admin/images/request/route";
 import { GET } from "@/app/files/[id]/route";
-import { ownerGate } from "@/lib/auth/session";
+import { staffGate } from "@/lib/auth/session";
 import { userClient } from "@/lib/supabase/user-client";
 import { runImageRequest } from "./upload";
 
 const after = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({ after }));
-vi.mock("@/lib/auth/session", () => ({ ownerGate: vi.fn() }));
+vi.mock("@/lib/auth/session", () => ({ staffGate: vi.fn() }));
 vi.mock("@/lib/supabase/user-client", () => ({ userClient: vi.fn() }));
 vi.mock("./upload", () => ({ runImageRequest: vi.fn() }));
 vi.mock("./clean-up", () => ({ cleanUpImages: vi.fn() }));
 
-type Gate = Awaited<ReturnType<typeof ownerGate>>;
-const gate = vi.mocked(ownerGate);
+type Gate = Awaited<ReturnType<typeof staffGate>>;
+const gate = vi.mocked(staffGate);
 const run = vi.mocked(runImageRequest);
 const refusedSteps = ["login", "code", "password", "setup", "unavailable"];
 
