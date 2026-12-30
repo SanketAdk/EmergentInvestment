@@ -19,7 +19,6 @@ import {
   typedValues,
   wantedStatus,
 } from "@/lib/accounts/form";
-import { logActivity, notLogged } from "@/lib/activity-log";
 import { fieldErrors } from "@/lib/auth/new-password";
 import { requireStaff } from "@/lib/auth/session";
 import type { FormState } from "@/lib/auth/types";
@@ -38,8 +37,7 @@ export async function addInvestor(_state: IssueState, form: FormData): Promise<I
     const added = await addInvestorAccount(staff, parsed.data);
     if (typeof added === "string") return { ...problemState(added), values };
     const name = parsed.data.full_name;
-    const logged = await logActivity("investor.added", { id: added.id, label: name });
-    return { issued: { name, password: added.password }, error: logged ? undefined : notLogged };
+    return { issued: { name, password: added.password } };
   });
 }
 
@@ -54,12 +52,8 @@ export async function editInvestor(_state: FormState, form: FormData): Promise<F
     if (!investor) return problemState("not-found");
     const result = await editInvestorAccount(investor.id, parsed.data);
     if (result !== "ok") return { ...problemState(result), values };
-    const logged = await logActivity("investor.edited", {
-      id: investor.id,
-      label: parsed.data.full_name,
-    });
     refresh();
-    return { done: logged ? "Saved." : `Saved. ${notLogged}` };
+    return { done: "Saved." };
   });
 }
 
@@ -70,13 +64,8 @@ export async function issuePassword(_state: IssueState, form: FormData): Promise
     if (!investor) return problemState("not-found");
     const reset = await resetAccount(investor.id, false);
     if (typeof reset === "string") return problemState(reset);
-    const logged = await logActivity("investor.password-issued", {
-      id: investor.id,
-      label: investor.name,
-    });
     return {
       issued: { name: investor.name, password: reset.password },
-      error: logged ? undefined : notLogged,
     };
   });
 }
@@ -92,13 +81,9 @@ export async function changeInvestorStatus(_state: FormState, form: FormData): P
     const result = await setAccountStatus(investor.id, status.data);
     if (result !== "ok") return problemState(result);
     const disabled = status.data === "disabled";
-    const logged = await logActivity(disabled ? "investor.disabled" : "investor.enabled", {
-      id: investor.id,
-      label: investor.name,
-    });
     refresh();
     const done = disabled ? "Disabled and logged out everywhere." : "Enabled again.";
-    return { done: logged ? done : `${done} ${notLogged}` };
+    return { done };
   });
 }
 
@@ -112,8 +97,7 @@ export async function removeInvestor(_state: FormState, form: FormData): Promise
     }
     const result = await deleteAccount(investor.id);
     if (result !== "ok") return problemState(result);
-    const logged = await logActivity("investor.deleted", { id: investor.id, label: investor.name });
-    return logged ? {} : { done: `Deleted. ${notLogged}` };
+    return {};
   });
   // Outside guarded(): redirect() works by throwing.
   if (Object.keys(state).length === 0) redirect("/investors");

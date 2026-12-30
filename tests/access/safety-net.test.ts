@@ -62,6 +62,7 @@ test("whole-table grants are exactly these", () => {
       "authenticated SELECT public.publication_access",
       "authenticated DELETE public.publication_access",
       "authenticated SELECT public.activity_log",
+      "authenticated SELECT public.item_people",
       "service_role SELECT public.activity_log",
       "anon SELECT public.pages",
       "authenticated SELECT public.pages",
@@ -96,13 +97,11 @@ test("column grants are exactly these", () => {
       ...columns("authenticated", "SELECT", "publications", publicationRead),
       ...columns("authenticated", "INSERT", "pdf_files", pdfAdd),
       ...columns("authenticated", "INSERT", "publication_access", ["publication_id", "investor_id"]),
-      ...columns("authenticated", "INSERT", "activity_log", ["action", "target_id", "target_label"]),
       ...columns("authenticated", "UPDATE", "pages", pageChange),
       ...columns("anon", "SELECT", "media", mediaVisitor),
       ...columns("authenticated", "INSERT", "media", mediaAdd),
       ...columns("authenticated", "UPDATE", "media", mediaEdit),
       ...columns("authenticated", "UPDATE", "site_settings", ["value"]),
-      ...columns("service_role", "INSERT", "activity_log", ["actor", "action", "target_id", "target_label"]),
     ].sort(),
   );
 });
@@ -151,6 +150,9 @@ test("our functions can be run by exactly these roles", () => {
       "authenticated public.finish_reset",
       "authenticated public.delete_account",
       "authenticated public.hand_over_ownership",
+      "authenticated public.record_unfinished_reset",
+      "authenticated public.record_own_change",
+      "authenticated public.record_file_opened",
       "service_role public.find_login",
       "service_role public.password_was_changed",
       "service_role public.create_superadmin",
@@ -169,8 +171,8 @@ test("our tables are guarded by exactly these policies", () => {
   `);
   expect(rows.map((row) => row.line).sort()).toEqual(
     [
-      "activity_log INSERT authenticated: Staff add to the log under their own name",
       "activity_log SELECT authenticated: Managers read the log",
+      "item_people SELECT authenticated: Managers read who made and published an item",
       "media DELETE authenticated: Staff delete images",
       "media INSERT authenticated: Staff add images",
       "media SELECT anon,authenticated: Anyone reads public images",

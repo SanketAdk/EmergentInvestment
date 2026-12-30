@@ -143,7 +143,7 @@ test("authenticators change only after the code, are logged, and the last one st
   await owner.getByRole("button", { name: "Remove Authenticator 2" }).click();
   await expect(owner.getByText("Authenticator 2 is removed.")).toBeVisible();
   await expect(owner.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
-  expect(loggedActions(second.id)).toEqual(["own.authenticator-removed"]);
+  expect(loggedActions(person.id)).toEqual(["own.authenticator-removed"]);
   const last = { ...remove, body: remove.body.replaceAll(second.id, first.id) };
   await refused(last, { owner });
 
@@ -161,10 +161,7 @@ test("authenticators change only after the code, are logged, and the last one st
   await expect(owner.getByRole("button", { name: "Remove Authenticator 2" })).toBeVisible();
   await refused(confirm, { visitor, investor, halfway });
 
-  const added = queryRows<{ id: string }>(
-    `select id from auth.mfa_factors where user_id = ${lit(person.id)} and friendly_name = 'Authenticator 2'`,
-  )[0];
-  expect(loggedActions(added?.id ?? "")).toEqual(["own.authenticator-added"]);
+  expect(loggedActions(person.id)).toEqual(["own.authenticator-removed", "own.authenticator-added"]);
 
   // Removing it on the same page brings the button back, and not the old key.
   await owner.getByRole("button", { name: "Remove Authenticator 2" }).click();

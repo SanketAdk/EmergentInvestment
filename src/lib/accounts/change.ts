@@ -147,7 +147,13 @@ export async function resetAccount(
   );
   if (begun !== "ok") return begun;
   const password = temporaryPassword();
-  if (!(await setPassword({ id } as StartedReset, password))) return "failed";
+  if (!(await setPassword({ id } as StartedReset, password))) {
+    // The database has recorded the reset already, so this says that it stopped.
+    await change("An unfinished reset was not recorded", (client) =>
+      client.rpc("record_unfinished_reset", { target: id }),
+    );
+    return "failed";
+  }
   const finished = await change("A reset was not finished", (client) =>
     client.rpc("finish_reset", { target: id }),
   );

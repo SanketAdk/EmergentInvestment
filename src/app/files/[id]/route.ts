@@ -36,6 +36,14 @@ async function findLink(rawId: string): Promise<string | null> {
       (await image(client, id.data)) ??
       (await draftPdf(client, id.data));
     if (!file) return null;
+    // Staff opening exclusive research leaves a record. Without it there is no link.
+    const { step } = await staffGate();
+    // It may be staff, so there might be something to record.
+    if (step === "unavailable") return null;
+    if (step === "ready") {
+      const recorded = await client.rpc("record_file_opened", { opened: id.data });
+      if (recorded.error) throw recorded.error;
+    }
     // A PDF is always sent as a download, never shown in the tab. A browser that
     // shows one fetches it in pieces, and Supabase checks the link for every
     // piece, so pages would be missing after 60 seconds. A download is one

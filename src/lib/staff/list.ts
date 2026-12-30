@@ -13,11 +13,6 @@ export type StaffMember = {
 };
 
 export const mostEmployees = 3;
-export const roleNames: Record<StaffRole, string> = {
-  superadmin: "Superadmin",
-  owner: "Owner",
-  employee: "Employee",
-};
 const order: StaffRole[] = ["superadmin", "owner", "employee"];
 
 /** Who this person may change. The database has the same rule, and decides. */

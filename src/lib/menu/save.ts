@@ -1,5 +1,4 @@
 import "server-only";
-import { logActivity, notLogged } from "@/lib/activity-log";
 import { homeSlug } from "@/lib/pages/address";
 import type { Reply } from "@/lib/pages/commands";
 import { expectedMenu, refreshAll } from "@/lib/pages/refresh";
@@ -54,10 +53,9 @@ export async function saveMenu(request: { opened: string; menu?: unknown }): Pro
     return { result: "failed", message: "It did not finish. Check your connection and try again." };
   }
   refreshAll();
-  const isLogged = await logActivity("menu.changed", { id: "menu", label: "Menu" });
   return {
     result: "done",
-    message: isLogged ? "The menu is saved." : `The menu is saved. ${notLogged}`,
+    message: "The menu is saved.",
     menuOpened,
     expected: [await expectedMenu()],
   };

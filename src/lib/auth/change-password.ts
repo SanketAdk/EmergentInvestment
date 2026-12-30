@@ -1,6 +1,7 @@
 import "server-only";
 import { isAuthApiError } from "@supabase/supabase-js";
 import { headers } from "next/headers";
+import { recordOwnChange, recordUnfinishedChange } from "@/lib/activity/own";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import {
   beginAttempt,
@@ -13,7 +14,7 @@ import { checkPassword } from "./check-password";
 import { messages } from "./messages";
 import { fieldErrors, newPasswordForm } from "./new-password";
 import { attemptKeys } from "./throttle";
-import type { Caller, FormState } from "./types";
+import { type Caller, type FormState, isStaffRole } from "./types";
 
 const halfway =
   "Your password was changed, but the last step failed. Enter the new password as your current one and choose another.";
@@ -51,8 +52,11 @@ export async function changeOwnPassword(caller: Caller, input: unknown): Promise
     await clearAttempts(keys);
 
     const client = await userClient();
+    const isStaff = isStaffRole(caller.role);
+    if (isStaff) await recordOwnChange("password-changed");
     const changed = await client.auth.updateUser({ password: next, current_password: current });
     if (changed.error) {
+      if (isStaff) await recordUnfinishedChange();
       if (isAuthApiError(changed.error)) {
         if (changed.error.code === "same_password") {
           return { fields: { next: "Choose a password you are not using now." } };

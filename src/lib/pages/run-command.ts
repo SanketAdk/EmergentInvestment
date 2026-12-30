@@ -1,6 +1,5 @@
 import "server-only";
 import { isDeepStrictEqual } from "node:util";
-import { logActivity, notLogged } from "@/lib/activity-log";
 import type { Json } from "@/lib/database.types";
 import { exclusiveImageMessage, exclusiveImageProblem, sharedImageCode } from "@/lib/images/exclusive-uses";
 import { makePageImagesPublic, makePublic, removeUnusedCopies } from "@/lib/images/public-copies";
@@ -56,15 +55,6 @@ function refreshFor(page: StoredPage, ...paths: string[]): void {
 
 /** For the browser to check that the menu is right too. */
 const menuFor = async (page: StoredPage) => (isOnEveryPage(page) ? [await expectedMenu()] : []);
-
-async function logged(
-  action: Parameters<typeof logActivity>[0],
-  page: { id: string; title: string },
-  message: string,
-): Promise<string> {
-  const ok = await logActivity(action, { id: page.id, label: page.title });
-  return ok ? message : `${message} ${notLogged}`;
-}
 
 function failed(what: string, error: unknown): Reply {
   console.error(`${what} failed:`, safeReason(error));
@@ -157,13 +147,9 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
   const now = await findPage(page.id).catch(() => null);
   return {
     result: "done",
-    message: await logged(
-      "page.published",
-      stored.page,
-      hidden
+    message: hidden
         ? "Published, but this page is hidden, so visitors cannot see it. Show it in the list of pages."
         : "Published.",
-    ),
     imagesLeft: await imagesLeft(),
     version,
     state: hidden ? "hidden" : "live",
@@ -212,8 +198,7 @@ async function add(request: Extract<Command, { do: "add" }>): Promise<Reply> {
   });
   if (error?.code === codes.taken) return { result: "problems", problems: taken };
   if (error) return failed("Adding a page", error);
-  const page = { id: data, title: request.title };
-  return { result: "done", message: await logged("page.added", page, "Added."), id: data };
+  return { result: "done", message: "Added.", id: data };
 }
 
 async function unpublish({ id }: { id: string }): Promise<Reply> {
@@ -233,11 +218,7 @@ async function unpublish({ id }: { id: string }): Promise<Reply> {
   }
   return {
     result: "done",
-    message: await logged(
-      "page.unpublished",
-      page,
-      "Taken off the site. The page is kept here as a draft.",
-    ),
+    message: "Taken off the site. The page is kept here as a draft.",
     imagesLeft: await imagesLeft(),
     state: "draft",
     expected: [{ path: pathOf(page.slug), publishedAt: null }, ...(await menuFor(page))],
@@ -277,8 +258,8 @@ async function hide({ id, hidden }: { id: string; hidden: boolean }): Promise<Re
   return {
     result: "done",
     message: hidden
-      ? await logged("page.hidden", page, `“${page.title}” is hidden from visitors.`)
-      : await logged("page.shown", page, `Visitors can see “${page.title}” again.`),
+      ? `“${page.title}” is hidden from visitors.`
+      : `Visitors can see “${page.title}” again.`,
     imagesLeft: hidden && (await imagesLeft()),
     expected: [{ path, publishedAt: hidden ? null : page.publishedAt }, ...(await menuFor(page))],
   };
@@ -323,7 +304,7 @@ async function move(request: Extract<Command, { do: "move" }>): Promise<Reply> {
     : [];
   return {
     result: "done",
-    message: await logged("page.address-changed", page, `The address is now ${to}.`),
+    message: `The address is now ${to}.`,
     expected,
   };
 }
@@ -347,12 +328,8 @@ async function setInMenu({ id, inMenu }: { id: string; inMenu: boolean }): Promi
   return {
     result: "done",
     message: inMenu
-      ? await logged(
-          "page.added-to-menu",
-          page,
-          isSeen ? `“${page.title}” is in the menu.` : `The link appears in the menu ${later}.`,
-        )
-      : await logged("page.removed-from-menu", page, `“${page.title}” is not in the menu.`),
+      ? isSeen ? `“${page.title}” is in the menu.` : `The link appears in the menu ${later}.`
+      : `“${page.title}” is not in the menu.`,
     expected: isSeen ? [await expectedMenu()] : [],
   };
 }
@@ -382,7 +359,7 @@ async function remove({ id, title }: { id: string; title: string }): Promise<Rep
   refreshFor(page, path);
   return {
     result: "done",
-    message: await logged("page.deleted", page, `“${page.title}” is deleted.`),
+    message: `“${page.title}” is deleted.`,
     imagesLeft: await imagesLeft(),
     expected: isOnSite(page) ? [{ path, publishedAt: null }, ...(await menuFor(page))] : [],
   };

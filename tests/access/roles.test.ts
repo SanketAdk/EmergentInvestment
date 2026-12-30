@@ -69,6 +69,7 @@ beforeAll(async () => {
     insert into public.media (path, alt, mime_type, width, height)
     values (gen_random_uuid() || '.png', 'TEST access roles', 'image/png', 1, 1);
     insert into public.activity_log (action) values ('access-test-roles');
+    insert into public.item_people (item_id, created_by) values ('00000000-0000-4000-8000-00000000e5e5', 'TEST');
   `);
   clients.visitor = visitorClient();
   clients.investor = (await signIn(people.investor)).reader;
@@ -86,6 +87,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   runSql("delete from public.messages where subject = 'access-test';");
+  runSql("delete from public.item_people where item_id = '00000000-0000-4000-8000-00000000e5e5';");
   removeTestData();
 });
 
@@ -100,6 +102,7 @@ describe.each(everyone)("tables, as %s", (who) => {
       messages: isStaff,
       pdf_files: isStaff,
       activity_log: isManager,
+      item_people: isManager,
     };
     for (const [table, may] of Object.entries(mayRead)) {
       const { data } = await clients[who].from(table).select("*").limit(5);
@@ -163,6 +166,7 @@ const forStaff: Record<string, Record<string, unknown>> = {
   begin_reset: { target: nobody, remove_authenticators: false },
   finish_reset: { target: nobody },
   delete_account: { target: nobody },
+  record_unfinished_reset: { target: nobody },
 };
 const forManagers: Record<string, Record<string, unknown>> = {
   add_staff: {
@@ -179,8 +183,11 @@ const forServer: Record<string, Record<string, unknown>> = {
   find_login: { by_kind: "id", by_value: nobody },
   password_was_changed: { target: nobody },
   create_superadmin: { new_id: nobody, new_name: "x", new_username: "xxx", new_email: null },
-  reset_manager: { target: nobody, remove_authenticators: true },
+  reset_manager: { target: nobody, remove_authenticators: true, is_second: false },
 };
+
+// send_message is for visitors. The two others are in activity.test.ts.
+const withOwnTests = ["send_message", "record_own_change", "record_file_opened"];
 
 test("the lists above hold every function there is", () => {
   const rows = queryRows<{ name: string }>(`
@@ -188,7 +195,7 @@ test("the lists above hold every function there is", () => {
     where n.nspname = 'public' and p.proowner = 'postgres'::regrole
   `);
   const listed = [forStaff, forManagers, forSuperadmin, forServer].flatMap(Object.keys);
-  expect([...listed, "send_message"].sort()).toEqual(rows.map(({ name }) => name).sort());
+  expect([...listed, ...withOwnTests].sort()).toEqual(rows.map(({ name }) => name).sort());
 });
 
 describe.each(everyone)("functions, as %s", (who) => {
@@ -325,7 +332,7 @@ describe("accounts of others", () => {
     // The terminal resets a superadmin or an owner, and nobody else.
     for (const role of ["employee", "investor"] as const) {
       const { error } = await admin.rpc("reset_manager", {
-        target: people[role].id, remove_authenticators: true,
+        target: people[role].id, remove_authenticators: true, is_second: false,
       });
       expect(error?.code).toBe(noSuchAccount);
     }

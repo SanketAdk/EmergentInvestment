@@ -15,7 +15,8 @@ import {
   removeStaff,
   resetStaffAuthenticator,
 } from "@/lib/staff/actions";
-import { findStaff, mayManage, roleNames } from "@/lib/staff/list";
+import { findStaff, mayManage } from "@/lib/staff/list";
+import { roleNames } from "@/lib/staff/role-names";
 
 export const dynamic = "force-dynamic";
 // The name stays out of the title, which browsers keep in their history.

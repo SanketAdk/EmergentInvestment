@@ -387,6 +387,17 @@ How it is built:
 - Disabling, resetting or changing a role ends the sessions in the same step.
 - Employees read the profiles of investors and their own. Managers read all.
 
+**The record of what staff do (stage 8b)**
+- Triggers write it, on every table that staff change, in the same step as the change. A request that goes around our screens is recorded too, and a change that cannot be recorded does not happen. Nobody can add to it, change it or delete from it through the API.
+- An entry holds the action, the title of the item or the name of the person, the time, the name and role of who did it, and the kind of device. The names are copies, so they stay after a delete. It never holds a password, a code, the value of a setting, the text of a message or a network address.
+- Draft saves are one entry for each person, item and hour, with the first and last time and a count. Everything else has its own entry.
+- The server reads the browser, the system, and phone, tablet or computer from what the browser says about itself. It is a hint and no proof.
+- Limit: Supabase Auth keeps passwords and authenticators, outside our step. There the entry is written first, and without it nothing happens. If Auth then fails, a second entry says that it did not finish.
+- Every exclusive PDF that staff open is recorded, each time, before the link is given out. Images of exclusive research load by themselves in the editor, so they have one entry for each person, item and day.
+- Limit: the site records that it gave out a link. It cannot see a copy that is passed on. Files sent to or deleted from Storage directly, around our server, are not recorded, because Supabase owns that table.
+- `item_people` holds who made each item and who last published it. It is a table of its own for managers, because visitors may read every column of `pages`. "Not known" stands for what happened before.
+- Entries go by themselves after 24 months.
+
 **Lost password or authenticator of staff (stages 4 and 8b)**
 - The superadmin resets the owner, and managers reset employees, at `/admin/staff`. For the superadmin, or an owner without one, a command-line script run by Rabin with the secret key does it. Both end all sessions.
 - A lost authenticator always means a new temporary password too, shown once and never logged. Without this, the old password alone would be enough to register a new authenticator.
@@ -394,8 +405,7 @@ How it is built:
 - It must ask for confirmation before touching a remote project.
 - There is no recovery link on the website.
 - The owner can register a second authenticator as a backup.
-- Adding a backup or removing one needs a session that has passed the code, and is written to the activity log. The last one cannot be removed on the site.
-- The first password change at setup is not in the activity log: the database accepts entries only once an authenticator code has been passed.
+- Adding a backup or removing one needs a session that has passed the code. The last one cannot be removed on the site.
 
 **Temporary passwords (stage 4)**
 - Four groups of four characters, about 77 bits, in lower case and without characters that look alike.
@@ -418,7 +428,7 @@ How it is built:
 **Screens of the owner (stage 7)**
 - `/admin/settings` saves one group at a time, and refuses if it was saved elsewhere since.
 - `/admin/media` lists every image with the places that use it, in any saved version. Only an image that nothing uses can be deleted. Descriptions are written where an image is used.
-- `/admin/activity` shows the log, by subject and date. Nothing in it can be changed.
+- `/admin/activity` shows managers the record, by subject and date.
 - `/admin/messages` shows 50 messages at a time.
 
 ## 12. Assumptions to confirm

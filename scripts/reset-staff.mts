@@ -33,18 +33,19 @@ await run(async () => {
   // The database locks the account first. If this stops halfway, the old password
   // opens nothing but the change of it. It is safe to run again.
   const again = "Run this again to finish.";
-  const lock = async (remove: boolean) => {
+  const lock = async (remove: boolean, isSecond: boolean) => {
     const { error } = await admin.rpc("reset_manager", {
       target: person.id,
       remove_authenticators: remove,
+      is_second: isSecond,
     });
     if (error) throw new Error(`The account was not reset (${error.code}). ${again}`);
   };
-  await lock(what === "authenticator");
+  await lock(what === "authenticator", false);
   const password = temporaryPassword();
   const changed = await admin.auth.admin.updateUserById(person.id, { password });
   if (changed.error) throw new Error(`The password was not changed (${changed.error.code}). ${again}`);
-  await lock(false);
+  await lock(false, true);
 
   showOnce(password);
   console.log(

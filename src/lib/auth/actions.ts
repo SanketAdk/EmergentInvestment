@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { logActivity, notLogged } from "@/lib/activity-log";
+import { recordOwnChange, recordUnfinishedChange } from "@/lib/activity/own";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import {
   listAuthenticators,
@@ -65,15 +65,6 @@ export async function changeStaffPassword(_state: FormState, form: FormData): Pr
   if (gate.step !== "password" && gate.step !== "ready") redirect(area);
   const state = await changeOwnPassword(gate.caller, Object.fromEntries(form));
   if (!state.done) return state;
-  // At first setup there is no authenticator yet, so the database does not
-  // accept a log entry from this session.
-  if (gate.caller.passedCode) {
-    const logged = await logActivity("own.password-changed", {
-      id: gate.caller.id,
-      label: gate.caller.fullName,
-    });
-    if (!logged) state.done += ` ${notLogged}`;
-  }
   if (gate.step === "password") redirect(area);
   return state;
 }
@@ -135,20 +126,22 @@ export async function confirmAuthenticator(
   if (!id.success) return { error: messages.failed };
   if (!code.success) return { fields: { code: "Enter the 6 digits from your app." } };
 
+  try {
+    await recordOwnChange("authenticator-added");
+  } catch (error) {
+    console.error("An authenticator was not added:", safeReason(error));
+    return { error: messages.failed };
+  }
   const result = await passCode(gate.caller, [id.data], code.data);
+  if (result !== "ok") await recordUnfinishedChange();
   if (result === "incorrect") return { fields: { code: messages.wrongCode } };
   if (result !== "ok") return { error: messages[result] };
 
-  // The session has now passed a code, also when this was the first one.
-  const logged = await logActivity("own.authenticator-added", {
-    id: id.data,
-    label: gate.step === "setup" ? "First authenticator" : "Backup authenticator",
-  });
   if (gate.step === "setup") redirect(area);
   refresh();
   return {
     addedId: id.data,
-    done: logged ? "The authenticator is added." : `The authenticator is added. ${notLogged}`,
+    done: "The authenticator is added.",
   };
 }
 
@@ -162,13 +155,15 @@ export async function removeAuthenticator(_state: FormState, form: FormData): Pr
     const target = registered.find((authenticator) => authenticator.id === id.data);
     if (!target) return { error: "That authenticator is already gone." };
     if (registered.length < 2) return { error: "You cannot remove your only authenticator." };
-    await unregisterAuthenticator(target.id);
-    const logged = await logActivity("own.authenticator-removed", {
-      id: target.id,
-      label: target.name,
-    });
+    await recordOwnChange("authenticator-removed");
+    try {
+      await unregisterAuthenticator(target.id);
+    } catch (error) {
+      await recordUnfinishedChange();
+      throw error;
+    }
     refresh();
-    return { done: logged ? `${target.name} is removed.` : `${target.name} is removed. ${notLogged}` };
+    return { done: `${target.name} is removed.` };
   } catch (error) {
     console.error("An authenticator was not removed:", safeReason(error));
     return { error: messages.failed };

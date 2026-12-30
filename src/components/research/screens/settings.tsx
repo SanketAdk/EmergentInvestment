@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { ItemPeople } from "@/components/item-people";
 import { PageHeading } from "@/components/page-heading";
 import { StaffShell } from "@/components/staff-shell";
 import { ItemSettings } from "@/components/research/item-settings";
@@ -23,6 +24,7 @@ export async function SettingsScreen({ area, params }: Props) {
       <div className="mt-4 mb-10">
         <PageHeading title={`Address, move or delete: ${item.title}`} />
       </div>
+      <ItemPeople id={item.id} isPublished={item.state !== "draft"} />
       <ItemSettings
         area={area}
         id={item.id}

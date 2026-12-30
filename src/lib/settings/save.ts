@@ -1,5 +1,4 @@
 import "server-only";
-import { logActivity, notLogged } from "@/lib/activity-log";
 import { exclusiveImageProblem } from "@/lib/images/exclusive-uses";
 import { makeImagesPublic, removeUnusedCopies } from "@/lib/images/public-copies";
 import { expectedMenu, refreshAll } from "@/lib/pages/refresh";
@@ -8,14 +7,6 @@ import { userClient } from "@/lib/supabase/user-client";
 import type { Group, SettingsReply, StoredSettings } from "./commands";
 import { builtInDetails } from "./live";
 import { type Setting, settingSchemas } from "./schema";
-
-const names: Record<Group, string> = {
-  company: "Company details",
-  social: "Social links",
-  footer: "Footer",
-  portal: "Welcome text of the portal",
-  logo: "Logo",
-};
 
 const help: Record<string, string> = {
   address: "Enter an address of at most 300 characters.",
@@ -93,10 +84,9 @@ export async function saveSettings(group: Group, opened: string, raw: unknown): 
     const isPublic = group !== "portal";
     if (isPublic) refreshAll();
     const imagesLeft = group === "logo" && !(await removeUnusedCopies());
-    const isLogged = await logActivity("settings.changed", { id: group, label: names[group] });
     return {
       result: "done",
-      message: isLogged ? "Saved." : `Saved. ${notLogged}`,
+      message: "Saved.",
       opened: row.updated_at,
       expected: isPublic ? [await expectedMenu()] : [],
       imagesLeft,

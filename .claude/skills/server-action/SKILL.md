@@ -12,7 +12,7 @@ Anyone can call these directly with any input. A page or layout check does not p
 1. **Check the caller** with `requireStaff()`, `requireManager()` or `requireInvestor()`. If it is meant to be public, say so in a comment.
 2. **Validate all input** with a Zod schema: arguments, form data, route parameters and search parameters.
 3. **Make the change** as the signed-in user, so the database applies its rules too.
-4. **Write the activity log** for what staff do. Never log passwords, tokens or file links.
+4. **The database writes the activity record**, by triggers. Only a change that Supabase Auth keeps, such as a password, must be recorded by the server, before it is made: see `src/lib/activity/own.ts`. Never log passwords, tokens or file links.
 5. **Refresh the right pages.** Only the public pages affected. Private pages are never cached.
 6. **Return a small typed result**: success, or a safe message. No database errors, no whole rows, no hint that a hidden item exists.
 

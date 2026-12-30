@@ -20,7 +20,6 @@ import {
   typedValues,
   wantedStatus,
 } from "@/lib/accounts/form";
-import { logActivity, notLogged } from "@/lib/activity-log";
 import { fieldErrors } from "@/lib/auth/new-password";
 import { requireManager } from "@/lib/auth/session";
 import type { FormState } from "@/lib/auth/types";
@@ -45,8 +44,7 @@ async function add(role: "owner" | "employee", form: FormData): Promise<IssueSta
     const added = await addStaffAccount(manager, role, parsed.data);
     if (typeof added === "string") return { ...problemState(added), values };
     const name = parsed.data.full_name;
-    const logged = await logActivity("staff.added", { id: added.id, label: name });
-    return { issued: { name, password: added.password }, error: logged ? undefined : notLogged };
+    return { issued: { name, password: added.password } };
   });
 }
 
@@ -69,9 +67,8 @@ export async function editStaff(_state: FormState, form: FormData): Promise<Form
     if (!member) return problemState("not-found");
     const result = await editStaffAccount(member.id, parsed.data);
     if (result !== "ok") return { ...problemState(result), values };
-    const logged = await logActivity("staff.edited", { id: member.id, label: parsed.data.full_name });
     refresh();
-    return { done: logged ? "Saved." : `Saved. ${notLogged}` };
+    return { done: "Saved." };
   });
 }
 
@@ -82,13 +79,8 @@ async function reset(form: FormData, removeAuthenticators: boolean): Promise<Iss
     if (!member) return problemState("not-found");
     const done = await resetAccount(member.id, removeAuthenticators);
     if (typeof done === "string") return problemState(done);
-    const logged = await logActivity(
-      removeAuthenticators ? "staff.authenticator-reset" : "staff.password-issued",
-      { id: member.id, label: member.name },
-    );
     return {
       issued: { name: member.name, password: done.password },
-      error: logged ? undefined : notLogged,
     };
   });
 }
@@ -116,13 +108,9 @@ export async function changeStaffStatus(_state: FormState, form: FormData): Prom
     const result = await setAccountStatus(member.id, status.data);
     if (result !== "ok") return problemState(result);
     const disabled = status.data === "disabled";
-    const logged = await logActivity(disabled ? "staff.disabled" : "staff.enabled", {
-      id: member.id,
-      label: member.name,
-    });
     refresh();
     const done = disabled ? "Disabled and logged out everywhere." : "Enabled again.";
-    return { done: logged ? done : `${done} ${notLogged}` };
+    return { done };
   });
 }
 
@@ -136,8 +124,7 @@ export async function removeStaff(_state: FormState, form: FormData): Promise<Fo
     }
     const result = await deleteAccount(member.id);
     if (result !== "ok") return problemState(result);
-    const logged = await logActivity("staff.deleted", { id: member.id, label: member.name });
-    return logged ? {} : { done: `Deleted. ${notLogged}` };
+    return {};
   });
   // Outside guarded(): redirect() works by throwing.
   if (Object.keys(state).length === 0) redirect("/admin/staff");
@@ -161,12 +148,8 @@ export async function handOver(_state: FormState, form: FormData): Promise<FormS
     }
     const result = await handOverOwnership(oldOwner, newOwner, username);
     if (result !== "ok") return { ...problemState(result), values };
-    const logged = await logActivity("staff.ownership-handed-over", {
-      id: newOwner,
-      label: `${before.name} to ${after.name}`,
-    });
     refresh();
     const done = `${after.name} is the owner now. Both have to log in again.`;
-    return { done: logged ? done : `${done} ${notLogged}` };
+    return { done };
   });
 }

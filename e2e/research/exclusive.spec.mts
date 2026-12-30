@@ -91,6 +91,19 @@ test("only the chosen investors open an exclusive PDF, until the next click afte
   await button(page, "Take out of the portal").click();
   await expect(page.getByText(/^Taken out of the portal/)).toBeVisible();
   expect(await status(chosen, file)).toBe(404);
+
+  // Staff who open the PDF leave a record, with the kind of device. Investors do not.
+  const openings = () =>
+    queryRows<{ device: string }>(`select device from public.activity_log
+      where target_id = ${lit(id)} and action = 'file.pdf-opened'`);
+  const before = openings().length;
+  expect(await status(page, file)).toBe(302);
+  expect(openings()).toHaveLength(before + 1);
+  expect(openings().at(-1)?.device).toMatch(/^[A-Z][A-Za-z ]+ on [A-Za-z ]+, computer$/);
+  await page.goto("/admin/activity?about=files");
+  await expect(page.getByRole("cell", { name: "Exclusive PDF opened" }).first()).toBeVisible();
+  await page.goto(`/investors/research/${id}/settings`);
+  await expect(page.getByText("Last published by")).toBeVisible();
   expect(loggedActions(id)).toEqual([
     "research.added",
     "research.published",

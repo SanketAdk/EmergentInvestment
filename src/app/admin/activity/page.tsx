@@ -24,7 +24,11 @@ export default async function ActivityPage({ searchParams }: Props) {
       <TextLink href="/admin">Website</TextLink>
       <div className="mt-4">
         <PageHeading title="Activity log">
-          <p>What was changed, when and by whom. Nothing here can be changed or deleted.</p>
+          <p>
+            What staff changed or opened, when and on what kind of device. Nothing here can be
+            changed or deleted. Entries go by themselves after 24 months. Draft saves of one hour
+            are one entry.
+          </p>
         </PageHeading>
       </div>
       {/* An ordinary form, so it works before any script has loaded. */}
@@ -50,7 +54,7 @@ export default async function ActivityPage({ searchParams }: Props) {
           <table className="w-full min-w-2xl border-collapse text-left text-small">
             <thead>
               <tr className="border-b-2 border-ink">
-                {["When", "What", "About", "Who"].map((title) => (
+                {["When", "What", "About", "Who", "Device"].map((title) => (
                   <th key={title} scope="col" className="py-2 pr-6 font-bold">
                     {title}
                   </th>
@@ -58,12 +62,16 @@ export default async function ActivityPage({ searchParams }: Props) {
               </tr>
             </thead>
             <tbody>
-              {entries.map(({ id, when, what, about: target, who }) => (
+              {entries.map(({ id, when, what, about: target, who, role, device }) => (
                 <tr key={id} className="border-b border-line align-top">
                   <td className="py-2 pr-6">{when}</td>
                   <td className="py-2 pr-6">{what}</td>
                   <td className="py-2 pr-6 wrap-anywhere">{target}</td>
-                  <td className="py-2 pr-6 wrap-anywhere">{who}</td>
+                  <td className="py-2 pr-6 wrap-anywhere">
+                    {who}
+                    {role ? <span className="block text-muted">{role}</span> : null}
+                  </td>
+                  <td className="py-2 pr-6">{device}</td>
                 </tr>
               ))}
             </tbody>

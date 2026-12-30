@@ -2,20 +2,29 @@ import "server-only";
 import { type CookieMethodsServer, createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
+import { describeDevice } from "@/lib/activity/device";
 import type { Database } from "@/lib/database.types";
 import { forwardingFetch } from "./secret";
 import { setting } from "./settings";
 import { visitorAddress } from "./visitor-address";
 
 /** Acts as the signed-in user, so the database applies its rules. New for every request. */
-export function createUserClient(cookieMethods: CookieMethodsServer, address: string | null) {
+export function createUserClient(
+  cookieMethods: CookieMethodsServer,
+  address: string | null,
+  device?: string,
+) {
   return createServerClient<Database>(
     setting("SUPABASE_URL"),
     setting("SUPABASE_PUBLISHABLE_KEY"),
     {
       cookies: cookieMethods,
       cookieOptions: { httpOnly: true, secure: true, sameSite: "lax", path: "/" },
-      global: { fetch: forwardingFetch(address) },
+      global: {
+        fetch: forwardingFetch(address),
+        // The database copies it into the record of what staff do.
+        headers: device ? { "x-staff-device": device } : {},
+      },
     },
   );
 }
@@ -23,7 +32,7 @@ export function createUserClient(cookieMethods: CookieMethodsServer, address: st
 /** For pages and server actions. */
 export async function userClient() {
   const store = await cookies();
-  const address = visitorAddress(await headers());
+  const sent = await headers();
   return createUserClient(
     {
       getAll: () => store.getAll(),
@@ -35,7 +44,8 @@ export async function userClient() {
         }
       },
     },
-    address,
+    visitorAddress(sent),
+    describeDevice(sent.get("user-agent")),
   );
 }
 

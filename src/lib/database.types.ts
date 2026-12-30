@@ -7,14 +7,28 @@ export type Database = {
           Tables: {
             "activity_log": {
                   Row: {
-                    "action": string,"actor": string | null,"created_at": string,"id": number,"target_id": string | null,"target_label": string | null
+                    "action": string,"actor": string | null,"actor_name": string | null,"actor_role": string | null,"created_at": string,"device": string | null,"group_key": string | null,"id": number,"last_at": string,"target_id": string | null,"target_label": string | null,"times": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"actor"?: string | null,"created_at"?: string,"id"?: never,"target_id"?: string | null,"target_label"?: string | null
+                    "action": string,"actor"?: string | null,"actor_name"?: string | null,"actor_role"?: string | null,"created_at"?: string,"device"?: string | null,"group_key"?: string | null,"id"?: never,"last_at"?: string,"target_id"?: string | null,"target_label"?: string | null,"times"?: number
                   }
                   Update: {
-                    "action"?: string,"actor"?: string | null,"created_at"?: string,"id"?: never,"target_id"?: string | null,"target_label"?: string | null
+                    "action"?: string,"actor"?: string | null,"actor_name"?: string | null,"actor_role"?: string | null,"created_at"?: string,"device"?: string | null,"group_key"?: string | null,"id"?: never,"last_at"?: string,"target_id"?: string | null,"target_label"?: string | null,"times"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"item_people": {
+                  Row: {
+                    "created_at": string | null,"created_by": string | null,"item_id": string,"published_at": string | null,"published_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string | null,"created_by"?: string | null,"item_id": string,"published_at"?: string | null,"published_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string | null,"created_by"?: string | null,"item_id"?: string,"published_at"?: string | null,"published_by"?: string | null
                   }
                   Relationships: [
                     
@@ -276,8 +290,17 @@ isOneToOne: false
 "publish_publication":
 { Args: { "opened_revision": string,"target_publication": string }; Returns: undefined
                            },
+"record_file_opened":
+{ Args: { "opened": string }; Returns: undefined
+                           },
+"record_own_change":
+{ Args: { "what": string }; Returns: undefined
+                           },
+"record_unfinished_reset":
+{ Args: { "target": string }; Returns: undefined
+                           },
 "reset_manager":
-{ Args: { "remove_authenticators": boolean,"target": string }; Returns: undefined
+{ Args: { "is_second": boolean,"remove_authenticators": boolean,"target": string }; Returns: undefined
                            },
 "save_menu":
 { Args: { "new_menu": Json,"opened": string,"page_labels": Json,"removed_pages": (string)[] }; Returns: string

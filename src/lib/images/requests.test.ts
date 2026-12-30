@@ -68,6 +68,7 @@ describe("opening a private file", () => {
   const open = (id: string) =>
     GET(new Request("http://localhost:3000/files/x"), { params: Promise.resolve({ id }) });
   const sign = vi.fn();
+  const rpc = vi.fn();
   const bucket = vi.fn(() => ({ createSignedUrl: sign }));
   type Rows = { publications?: unknown; media?: unknown; pdf_files?: unknown };
   /** Answers like the database: only the rows that this person may read. */
@@ -82,12 +83,29 @@ describe("opening a private file", () => {
     };
     vi.mocked(userClient).mockResolvedValue({
       from,
+      rpc,
       storage: { from: bucket },
     } as unknown as Awaited<ReturnType<typeof userClient>>);
   }
   const signed = { data: { signedUrl: "https://example.com/signed" }, error: null };
   beforeEach(() => {
     bucket.mockReturnValue({ createSignedUrl: sign });
+    rpc.mockResolvedValue({ error: null });
+  });
+
+  it("records what staff open before there is a link, and gives none without a record", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    found({ media: { path: "TEST.png" } });
+    sign.mockResolvedValue(signed);
+    const id = randomUUID();
+    expect((await open(id)).status).toBe(302);
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("record_file_opened", { opened: id });
+    rpc.mockResolvedValue({ error: { code: "XX000" } });
+    expect((await open(id)).status).toBe(404);
+    // Perhaps staff, but that cannot be checked now.
+    gate.mockResolvedValue({ step: "unavailable" } as Gate);
+    expect((await open(id)).status).toBe(404);
+    expect(sign).toHaveBeenCalledOnce();
   });
 
   it("sends to a link that works for 60 seconds, and stores nothing", async () => {

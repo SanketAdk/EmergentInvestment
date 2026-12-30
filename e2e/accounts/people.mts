@@ -160,7 +160,12 @@ export async function accessToken(context: BrowserContext): Promise<string> {
 export const sessionCount = (person: Person) =>
   queryRows(`select id from auth.sessions where user_id = ${lit(person.id)}`).length;
 
+/**
+ * Without draft saves and files opened by staff: how many entries those make
+ * depends on the hour. tests/access/activity.test.ts tests both.
+ */
 export const loggedActions = (targetId: string) =>
   queryRows<{ action: string }>(
-    `select action from public.activity_log where target_id = ${lit(targetId)} order by id`,
+    `select action from public.activity_log where target_id = ${lit(targetId)}
+      and action not like '%.draft-saved' and action not like 'file.%' order by id`,
   ).map(({ action }) => action);

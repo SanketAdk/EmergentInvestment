@@ -1,6 +1,5 @@
 import "server-only";
 import { isDeepStrictEqual } from "node:util";
-import { logActivity, notLogged } from "@/lib/activity-log";
 import type { Json } from "@/lib/database.types";
 import { exclusiveImageMessage, exclusiveImageProblem, sharedImageCode } from "@/lib/images/exclusive-uses";
 import { removeUnusedCopies } from "@/lib/images/public-copies";
@@ -35,15 +34,6 @@ const pdfGone = { file: "This PDF no longer exists. Upload it again." };
 
 // From the functions in the database.
 const codes = { noSuchItem: "EI404", savedElsewhere: "EI409", taken: "23505" } as const;
-
-async function logged(
-  action: Parameters<typeof logActivity>[0],
-  item: { id: string; title: string },
-  message: string,
-): Promise<string> {
-  const ok = await logActivity(action, { id: item.id, label: item.title });
-  return ok ? message : `${message} ${notLogged}`;
-}
 
 function failed(what: string, error: unknown): Reply {
   console.error(`${what} failed:`, safeReason(error));
@@ -140,11 +130,7 @@ async function publish(area: Area, request: Extract<Command, { do: "publish" }>)
   const isLater = draft.date > dayInKathmandu();
   return {
     result: "done",
-    message: await logged(
-      "research.published",
-      stored.item,
-      publishedMessage(area, stored.item, isLater ? formatFullDate(draft.date) : null),
-    ),
+    message: publishedMessage(area, stored.item, isLater ? formatFullDate(draft.date) : null),
     version,
     state: isLater ? "scheduled" : "live",
   };
@@ -183,7 +169,7 @@ async function add(area: Area, { kind, title, address }: Extract<Command, { do: 
   if (error) return failed("Adding an item", error);
   return {
     result: "done",
-    message: await logged("research.added", { id: data, title }, "Added."),
+    message: "Added.",
     id: data,
   };
 }
@@ -197,11 +183,7 @@ async function unpublish(area: Area, { id }: { id: string }): Promise<Reply> {
   if (error) return failed("Taking an item off the site", error);
   return {
     result: "done",
-    message: await logged(
-      "research.unpublished",
-      item,
-      areas[area].takenOff,
-    ),
+    message: areas[area].takenOff,
     state: "draft",
   };
 }
@@ -228,11 +210,7 @@ async function move(area: Area, { id, address, confirmed }: Extract<Command, { d
   if (error) return failed("Changing an address", error);
   return {
     result: "done",
-    message: await logged(
-      "research.address-changed",
-      item,
-      `The address is now ${readingPath(area, item.kind, address)}.`,
-    ),
+    message: `The address is now ${readingPath(area, item.kind, address)}.`,
   };
 }
 
@@ -275,11 +253,7 @@ async function switchSide(
   }
   return {
     result: "done",
-    message: await logged(
-      texts.to === "public" ? "research.made-public" : "research.made-exclusive",
-      item,
-      texts.done,
-    ),
+    message: texts.done,
     state: "draft",
   };
 }
@@ -310,11 +284,7 @@ async function setReaders(
   const isLive = item.state !== "draft";
   return {
     result: "done",
-    message: await logged(
-      "research.readers-changed",
-      item,
-      `Saved. ${readersText(readers)}${isLive || hasNoReaders(readers) ? "" : ", once you publish it"}.`,
-    ),
+    message: `Saved. ${readersText(readers)}${isLive || hasNoReaders(readers) ? "" : ", once you publish it"}.`,
   };
 }
 
@@ -341,13 +311,9 @@ async function remove(area: Area, { id, title }: { id: string; title: string }):
   const message = `“${item.title}” is deleted.`;
   return {
     result: "done",
-    message: await logged(
-      "research.deleted",
-      item,
-      clean
+    message: clean
         ? message
         : `${message} Its PDF files are still stored, but nobody can open them. They are removed the next time you add or delete a PDF.`,
-    ),
   };
 }
 

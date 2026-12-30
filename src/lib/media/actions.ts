@@ -2,7 +2,6 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { logActivity, notLogged } from "@/lib/activity-log";
 import { requireStaff } from "@/lib/auth/session";
 import type { FormState } from "@/lib/auth/types";
 import { removeUnusedCopies } from "@/lib/images/public-copies";
@@ -26,7 +25,7 @@ export async function deleteImage(_state: FormState, form: FormData): Promise<Fo
     const client = await userClient();
     const { data: image, error } = await client
       .from("media")
-      .select("path, alt")
+      .select("path")
       .eq("id", id.data)
       .maybeSingle();
     if (error) throw error;
@@ -35,9 +34,8 @@ export async function deleteImage(_state: FormState, form: FormData): Promise<Fo
     if (file.error) throw file.error;
     const row = await client.from("media").delete().eq("id", id.data);
     if (row.error) throw row.error;
-    const logged = await logActivity("image.deleted", { id: id.data, label: image.alt || "An image" });
     refresh();
-    return { done: logged ? "Deleted." : `Deleted. ${notLogged}` };
+    return { done: "Deleted." };
   } catch (error) {
     console.error("An image was not deleted:", safeReason(error));
     return { error: failed };

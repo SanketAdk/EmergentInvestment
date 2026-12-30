@@ -38,8 +38,7 @@ beforeAll(async () => {
   investorAuth = session.client;
   asOwner = (await signInWithAuthenticator(owner)).reader;
   asOwnerWithoutCode = (await signIn(owner)).reader;
-  const { error } = await admin.from("activity_log").insert({ action: "access-test-seen" });
-  if (error) throw error;
+  runSql("insert into public.activity_log (action) values ('access-test-seen');");
 });
 
 afterAll(removeTestData);
@@ -272,22 +271,19 @@ describe("the owner", () => {
     expect(account.error?.code).toBe(refused);
   });
 
-  test("adds to the log under their own name only, and cannot change it", async () => {
-    const added = await asOwner
+  test("reads the log, and can neither add to it, change it nor delete from it", async () => {
+    const seen = await asOwner
       .from("activity_log")
-      .insert({ action: "access-test-owner" })
-      .select("id, actor")
+      .select("id")
+      .eq("action", "access-test-seen")
       .single();
-    expect(added.data).toMatchObject({ actor: owner.id });
-    const asOther = await asOwner
-      .from("activity_log")
-      .insert({ action: "access-test-x", actor: other.id });
-    expect(asOther.error?.code).toBe(refused);
-
+    expect(seen.error).toBeNull();
     for (const client of [asOwner, admin as Client]) {
-      const edited = await client.from("activity_log").update({ action: "x" }).eq("id", added.data?.id);
+      const added = await client.from("activity_log").insert({ action: "access-test-x" });
+      expect(added.error?.code).toBe(refused);
+      const edited = await client.from("activity_log").update({ action: "x" }).eq("id", seen.data?.id);
       expect(edited.error?.code).toBe(refused);
-      const deleted = await client.from("activity_log").delete().eq("id", added.data?.id);
+      const deleted = await client.from("activity_log").delete().eq("id", seen.data?.id);
       expect(deleted.error?.code).toBe(refused);
     }
   });
@@ -308,10 +304,8 @@ test("deleting an account keeps its research and its log entries", async () => {
     update public.publication_access set granted_by = ${lit(leaving.id)}
       where publication_id = ${lit(items.selected)};
   `);
-  const logged = await admin
-    .from("activity_log")
-    .insert({ actor: leaving.id, action: "access-test-leaving" });
-  expect(logged.error).toBeNull();
+  runSql(`insert into public.activity_log (actor, actor_name, action)
+    values (${lit(leaving.id)}, 'Test Person', 'access-test-leaving');`);
 
   expect((await admin.auth.admin.deleteUser(leaving.id)).error).toBeNull();
 
@@ -325,6 +319,6 @@ test("deleting an account keeps its research and its log entries", async () => {
     ),
   ).toEqual([{ investor_id: other.id, granted_by: null }]);
   expect(
-    queryRows("select actor from public.activity_log where action = 'access-test-leaving'"),
-  ).toEqual([{ actor: leaving.id }]);
+    queryRows("select actor, actor_name from public.activity_log where action = 'access-test-leaving'"),
+  ).toEqual([{ actor: leaving.id, actor_name: "Test Person" }]);
 });

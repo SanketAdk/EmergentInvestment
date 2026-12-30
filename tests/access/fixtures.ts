@@ -38,7 +38,9 @@ export function removeTestData(): void {
     delete from public.publications where slug like ${lit(`${slugPrefix}%`)};
     delete from public.pages where slug like ${lit(`${slugPrefix}%`)};
     delete from public.media where alt like 'TEST access%';
-    delete from public.activity_log where action like 'access-test%';
+    delete from public.activity_log
+      where action like 'access-test%' or 'Test Person' in (actor_name, target_label)
+        or actor in (select id from auth.users where raw_app_meta_data ? 'access_test');
     delete from auth.users where raw_app_meta_data ? 'access_test';
   `);
 }

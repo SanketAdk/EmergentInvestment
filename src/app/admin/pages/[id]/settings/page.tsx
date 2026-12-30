@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { ItemPeople } from "@/components/item-people";
 import { PageHeading } from "@/components/page-heading";
 import { PageSettingsForms } from "@/components/pages/page-settings-forms";
 import { StaffShell } from "@/components/staff-shell";
@@ -25,6 +26,7 @@ export default async function PageSettingsPage({ params }: { params: Promise<{ i
         <PageHeading title={page.title} />
       </div>
       <div className="mt-10">
+        <ItemPeople id={page.id} isPublished={page.state !== "draft"} />
         {page.slug === homeSlug ? (
           <p className="max-w-text">
             The home page is always at the start of the site. It cannot be moved or deleted, and

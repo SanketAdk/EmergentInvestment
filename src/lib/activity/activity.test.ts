@@ -1,16 +1,33 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { actionLabels } from "./labels";
-import { activityFilter, startOfDay } from "./list";
+import { activityFilter, startOfDay, whenText } from "./list";
 
 describe("the activity log", () => {
   it("has words for every action that is ever written, also by the old scripts", () => {
-    const written = ["src/lib/activity-log.ts", "src/lib/auth/actions.ts"]
-      .flatMap((file) => [...readFileSync(file, "utf8").matchAll(/"([a-z]+\.[a-z-]+)"/g)])
-      .map((match) => match[1]);
+    const text = readFileSync("supabase/migrations/20261230210000_activity_record.sql", "utf8");
+    const groups = Object.keys(actionLabels).map((action) => action.split(".")[0]);
+    const written = [...text.matchAll(/'([a-z]+)\.([a-z-]+)'/g)]
+      .filter(([, group]) => groups.includes(group))
+      .map(([, group, name]) => `${group}.${name}`);
+    // Put together from two parts in the migration.
+    for (const [, name] of text.matchAll(/'\.([a-z-]+)'/g)) {
+      const areas = ["published", "draft-saved"].includes(name ?? "") ? ["page", "research"] : ["investor", "staff"];
+      for (const area of areas) written.push(`${area}.${name}`);
+    }
+    for (const name of ["password-changed", "authenticator-added", "authenticator-removed", "change-unfinished"]) {
+      expect(text).toContain(`'${name}'`);
+      written.push(`own.${name}`);
+    }
     const before = ["created", "password-changed", "authenticator-added", "authenticator-removed", "authenticator-reset"];
     for (const name of before) written.push(`owner.${name}`);
-    expect(new Set(written)).toEqual(new Set(Object.keys(actionLabels)));
+    expect([...new Set(written)].sort()).toEqual(Object.keys(actionLabels).sort());
+  });
+
+  it("shows the first and the last time of several saves in one entry", () => {
+    const [first, last] = ["2020-01-01T08:17:00Z", "2020-01-01T08:45:00Z"];
+    expect(whenText(first, last, 1)).toBe("1 January 2020 at 14:02");
+    expect(whenText(first, last, 12)).toBe("1 January 2020 at 14:02 to 14:30, 12 times");
   });
 
   it("starts a day at midnight in Kathmandu", () => {

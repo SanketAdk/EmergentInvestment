@@ -5,7 +5,8 @@ import { PageHeading } from "@/components/page-heading";
 import { HandoverForm } from "@/components/staff/staff-forms";
 import { StaffShell } from "@/components/staff-shell";
 import { requireManager } from "@/lib/auth/session";
-import { listStaff, mayManage, mostEmployees, roleNames } from "@/lib/staff/list";
+import { listStaff, mayManage, mostEmployees } from "@/lib/staff/list";
+import { roleNames } from "@/lib/staff/role-names";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Staff", robots: { index: false } };
