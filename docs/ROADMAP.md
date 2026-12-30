@@ -15,7 +15,7 @@ Status is one of: not started, in progress, "written, not tested yet", done.
 | 7 | Public site | written, automatic tests pass, browser checklist not done yet | Remaining section types, the contact section with its form and `/admin/messages`, settings (footer, social links, company details, logo), media, activity log, finished design |
 | 8 | Review | written, automatic tests pass, not looked at by Rabin yet | Security and quality review, serious findings fixed |
 | 8b | Roles, activity record, dashboard | all 3 rounds written, automatic tests pass, browser checklist not done yet | Superadmin, owner, employees and investors; a full record of what staff do; a dashboard for managers |
-| 8c | Landing page, memos by year, tests, practice launch | in progress | New home page with a moving scene, `/insights` and `/documents` by year, `docs/TEST-PLAN.md`, `npm run launch:check` |
+| 8c | Landing page, memos by year, tests, practice launch | written, automatic tests pass, browser checklist not done yet | New home page with a moving scene, `/insights` and `/documents` by year, `docs/TEST-PLAN.md`, `npm run launch:check` |
 | 9 | Launch | not started. The steps are in `docs/DEPLOY.md` | Production Supabase and Vercel, domain, backups with a proven restore |
 
 Results of stage 5, reported by Rabin on 29 December 2026: 253 unit tests, 121 access tests and 64 browser tests pass, and so does the browser checklist, with the menu on a phone.

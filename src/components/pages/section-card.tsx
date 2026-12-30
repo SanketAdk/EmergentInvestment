@@ -98,7 +98,7 @@ export function SectionCard({
         >
           <GripVertical className="size-5" />
         </span>
-        <h3 className="min-w-0 flex-1 text-lead font-bold wrap-anywhere">
+        <h3 className="min-w-40 flex-1 text-lead font-bold wrap-anywhere">
           {number}. {name}
           {heading ? <span className="font-normal">: {heading}</span> : null}
           {hidden && !problem ? <span className="font-normal"> (hidden)</span> : null}

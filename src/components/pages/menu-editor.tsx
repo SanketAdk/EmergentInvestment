@@ -147,7 +147,7 @@ export function MenuEditor(props: Props) {
                 className="space-y-4 border-2 border-control p-4"
               >
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                  <h3 className="min-w-0 flex-1 text-lead font-bold wrap-anywhere">
+                  <h3 className="min-w-40 flex-1 text-lead font-bold wrap-anywhere">
                     {index + 1}. {nameOf(item)}
                     <span className="font-normal"> ({item.kind === "page" ? "page" : "web link"})</span>
                   </h3>

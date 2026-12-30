@@ -88,6 +88,17 @@ test("what was typed stays when it fails, and after five messages there is a pau
   expect(stored(subject)).toHaveLength(5);
 });
 
+test("a double click sends one message, and Nepali and emoji arrive as typed", async ({ browser }) => {
+  const visitor = await newVisitor(browser);
+  const subject = newSubject();
+  const words = "नमस्ते, यो परीक्षण हो 👩🏽‍💻 é";
+  await visitor.goto("/");
+  await fill(visitor, subject, words);
+  await button(visitor, "Send message").dblclick();
+  await expect(thanks(visitor)).toBeVisible();
+  expect(stored(subject).map(({ body }) => body)).toEqual([words]);
+});
+
 test("other sites, spam programs and wrong data save nothing", async ({ browser }) => {
   const visitor = await newVisitor(browser);
   const subject = newSubject();

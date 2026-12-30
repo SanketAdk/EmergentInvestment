@@ -8,7 +8,7 @@ Never paste a key, a password or a database address into a chat, a commit or a s
 
 1. Every automatic check passes on the commit that will be live: `npm run check`, `npm run test:access`, `npm run test:e2e`, one after the other.
 2. The browser checklists are done.
-3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`. The checks on GitHub are green.
+3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`, `stage-8b-roles`, `stage-8c-landing`. The checks on GitHub are green.
 4. Read Vercel's fair use page. The free Hobby plan is for personal, non-commercial use. A company site may need the paid plan. Decide this before launch.
 5. Have a password manager ready for: the database password, the secret key, the login secret, the Resend key.
 
@@ -103,12 +103,39 @@ The free plan of Supabase has none, so you make them: once a week, and before ev
    npx supabase storage cp -r --remote --experimental ss:///public-images "$B/public-images"
    ```
 
-2. Check it: no file is empty, `data.sql` has the line `COPY "public"."publications"`, and each folder has as many files as the dashboard shows.
-3. Before launch, prove once that a backup can be restored. Make a second, empty Supabase project and follow "Restore backup using CLI" in the Supabase documentation. The rules on `storage.objects` are not in the dump. Copy them from the migrations: `grep -l "on storage.objects" supabase/migrations/*.sql` lists the files, and the last version of each policy counts. Then upload the three folders, look at some rows and open one PDF, and delete that project.
+2. Check it: no command ended with an error, no file is empty, `data.sql` has the line `COPY "public"."publications"`, and each folder has as many files as the dashboard shows. If one file cannot be read, the copy of that folder **stops there** and leaves an empty file: find out why, and do not count it as a backup.
+3. Also note the commit that was live, `git rev-parse HEAD`. The restore needs the migrations of that commit.
 
-The commands of step 1 were tried on the local database on 30 December 2026, without `--remote`. The restore was not tried yet.
+A backup that was never restored is only a hope. Before launch, prove once that it works:
 
-A backup that was never restored is only a hope.
+1. Make a second, empty Supabase project. Set it up as in step 2 of this file, with the migrations of the noted commit. `schema.sql` is not used for this: it leaves out the rules on `storage.objects` and the list of migrations.
+2. Make a file `clear.sql`. It empties what the migrations filled, so that the backup fits. **It deletes everything in the project it runs on.**
+
+   ```sql
+   set session_replication_role = replica;
+   do $$
+   declare t record;
+   begin
+     for t in select format('%I.%I', schemaname, tablename) as name
+              from pg_tables where schemaname in ('public', 'private') loop
+       execute 'delete from ' || t.name;
+     end loop;
+   end $$;
+   delete from storage.buckets;
+   ```
+
+3. Read the database address of the NEW project from its dashboard, and check twice that its id is not the live one. Then:
+
+   ```
+   read -rs NEW_DB
+   psql "$NEW_DB" --single-transaction -v ON_ERROR_STOP=1 -f "$B/roles.sql" -f clear.sql -c "set session_replication_role = replica" -f "$B/data.sql"
+   ```
+
+   It is one step: with an error, nothing is changed.
+4. Link the command line to the new project, and put the files back: `npx supabase storage cp -r --remote --experimental "$B/private-files" ss:///`, and the same for `private-pdfs` and `public-images`. Link it to the live project again afterwards.
+5. Compare the numbers of rows, open one PDF and log in. Then delete the second project.
+
+Practised on 30 December 2026 with a throwaway project on this computer: all tables, rules, functions and files came back the same. Not tried yet with a hosted project, where `psql` may be refused some of these rights. Then ask before going on.
 
 ## 8. The pause of the free plan
 
@@ -129,7 +156,9 @@ Supabase pauses a free project that has too little database activity for about 7
 
 ## 10. Last check before you tell anybody
 
-On the real address, on a computer and on a phone:
+First, with the hosted `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` for a moment, as in step 6: `npm run launch:check`. It only reads, as a visitor. It lists texts that still say PLACEHOLDER or TEST, broken menu links, missing settings, and "Disclaimer" or "Privacy" that are not published.
+
+Then on the real address, on a computer and on a phone:
 
 1. `https://www.emergentinvestment.com` and `http://emergentinvestment.com` lead to `https://emergentinvestment.com`.
 2. The home page, `/insights`, `/documents`, `/login`, `/sitemap.xml` and an address that does not exist look right.

@@ -32,6 +32,20 @@ test("home page shows the company, contact details and no owner links", async ({
   expect(problems).toEqual([]);
 });
 
+test("no script of ours tries to evaluate text as code", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { blocked: string[] };
+    seen.blocked = [];
+    document.addEventListener("securitypolicyviolation", ({ blockedURI, violatedDirective }) =>
+      seen.blocked.push(`${violatedDirective} ${blockedURI}`),
+    );
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByLabel("Name")).toBeFocused();
+  expect(await page.evaluate(() => (window as unknown as { blocked: string[] }).blocked)).toEqual([]);
+});
+
 test("Investor Login leads to the login page", async ({ page }) => {
   await page.goto("/");
   await openMenu(page);

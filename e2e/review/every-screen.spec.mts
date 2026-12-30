@@ -38,6 +38,11 @@ function findProblems(): string[] {
     const level = Number(heading.tagName[1]);
     if (last > 0 && level > last + 1) problems.push(`a heading skips a level: ${say(heading)}`);
     last = level;
+    // Words squeezed into a column of letters.
+    const { width, height } = heading.getBoundingClientRect();
+    if ((heading.textContent ?? "").trim().length > 3 && height > width * 3) {
+      problems.push(`a heading is squeezed: ${say(heading)}`);
+    }
   }
   const ids = all("[id]").map(({ id }) => id);
   for (const id of new Set(ids.filter((id, index) => ids.indexOf(id) !== index))) {
