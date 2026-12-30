@@ -21,6 +21,7 @@
     "db:types": "supabase gen types --lang typescript --schema public > database.types.tmp && mv database.types.tmp src/lib/database.types.ts",
     "superadmin:create": "node --env-file=.env.local scripts/create-superadmin.mts",
     "staff:reset": "node --env-file=.env.local scripts/reset-staff.mts",
+    "launch:check": "node --env-file=.env.local scripts/launch-check.mts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -38,6 +39,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "^7.94.0",
     "server-only": "^0.0.1",
+    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -46,6 +48,7 @@
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
     "supabase": "^3.8.0",

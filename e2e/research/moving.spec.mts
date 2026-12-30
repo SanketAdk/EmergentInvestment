@@ -17,7 +17,7 @@ const clear = async () => {
   await removeResearch();
   removePages();
   await removeImages();
-  removePeople();
+  await removePeople();
 };
 test.beforeAll(clear);
 test.afterAll(clear);

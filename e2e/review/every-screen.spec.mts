@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
+import { lit, runSql } from "../../scripts/local-supabase.mts";
 import { createPerson, investorPage, newVisitor, removePeople } from "../accounts/people.mts";
 import { addPage, address as pageAddress, button, newOwner, removePages } from "../cms/pages.mts";
 import { addItem, address, removeResearch, upload } from "../research/items.mts";
@@ -12,7 +13,7 @@ import { addItem, address, removeResearch, upload } from "../research/items.mts"
 const clear = async () => {
   await removeResearch();
   removePages();
-  removePeople();
+  await removePeople();
 };
 test.beforeAll(clear);
 test.afterAll(clear);
@@ -94,6 +95,36 @@ function findProblems(): string[] {
   return problems;
 }
 
+/** With SCREENSHOTS set to a folder, a picture of each whole screen is kept there. */
+async function picture(page: Page, path: string, width: number): Promise<void> {
+  const folder = process.env.SCREENSHOTS;
+  if (!folder) return;
+  const name = path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "id").replace(/-[0-9a-f]{8}\b/g, "").replaceAll("/", "_").slice(1) || "home";
+  await page.screenshot({ path: `${folder}/${name}-${width}.png`, fullPage: true });
+}
+
+/** Articles of several years, one with a very long title and one in Nepali. */
+function addArticles(mark: string): string {
+  const paragraph = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
+  const body = JSON.stringify({
+    type: "doc",
+    content: [
+      ...Array.from({ length: 4 }, () => paragraph("TEST words. ".repeat(40))),
+      { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "TEST heading" }] },
+      paragraph("TEST words. ".repeat(60)),
+    ],
+  });
+  const slugs = [2020, 2020, 2019, 2018].map((year, index) => {
+    const slug = address("article");
+    const title = [`E2E article ${mark}`, `E2E ${"long title ".repeat(12)}`, `परीक्षण लेख ${mark}`, `E2E old ${mark}`][index] ?? "";
+    runSql(`insert into public.publications (slug, kind, visibility, status, title, summary, category, body, published_at)
+      values (${lit(slug)}, 'article', 'public', 'published', ${lit(title)}, 'E2E summary of one paragraph.', 'E2E category',
+        ${lit(body)}::jsonb, '${year}-0${index + 2}-10T00:00:00Z');`);
+    return slug;
+  });
+  return slugs[0] ?? "";
+}
+
 async function check(page: Page, paths: readonly string[], isPrivate: boolean): Promise<void> {
   const errors: string[] = [];
   page.on("console", (message) => {
@@ -101,15 +132,23 @@ async function check(page: Page, paths: readonly string[], isPrivate: boolean): 
   });
   page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.message}`));
   for (const path of paths) {
-    for (const width of [320, 1440]) {
-      await page.setViewportSize({ width, height: 900 });
+    // Loaded small and loaded large, then made wider step by step, as in a real window.
+    for (const [first, ...wider] of [[320, 375, 720, 768], [1440, 1024, 1920]] as const) {
+      await page.setViewportSize({ width: first, height: 900 });
       const response = await page.goto(path, { waitUntil: "networkidle" });
       // A screen that only says "Page not found" must not count as checked.
       expect.soft(response?.status(), path).toBe(path.includes("no-such") ? 404 : 200);
-      expect.soft(await page.evaluate(findProblems), `${path} at ${width}`).toEqual([]);
+      expect.soft(await page.evaluate(findProblems), `${path} at ${first}`).toEqual([]);
       const kept = response?.headers()["cache-control"] ?? "";
       if (isPrivate) expect.soft(kept, path).toContain("no-store");
       else expect.soft(response?.headers()["set-cookie"], path).toBeUndefined();
+      if (first === 1440) await picture(page, path, first);
+      for (const width of wider) {
+        await page.setViewportSize({ width, height: 900 });
+        // 720 is a window of 1440 at a zoom of 200 percent.
+        expect.soft(await page.evaluate(findProblems), `${path} at ${width}`).toEqual([]);
+        if (width === 375) await picture(page, path, width);
+      }
     }
   }
   // Also anything that the security policy blocked. A missing page answers 404 on purpose.
@@ -117,7 +156,7 @@ async function check(page: Page, paths: readonly string[], isPrivate: boolean): 
 }
 
 test("every screen: names, headings, contrast, sizes, and nothing private is stored", async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const { page: owner } = await newOwner(browser);
   const investor = await createPerson("investor");
   const employee = await createPerson("employee");
@@ -132,9 +171,10 @@ test("every screen: names, headings, contrast, sizes, and nothing private is sto
   await expect(owner.getByText("Published. Visitors can see it now.")).toBeVisible();
   const page = await addPage(owner, `E2E screens ${mark}`, pageAddress("screens"));
 
+  const article = addArticles(mark);
   await check(
     await newVisitor(browser),
-    ["/", "/insights", "/documents", `/documents/${open}`, "/no-such-page"],
+    ["/", "/insights", `/insights/${article}`, "/documents", `/documents/${open}`, "/no-such-page"],
     false,
   );
   await check(await newVisitor(browser), ["/login", "/admin", "/investors"], true);

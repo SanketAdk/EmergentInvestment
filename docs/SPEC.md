@@ -24,6 +24,7 @@ One thing is never simplified: access control. Exclusive research must not reach
 - React Hook Form only for the section editor.
 - shadcn/ui only for admin forms and tables.
 - Lucide for icons.
+- `three` only for the moving scene of the home page.
 - ESLint 9, although it no longer gets updates. Three plugins inside `eslint-config-next` (react, import and jsx-a11y) do not declare support for ESLint 10. Move to 10 when they do.
 - Any other dependency needs Rabin's approval first.
 
@@ -112,7 +113,7 @@ What stays with the developer
 
 ## 7. Design
 
-- Black and white only, high contrast, in the spirit of CRED: large confident type and a lot of empty space. No heavy animation, gradients or illustration.
+- Black and white only, high contrast, in the spirit of CRED: large confident type and a lot of empty space. No heavy animation, gradients or illustration, with one exception: the moving scene of the home page, in section 11.
 - Research lists follow Oaktree's memo page: bold title, date written in full, one-paragraph summary, and a PDF link where there is one. Group by year.
 - Public and client-only content split the way Marcellus does it: public research open to all, exclusive material behind the login in the header.
 - As plain and short as Berkshire Hathaway's site.
@@ -238,7 +239,7 @@ This overrides the stage prompts.
 - When an image is added, private uploads older than 7 days that no saved version uses are removed, and also files whose upload was not finished within a day.
 
 **The menu at launch (stages 6 and 7)**
-- Home, Insights, Documents, Contact, Investor Login, in this order.
+- About, Insights, Documents, Contact Us, Investor Login, in this order. The logo leads home. About opens `/#about`, the first text on the home page, and Contact Us opens `/#contact`, also from other pages. Investor Login stands slightly apart. See "The landing page" below.
 - Home is a link to `/`. The home page keeps no tick box, because the database refuses one. The owner can add the link at `/admin/menu` as a web link with the address `/`.
 - Contact scrolls to the contact section on the home page.
 
@@ -272,7 +273,7 @@ This overrides the stage prompts.
 - The text is checked by `src/lib/rich-text/schema.ts` when it is saved and again when it is shown.
 - A Markdown or HTML file is read in the owner's browser. Nothing in it is run or loaded, and the server checks the result like any other text. Images in a file are always left out. So are scripts, embedded parts and links that are not full addresses. The owner is told what was left out.
 - A main heading at the very top of the file is left out, because the page shows the title of the item.
-- `/insights/[address]` and `/documents/[address]` use one reading page. Wide screens: category, date, "Download PDF" and the full list on the left, the text in the middle, the share icons on the right. Phones: one column.
+- `/insights/[address]` and `/documents/[address]` use one reading page. Wide screens: category, date, "Download PDF", the full list and the memos by year on the left, the text in the middle, the share icons on the right. Phones: one column.
 - Sharing is by plain links to LinkedIn, Facebook, X and email, and a button that copies the address. No script or image comes from those sites. Only public items have them, and the portal never does. They always use the address on `emergentinvestment.com`.
 
 **Exclusive research (stage 6)**
@@ -440,6 +441,32 @@ How it is built:
 - `/admin/settings` saves one group at a time, and refuses if it was saved elsewhere since.
 - `/admin/media` lists every image with the places that use it, in any saved version. Only an image that nothing uses can be deleted. Descriptions are written where an image is used.
 - `/admin/messages` shows 50 messages at a time.
+
+### The landing page (stage 8c)
+
+- The layout follows an idea of the owner: a white header with widely spaced words, a dark picture over the full width with light, centred serif text and one button, a slim column of round social icons on the right, then calm sections. No text, picture, colour or font of another site was used.
+- Order of the home page: the slides, About, the newest insights, the newest documents, contact. The old statement section is hidden, not deleted, and the old version is in the history of the page.
+- Two migrations made this, and they change only what still is exactly as an earlier migration left it. What staff changed is never touched.
+- A missing text begins with `PLACEHOLDER:` without a square bracket, so that staff can still publish the page. `npm run launch:check` finds it. A text that begins with `[PLACEHOLDER` cannot be published at all, on a page or in research.
+
+### The moving scene
+
+- The section "Large heading" has a third layout, "Slides over the moving scene, full width": up to three slides, each with a heading, text and button, in English and optionally Nepali. The other two layouts show the first slide.
+- All slides share one scene, made with `three`, in black, white and greys: dust, then a star, then a galaxy. `src/components/hero/scene.ts` is the only file that imports `three`.
+- The text and a still picture, made from our own scene, are in the page itself. The code of the scene is fetched after the page has loaded, and only on a page with this layout.
+- The still picture and working slides are all there is with reduced motion, data saving, no WebGL, a lost graphics context or an error.
+- Slides change every 10 seconds, and stop on hover, on focus, after someone uses them, and with the pause button, which stops everything that moves.
+- This is the one exception to "little or no motion" and to one typeface. It is only for the public site.
+
+### Memos by year
+
+- `/insights` and `/documents` have a sidebar "Memos": one row for each year in Kathmandu time, newest first and open. An article shows the same with its own year open and itself marked. On a phone it is one closed row, and below the article.
+- It is made of `<details>`, so it works by keyboard and without JavaScript. It reads titles, dates and addresses only, as a visitor, on every visit. The portal has none.
+- Long lists are read 1000 rows at a time, because the data API never answers with more.
+
+### Two people at the same moment
+
+- Whether an image is on the public or the exclusive side is checked under one lock in the database, so a page and an exclusive item can never both take the same image.
 
 ## 12. Assumptions to confirm
 

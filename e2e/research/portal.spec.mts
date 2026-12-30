@@ -16,12 +16,12 @@ import { addItem, address, download, removeResearch, status, upload } from "./it
 test.beforeAll(async () => {
   await removeResearch();
   await removeImages();
-  removePeople();
+  await removePeople();
 });
 test.afterAll(async () => {
   await removeResearch();
   await removeImages();
-  removePeople();
+  await removePeople();
 });
 
 const png = Buffer.from(

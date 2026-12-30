@@ -6,6 +6,7 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 
 - Full decisions: `docs/SPEC.md`. Read the relevant section before planning work.
 - Launch, backups, rollback: `docs/DEPLOY.md`.
+- What is tested and how: `docs/TEST-PLAN.md`.
 - Stages and status: `docs/ROADMAP.md`. Work only on the stage Rabin asks for.
 - Rabin is responsible for all development and approves plans.
 
@@ -16,6 +17,7 @@ A website for a small, early-stage investment research company in Kathmandu, Nep
 - Supabase for PostgreSQL, Auth and Storage
 - Our own CMS. No Sanity, Payload or other CMS
 - Tiptap (open source packages only) for rich text; Lucide for icons
+- `three` only for the moving scene of the home page, in `src/components/hero/scene.ts`
 - React Hook Form only for the section editor; shadcn/ui only for admin forms and tables
 - Ask before adding any other dependency
 
@@ -55,6 +57,7 @@ npm run db:reset     from zero, applies every migration
 npm run db:seed      obviously fake people and research
 npm run db:types     regenerates src/lib/database.types.ts
 npm run superadmin:create creates the superadmin, in the project of .env.local
+npm run launch:check looks at the site of .env.local as a visitor: leftover texts, menu, legal pages. Read-only
 npm run staff:reset  a lost password or authenticator of the superadmin or owner
 ```
 

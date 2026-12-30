@@ -35,6 +35,7 @@
   --color-muted: var(--muted);
   --color-control: var(--control);
   --color-line: var(--line);
+  --font-hero: var(--font-hero-serif), var(--font-devanagari), serif;
 }
 
 /* Contrast against the surface: muted 7.0 and 10.0, control 4.5 and 6.3.
@@ -55,6 +56,11 @@
   --control: #8c8c8c;
   --line: #404040;
   color-scheme: dark;
+}
+
+/* Darker behind the words, so that they can be read over every picture. */
+.hero-shade {
+  background: radial-gradient(ellipse 46% 36% at 50% 40%, rgb(0 0 0 / 0.68), rgb(0 0 0 / 0.5) 55%, transparent);
 }
 
 /* The owner screens and the portal. The giant type is for the public site only. */

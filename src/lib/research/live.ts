@@ -5,6 +5,7 @@ import type { ImageSources } from "@/components/content-image";
 import { privateFile } from "@/lib/images/private-file";
 import type { ResearchItem } from "@/lib/research-list";
 import { type ImageUse, imageUse, type RichTextDoc, richText } from "@/lib/rich-text/schema";
+import { allRows } from "@/lib/supabase/all-rows";
 import { unavailable, visitorClient } from "@/lib/supabase/visitor-client";
 import { dayInKathmandu } from "./dates";
 import { imagesOf } from "./draft";
@@ -16,13 +17,16 @@ import { type ItemKind, itemPath } from "./kinds";
  * never stored, so a change is seen at once and nothing old is left behind.
  */
 
-export async function listLiveItems(kind: ItemKind, most?: number): Promise<ResearchItem[]> {
-  const query = visitorClient()
-    .from("publications")
-    .select("id, slug, title, summary, published_at, file_path")
-    .match({ kind, visibility: "public" })
-    .order("published_at", { ascending: false });
-  const { data, error } = await (most ? query.limit(most) : query);
+export async function listLiveItems(kind: ItemKind, most?: number): Promise<(ResearchItem & { href: string })[]> {
+  const read = (from: number, to: number) =>
+    visitorClient()
+      .from("publications")
+      .select("id, slug, title, summary, published_at, file_path")
+      .match({ kind, visibility: "public" })
+      .order("published_at", { ascending: false })
+      .order("id")
+      .range(from, to);
+  const { data, error } = await (most ? read(0, most - 1) : allRows(read));
   if (error) unavailable(error);
   return (data ?? []).map(({ id, slug, title, summary, published_at, file_path }) => ({
     id,
@@ -31,6 +35,29 @@ export async function listLiveItems(kind: ItemKind, most?: number): Promise<Rese
     summary: summary ?? "",
     href: itemPath(kind, slug),
     pdfHref: file_path ? privateFile(id) : undefined,
+  }));
+}
+
+/** Only what a list of links needs. */
+export type Memo = { id: string; title: string; date: string; href: string };
+
+/** Every public item of a kind, without its summary or text. */
+export async function listMemos(kind: ItemKind): Promise<Memo[]> {
+  const { data, error } = await allRows((from, to) =>
+    visitorClient()
+      .from("publications")
+      .select("id, slug, title, published_at")
+      .match({ kind, visibility: "public" })
+      .order("published_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  if (error) unavailable(error);
+  return (data ?? []).map(({ id, slug, title, published_at }) => ({
+    id,
+    title,
+    date: dayInKathmandu(published_at ?? undefined),
+    href: itemPath(kind, slug),
   }));
 }
 

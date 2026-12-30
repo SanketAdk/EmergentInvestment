@@ -25,6 +25,7 @@ Each type lives in `src/sections/[type]/` and is listed in the registry:
 - Links allow only http, https, mailto and tel.
 - Featured research and documents show public items only.
 - Never put invented copy in defaults.
+- A page has two fixed places for the menu: `#contact` is its first contact section, `#about` its first text.
 
 ## Changing a schema
 

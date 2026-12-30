@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { emptySlide } from "@/sections/hero/schema";
 import { emptySection } from "@/sections/registry";
 import { checkDraft } from "./draft";
 import { pageState } from "./state";
@@ -21,6 +22,21 @@ const problems = (raw: unknown, complete = false) => {
 };
 
 describe("checkDraft", () => {
+  it("names the wrong field of a later slide", () => {
+    const slide = { ...emptySlide(), heading: "x".repeat(161), buttonLink: "javascript:alert(1)" };
+    const section = hero({}, { heading: "TEST", slides: [slide] });
+    expect(Object.keys(problems(page([section]))).sort()).toEqual([
+      `${section.id}.slides-0-buttonLink`,
+      `${section.id}.slides-0-heading`,
+    ]);
+    const unfinished = hero({}, { heading: "TEST", slides: [{ ...emptySlide(), buttonLabel: "TEST" }] });
+    expect(problems(page([unfinished]))).toEqual({});
+    expect(Object.keys(problems(page([unfinished]), true)).sort()).toEqual([
+      `${unfinished.id}.slides-0-buttonLink`,
+      `${unfinished.id}.slides-0-heading`,
+    ]);
+  });
+
   it("lets an unfinished draft be saved but not published", () => {
     const section = hero();
     expect(problems(page([section]))).toEqual({});

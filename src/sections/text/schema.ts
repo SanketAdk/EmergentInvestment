@@ -26,3 +26,6 @@ export const text = defineSection({
   },
   images: ({ body }) => imagesIn(body).map(({ mediaId }) => mediaId),
 });
+
+/** The place name of the first text on a page. The menu links to it: /#about. */
+export const aboutPlace = "about";

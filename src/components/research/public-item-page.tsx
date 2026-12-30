@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { type ItemKind, itemPath, kinds } from "@/lib/research/kinds";
-import { readLiveItem } from "@/lib/research/live";
+import { listMemos, readLiveItem } from "@/lib/research/live";
 import { site } from "@/lib/site";
 import { StructuredData } from "@/components/structured-data";
 import { ReadingView } from "./reading-view";
@@ -28,7 +28,7 @@ export async function publicItemMetadata(props: Props): Promise<Metadata> {
 }
 
 export async function PublicItemPage(props: Props) {
-  const item = await find(props);
+  const [item, memos] = await Promise.all([find(props), listMemos(props.kind)]);
   const { list, all } = kinds[props.kind];
   const address = `${site.url}${itemPath(props.kind, props.slug)}`;
   return (
@@ -48,6 +48,7 @@ export async function PublicItemPage(props: Props) {
         {...item}
         list={{ href: list, label: all }}
         shareAddress={address}
+        memos={{ items: memos, current: itemPath(props.kind, props.slug) }}
       />
     </div>
   );

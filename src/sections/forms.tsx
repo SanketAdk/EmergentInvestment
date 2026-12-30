@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import { ContactSectionForm } from "./contact/form";
 import type { SectionFormProps } from "./editor-values";
 import { FeaturedForm } from "./featured/form";
-import { HeroForm } from "./hero/form";
+import { HeadingFields, HeroForm } from "./hero/form";
 import { PrinciplesForm } from "./principles/form";
 import type { SectionType } from "./registry";
 import { TextForm } from "./text/form";
@@ -17,7 +17,7 @@ export const forms: Record<SectionType, ComponentType<SectionFormProps>> = {
   "featured-research": FeaturedForm,
   "featured-documents": FeaturedForm,
   // The same fields: heading, text and button.
-  "call-to-action": HeroForm,
+  "call-to-action": HeadingFields,
   contact: ContactSectionForm,
 };
 

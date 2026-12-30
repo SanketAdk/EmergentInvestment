@@ -18,6 +18,11 @@ export type ContentValues = {
   /** The list of principles. */
   items: unknown;
   count: string;
+  headingNe: string;
+  introNe: string;
+  buttonLabelNe: string;
+  /** The slides of a large heading after the first. */
+  slides: unknown;
 };
 
 export type SectionValues = {

@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { builtInDetails } from "@/lib/settings/live";
 import { PageSections } from "./display";
 import { definitions, readSections, type Section, type SectionType } from "./registry";
+
+// The build of Next.js makes the font. There is none here.
+vi.mock("next/font/google", () => ({ Source_Serif_4: () => ({ variable: "serif" }) }));
 
 const mediaId = "00000000-0000-4000-8000-000000000001";
 const images = { [mediaId]: { src: "/test.png", width: 40, height: 30 } };
@@ -12,8 +15,10 @@ const body = {
   content: [{ type: "paragraph", content: [{ type: "text", text: "TEST body" }] }],
 };
 
+/** As version 1 of the large heading was saved. */
+const firstHero = { heading: "TEST heading", intro: "TEST intro", buttonLabel: "Go", buttonLink: "/about" };
 const full: Record<SectionType, unknown> = {
-  hero: { heading: "TEST heading", intro: "TEST intro", buttonLabel: "Go", buttonLink: "/about" },
+  hero: { ...firstHero, headingNe: "", introNe: "", buttonLabelNe: "", slides: [] },
   text: { heading: "TEST heading", body },
   "text-image": {
     heading: "TEST heading",
@@ -69,7 +74,8 @@ describe.each(types)("%s", (type) => {
         expect(reasons(list)).toEqual(["ok"]);
         const html = draw(list);
         expect(html).toContain("TEST heading");
-        expect(html).toContain(`theme-${theme}`);
+        // The moving scene is black, whatever was chosen.
+        expect(html).toContain(value === "scene" ? "theme-dark" : `theme-${theme}`);
         expect(html.match(/<h1/g)).toHaveLength(1);
       }
     }
@@ -141,6 +147,21 @@ describe("a page", () => {
   });
 });
 
+describe("the slides of a large heading", () => {
+  it("are added to what was saved before there were any, without changing it", () => {
+    const [old] = good([raw("hero", firstHero)]);
+    expect(old?.version).toBe(2);
+    expect(old?.content).toEqual(full.hero);
+  });
+
+  it("are three at most", () => {
+    const slide = { ...firstHero, headingNe: "", introNe: "", buttonLabelNe: "" };
+    const withMore = (count: number) =>
+      raw("hero", { ...slide, slides: Array(count).fill(slide) }, { version: 2, arrangement: "scene" });
+    expect(reasons([withMore(2), withMore(3)])).toEqual(["ok", "damaged"]);
+  });
+});
+
 describe("the contact section", () => {
   it("has the place name that the menu links to, once on a page", () => {
     const html = draw([raw("contact", full.contact), raw("contact", full.contact)]);
@@ -195,5 +216,37 @@ describe("the home page made by the migrations", () => {
     ]) {
       expect(html).toContain(part);
     }
+  });
+});
+
+describe("the home page and menu of the new design", () => {
+  const file = readFileSync("supabase/migrations/20261230240000_landing_page.sql", "utf8");
+  const part = (name: string) => JSON.parse(file.split(`$${name}$`)[1] ?? "");
+  const home = part("home") as unknown[];
+
+  it("are complete, and have what the menu links to", () => {
+    expect(reasons(home)).toEqual(home.map(() => "ok"));
+    for (const section of good(home)) {
+      const missing = definitions[section.type].missing as unknown as (content: unknown) => object;
+      expect(missing(section.content), section.type).toEqual({});
+    }
+    const html = draw(home, "Home");
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    const { items } = part("menu") as { items: { label: string; href: string }[] };
+    expect(items.map(({ label }) => label)).toEqual(["About", "Insights", "Documents", "Contact Us"]);
+    for (const { href } of items) {
+      if (href.startsWith("/#")) expect(html).toContain(`id="${href.slice(2)}"`);
+      else expect(["/insights", "/documents"]).toContain(href);
+    }
+  });
+
+  it("can be published by staff, although a text is still missing", () => {
+    expect(file).toContain("PLACEHOLDER");
+    expect(file).not.toContain("[PLACEHOLDER");
+  });
+
+  it("start from exactly what the earlier migrations made", () => {
+    expect(part("old")).toHaveLength(3);
+    expect(good(part("old"))[0]?.content).toMatchObject({ heading: "Investment research from Kathmandu." });
   });
 });

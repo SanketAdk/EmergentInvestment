@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { PageHeading } from "@/components/page-heading";
-import { ResearchList } from "@/components/research-list";
+import { PublicListPage } from "@/components/research/public-list-page";
 import { feedAddress } from "@/lib/research/feed";
-import { listLiveItems } from "@/lib/research/live";
 import { site } from "@/lib/site";
 
 // Never stored, unlike the other public pages. See "Public research pages" in
@@ -17,14 +15,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function DocumentsPage() {
-  const items = await listLiveItems("document");
-  return (
-    <div className="mx-auto max-w-page px-gutter py-section">
-      <PageHeading title="Documents" />
-      <div className="mt-16">
-        <ResearchList items={items} />
-      </div>
-    </div>
-  );
+export default function DocumentsPage() {
+  return <PublicListPage kind="document" title="Documents" />;
 }

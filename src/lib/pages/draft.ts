@@ -63,9 +63,11 @@ function sectionProblems(raw: unknown, position: number): Problems {
   const key = id.success ? id.data.id : `section-${position}`;
   const problems: Problems = {};
   for (const issue of contentIssues(raw)) {
-    const field = `${key}.${String(issue.path[0])}`;
+    // A field of a later slide has a name of its own, such as "slides-0-heading".
+    const inSlide = issue.path[0] === "slides" && issue.path.length === 3;
+    const field = `${key}.${inSlide ? issue.path.join("-") : String(issue.path[0])}`;
     if (issue.code === "custom" && issue.message === linkHelp) problems[field] ??= linkHelp;
-    else if (issue.code === "too_big" && issue.path.length === 1) {
+    else if (issue.code === "too_big" && (inSlide || issue.path.length === 1)) {
       problems[field] ??= tooLong(Number(issue.maximum));
     } else problems[field] ??= cannotKeep;
   }

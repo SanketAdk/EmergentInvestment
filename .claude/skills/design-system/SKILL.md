@@ -12,7 +12,7 @@ Large confident type, a lot of empty space, very little else. Section 7 of `docs
 - **Colour**: black, white and the few greys in the Tailwind theme. No accent colour, not even for errors. No gradients, shadows for decoration, or illustration.
 - **Type**: one heavy sans-serif family. Use the theme's scale and never one-off sizes. Very large headings, comfortable body text, lines of about 65 characters.
 - **Spacing**: use the theme's scale. When unsure, add space and remove elements.
-- **Motion**: little or none. Respect reduced motion.
+- **Motion**: little or none. Respect reduced motion. The one exception is the scene of the home page, with its serif heading: see "The moving scene" in section 11 of `docs/SPEC.md`.
 - **Logo**: gem mark and wordmark, black on white or white on black. Never stretch, tint or decorate it.
 
 ## Owner and portal screens

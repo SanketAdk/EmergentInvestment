@@ -14,11 +14,11 @@ import { addItem, address, download, pdf, removeResearch, status, upload, upload
 
 test.beforeAll(async () => {
   await removeResearch();
-  removePeople();
+  await removePeople();
 });
 test.afterAll(async () => {
   await removeResearch();
-  removePeople();
+  await removePeople();
 });
 
 test("a PDF goes from draft to the site, is replaced, and is taken off", async ({ browser }) => {
@@ -53,7 +53,7 @@ test("a PDF goes from draft to the site, is replaced, and is taken off", async (
   await visitor.getByRole("link", { name: title, exact: true }).click();
   await expect(visitor).toHaveURL(path);
   await expect(heading(visitor, title)).toBeVisible();
-  await expect(visitor.getByText("31 January 2020")).toBeVisible();
+  await expect(visitor.getByRole("paragraph").filter({ hasText: "31 January 2020" })).toBeVisible();
   const link = visitor.getByRole("link", { name: /^Download PDF/ });
   const first = await download(visitor, link);
   // From the title, without the colon that some systems refuse.

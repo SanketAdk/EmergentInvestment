@@ -3,7 +3,9 @@ import { PdfLink } from "@/components/pdf-link";
 import { RichText } from "@/components/rich-text";
 import { TextLink } from "@/components/text-link";
 import { formatFullDate } from "@/lib/research-list";
+import type { Memo } from "@/lib/research/live";
 import { type ImageUse, isEmptyRichText, type RichTextDoc } from "@/lib/rich-text/schema";
+import { MemosBelow, MemosBeside } from "./memos";
 import { ShareLinks } from "./share-links";
 
 type Props = {
@@ -23,6 +25,8 @@ type Props = {
   list: { href: string; label: string };
   /** The full public address. Only for a public item: an exclusive one is never shared. */
   shareAddress?: string;
+  /** The other public items, and the address of this one. Never given in the portal. */
+  memos?: { items: readonly Memo[]; current: string };
 };
 
 /** For an investor, in the portal. */
@@ -37,7 +41,7 @@ export function ReadingView(item: Props) {
     item.titleNe || item.summaryNe || (item.bodyNe && !isEmptyRichText(item.bodyNe)),
   );
   return (
-    <article className="grid gap-10 lg:grid-cols-[13rem_minmax(0,65ch)_minmax(3rem,1fr)] lg:gap-16">
+    <article className="grid gap-10 lg:grid-cols-[14rem_minmax(0,65ch)_minmax(3rem,1fr)] lg:gap-16">
       <div className="space-y-4 text-small lg:pt-3">
         <div>
           {item.category ? <p className="font-bold wrap-break-word">{item.category}</p> : null}
@@ -66,6 +70,11 @@ export function ReadingView(item: Props) {
             </TextLink>
           </li>
         </ul>
+        {item.memos ? (
+          <div className="lg:pt-6">
+            <MemosBeside {...item.memos} />
+          </div>
+        ) : null}
       </div>
 
       <div className="min-w-0 space-y-10">
@@ -105,6 +114,7 @@ export function ReadingView(item: Props) {
       </div>
 
       {item.shareAddress ? <ShareLinks address={item.shareAddress} title={item.title} /> : null}
+      {item.memos ? <MemosBelow {...item.memos} /> : null}
     </article>
   );
 }

@@ -8,7 +8,7 @@ import { loginAddress } from "@/lib/site";
 import { SiteLink } from "./site-link";
 
 const item =
-  "inline-flex min-h-11 items-center border-b-4 text-small font-bold wrap-anywhere underline-offset-4 hover:underline";
+  "inline-flex min-h-11 items-center border-b-4 text-small font-bold wrap-anywhere underline-offset-4 lg:font-medium lg:tracking-wide hover:underline";
 
 /**
  * In a row on a wide screen, wrapping when it is full. Behind a button on a
@@ -30,7 +30,11 @@ export function MainMenu({ links, login }: Menu) {
   const all = [...links, { label: login, href: loginAddress }];
   const list = all.map(({ label, href }, index) => (
     // Two links may have the same label or address. The order never changes on the screen.
-    <li key={index} className="lg:max-w-56">
+    <li
+      key={index}
+      // The login stands a little apart: it is for investors only.
+      className={`lg:max-w-56 ${links.length > 0 && index === all.length - 1 ? "max-lg:mt-2 max-lg:border-t max-lg:border-line max-lg:pt-2 lg:ml-2 lg:border-l lg:border-line lg:pl-8" : ""}`}
+    >
       <SiteLink
         href={href}
         onClick={close}
@@ -52,7 +56,7 @@ export function MainMenu({ links, login }: Menu) {
   return (
     <>
       <nav aria-label="Main" className="hidden min-w-0 lg:block">
-        <ul className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1">{list}</ul>
+        <ul className="flex flex-wrap items-center justify-end gap-x-8 gap-y-1 xl:gap-x-12">{list}</ul>
       </nav>
       <nav aria-label="Main" className="lg:hidden">
         <details ref={details} onKeyDown={onKeyDown}>

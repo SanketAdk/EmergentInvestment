@@ -25,8 +25,8 @@ export function formatFullDate(date: string): string {
 }
 
 /** Newest first, in groups by year. */
-export function groupByYear(items: readonly ResearchItem[]) {
-  const groups: { year: string; items: ResearchItem[] }[] = [];
+export function groupByYear<Item extends { date: string }>(items: readonly Item[]) {
+  const groups: { year: string; items: Item[] }[] = [];
   const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date));
   for (const item of sorted) {
     const year = item.date.slice(0, 4);

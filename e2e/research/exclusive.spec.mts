@@ -14,11 +14,11 @@ import { addItem, address, removeResearch, status, upload } from "./items.mts";
 
 test.beforeAll(async () => {
   await removeResearch();
-  removePeople();
+  await removePeople();
 });
 test.afterAll(async () => {
   await removeResearch();
-  removePeople();
+  await removePeople();
 });
 
 const newPdf = "/investors/research/new";

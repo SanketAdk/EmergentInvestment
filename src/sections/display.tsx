@@ -5,6 +5,7 @@ import type { SiteDetails } from "@/lib/settings/details";
 import { CallToActionDisplay } from "./call-to-action/display";
 import { ContactDisplay } from "./contact/display";
 import { contactPlace } from "./contact/schema";
+import { aboutPlace } from "./text/schema";
 import { FeaturedDisplay } from "./featured/display";
 import { HeroDisplay } from "./hero/display";
 import { PrinciplesDisplay } from "./principles/display";
@@ -40,7 +41,11 @@ export function PageSections({ title, sections, images, details }: Props) {
   const shown = sections.filter(({ hidden }) => !hidden);
   // Every page has exactly one h1: its first large heading, or else its title.
   const first = shown.find((section) => section.type === "hero" && section.content.heading !== "");
+  // The menu links to these two places, on every page that has them.
   const firstContact = shown.find((section) => section.type === "contact");
+  const firstText = shown.find((section) => section.type === "text" || section.type === "text-image");
+  const placeOf = (section: Section) =>
+    section === firstContact ? contactPlace : section === firstText ? aboutPlace : undefined;
   return (
     <>
       {first ? null : (
@@ -51,14 +56,16 @@ export function PageSections({ title, sections, images, details }: Props) {
       {shown.map((section) => {
         const Display = displays[section.type] as unknown as ComponentType<DisplayProps<SectionType>>;
         const headingId = `heading-${section.id}`;
+        const isScene = section.type === "hero" && section.arrangement === "scene";
         return (
           <section
             key={section.id}
-            id={section === firstContact ? contactPlace : undefined}
+            id={placeOf(section)}
             aria-labelledby={section.content.heading ? headingId : undefined}
-            className={section.theme === "dark" ? "theme-dark" : "theme-light"}
+            // The scene is black, whatever was chosen.
+            className={isScene || section.theme === "dark" ? "theme-dark" : "theme-light"}
           >
-            <div className="mx-auto max-w-page px-gutter py-section">
+            <div className={isScene ? "" : "mx-auto max-w-page px-gutter py-section"}>
               <Display
                 section={section}
                 images={images}
