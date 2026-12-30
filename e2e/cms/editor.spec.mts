@@ -26,9 +26,9 @@ import {
   versions,
 } from "./pages.mts";
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
   removePages();
-  removePeople();
+  await removePeople();
 });
 test.afterAll(({ browser }) => cleanUp(browser));
 

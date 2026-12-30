@@ -19,9 +19,9 @@ import {
 } from "./people.mts";
 
 test.beforeAll(removePeople);
-test.afterAll(() => {
+test.afterAll(async () => {
   limitStaff(true);
-  removePeople();
+  await removePeople();
 });
 
 const shownPassword = async (page: Page) =>

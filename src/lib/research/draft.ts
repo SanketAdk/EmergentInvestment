@@ -34,6 +34,7 @@ export type ItemDraft = {
 export type Problems = Record<string, string>;
 
 export const mostTags = 12;
+const placeholder = "[PLACEHOLDER";
 // A little under the limit in the database.
 const mostBytes = 450_000;
 
@@ -158,6 +159,11 @@ export function checkDraft(
       }
     }
     if (item.cover && !item.cover.decorative && !item.cover.alt) problems.cover = describeImage;
+    // As for a page: a text that still waits for its real words never goes out.
+    if (JSON.stringify(item).includes(placeholder)) {
+      problems.item =
+        "This item still holds a text in square brackets that begins with PLACEHOLDER. Replace it with the real text first.";
+    }
   }
   if (new TextEncoder().encode(JSON.stringify(item)).length > mostBytes) {
     problems.item = "This item is too long to save. Shorten it, or add part of it as a PDF.";

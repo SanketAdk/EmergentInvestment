@@ -141,6 +141,8 @@ async function publish(request: Extract<Command, { do: "publish" }>): Promise<Re
     failed("Publishing a page", error);
     return notPublished(error.code === sharedImageCode ? exclusiveImageMessage([]) : "Try again.");
   }
+  // Again: somebody else's clean-up may have removed a copy just before the change.
+  if (!hidden) await makePublic(checked.draft.sections);
   refreshFor(page, pathOf(page.slug));
 
   // It is published now, whatever happens below.
@@ -253,6 +255,8 @@ async function hide({ id, hidden }: { id: string; hidden: boolean }): Promise<Re
   }
   if (error) return failed("Hiding or showing a page", error);
   if (data.length === 0) return gone;
+  // Again: somebody else's clean-up may have removed a copy just before the change.
+  if (!hidden) await makePageImagesPublic(id);
   const path = pathOf(page.slug);
   refreshFor(page, path);
   return {

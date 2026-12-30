@@ -19,9 +19,9 @@ import {
 
 // The menu may also hold links of the person who runs these tests. So each test
 // looks at its own links only, and the menu is put back at the end.
-test.beforeAll(() => {
+test.beforeAll(async () => {
   removePages();
-  removePeople();
+  await removePeople();
   keepMenu();
 });
 test.afterAll(({ browser }) => cleanUp(browser));

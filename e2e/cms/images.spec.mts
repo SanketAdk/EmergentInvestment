@@ -26,7 +26,7 @@ import { media, removeImages, storedImage } from "./stored-images.mts";
 
 test.beforeAll(async () => {
   removePages();
-  removePeople();
+  await removePeople();
   await removeImages();
 });
 test.afterAll(async ({ browser }) => {

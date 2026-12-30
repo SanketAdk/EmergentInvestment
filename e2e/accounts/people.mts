@@ -11,6 +11,7 @@ import {
   visitorClient,
 } from "../../scripts/local-supabase.mts";
 import { change, made, record, sqlList } from "../made.mts";
+import { removeAttempts } from "../run.mts";
 import { totpCode } from "../../tests/access/totp.mts";
 
 export type Person = {
@@ -34,21 +35,22 @@ export function fakeContact() {
   return { name: `E2E Person ${digits(6)}`, email, phone };
 }
 
+/** The browsers that newVisitor() opened. */
+const visitors: BrowserContext[] = [];
+
 /** Everyone these tests made, also through the site itself, and nobody else. */
-export function removePeople(): void {
+export async function removePeople(): Promise<void> {
   const people = `select id from public.profiles where email in (${sqlList(made().people)})`;
-  // Failed logins of unknown accounts have no name, so those since the tests began.
-  const { lastLogin } = made();
   runSql(`
-    delete from public.login_records where account in (${people}) or name like 'E2E Person %'
-      ${lastLogin === undefined ? "" : `or (account is null and id > ${lastLogin})`};
+    delete from public.login_records where account in (${people}) or name like 'E2E Person %';
     delete from public.activity_log
       where actor in (${people}) or target_id in (select id::text from (${people}) p);
     delete from auth.users where id in (${people});
   `);
-  const [newest] = queryRows<{ id: number }>("select coalesce(max(id), 0) as id from public.login_records");
-  // Called before and after the tests of each file.
-  change({ people: [], lastLogin: lastLogin === undefined ? (newest?.id ?? 0) : undefined });
+  removeAttempts();
+  change({ people: [] });
+  // Every file calls this at its end. Open pages would fill the memory of the computer.
+  await Promise.all(visitors.splice(0).map((context) => context.close()));
 }
 
 export async function createPerson(
@@ -107,6 +109,7 @@ export async function createPerson(
 export async function newVisitor(browser: Browser): Promise<Page> {
   const address = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
   const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": address } });
+  visitors.push(context);
   return context.newPage();
 }
 

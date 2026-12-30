@@ -84,6 +84,29 @@ async function removeCopy(client: Client, path: string): Promise<unknown> {
   return null;
 }
 
+/** Answers whether the site shows an image now. It looks at every live page. */
+async function readUsed(client: Client): Promise<(id: string) => boolean> {
+  const pages = await client
+    .from("pages")
+    .select("sections")
+    .eq("status", "published")
+    .eq("hidden", false);
+  if (pages.error) throw pages.error;
+  const settings = await client.from("site_settings").select("value");
+  if (settings.error) throw settings.error;
+
+  const used = new Set<string>();
+  // Where it is not clear which images are used, every id in the text counts.
+  let unclear = JSON.stringify(settings.data);
+  for (const { sections } of pages.data) {
+    for (const result of readSections(sections)) {
+      if ("section" in result) for (const id of shownImages([result.section])) used.add(id);
+      else unclear += JSON.stringify(sections);
+    }
+  }
+  return (id) => used.has(id) || unclear.includes(id);
+}
+
 /**
  * Removes each public copy that nothing on the site uses. It looks at every live
  * page, not only the one that changed. False when something could not be removed:
@@ -101,28 +124,11 @@ export async function removeUnusedCopies(): Promise<boolean> {
     if (error) throw error;
     if (images.length === 0) return true;
 
-    const pages = await client
-      .from("pages")
-      .select("sections")
-      .eq("status", "published")
-      .eq("hidden", false);
-    if (pages.error) throw pages.error;
-    const settings = await client.from("site_settings").select("value");
-    if (settings.error) throw settings.error;
-
-    const used = new Set<string>();
-    // Where it is not clear which images are used, every id in the text counts.
-    let unclear = JSON.stringify(settings.data);
-    for (const { sections } of pages.data) {
-      for (const result of readSections(sections)) {
-        if ("section" in result) for (const id of shownImages([result.section])) used.add(id);
-        else unclear += JSON.stringify(sections);
-      }
-    }
-
+    const isUsed = await readUsed(client);
+    const removed: string[] = [];
     let complete = true;
     for (const { id, path } of images) {
-      if (used.has(id) || unclear.includes(id)) continue;
+      if (isUsed(id)) continue;
       // The file first. If the mark then fails, the next call does both again.
       const problem =
         (await removeCopy(client, path)) ??
@@ -130,7 +136,13 @@ export async function removeUnusedCopies(): Promise<boolean> {
       if (problem) {
         console.error("A public copy was not removed:", safeReason(problem));
         complete = false;
-      }
+      } else removed.push(id);
+    }
+    if (removed.length > 0) {
+      // Somebody else may have published a page with one of them in the meantime.
+      // Whoever publishes also makes the copies again afterwards, so one of the two sees it.
+      const isUsedNow = await readUsed(client);
+      await makeImagesPublic(removed.filter(isUsedNow));
     }
     return complete;
   } catch (error) {

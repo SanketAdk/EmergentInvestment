@@ -12,7 +12,7 @@ import {
   type Person,
   removePeople,
 } from "../accounts/people.mts";
-import { addLargeHeading, addPage, address, button, newOwner, removePages, upToDate } from "../cms/pages.mts";
+import { cleanUp, addLargeHeading, addPage, address, button, newOwner, removePages, upToDate } from "../cms/pages.mts";
 
 /* The dashboard of the managers, and the counting of visits. */
 
@@ -29,11 +29,11 @@ const readCounts = () =>
   );
 
 test.beforeAll(async () => {
-  removePeople();
+  await removePeople();
   await removePages();
   before = readCounts();
 });
-test.afterAll(async () => {
+test.afterAll(async ({ browser }) => {
   runSql(`
     ${counted
       .map((table) => `delete from private.${table};
@@ -41,8 +41,8 @@ test.afterAll(async () => {
       .join("\n")}
     delete from private.page_views where path like '/e2e-%';
   `);
-  await removePages();
-  removePeople();
+  // Every stored page shows the menu, so the site is refreshed too.
+  await cleanUp(browser);
 });
 
 const views = (path: string) =>
@@ -74,7 +74,8 @@ test("a visit sends the address of the page only, sets no cookie, and staff are 
   const slug = address("counted");
   const id = await addPage(owner, "E2E counted", slug);
   const visitor = await likeAPerson(await newVisitor(browser));
-  await visitor.goto(`/${slug}`);
+  // To the end: its report of a page that is not there must not arrive after publishing.
+  expect(await reported(visitor, `/${slug}`)).toHaveLength(1);
   await addLargeHeading(owner, "E2E counted");
   await button(owner, "Publish").click();
   await expect(upToDate(owner)).toBeVisible();

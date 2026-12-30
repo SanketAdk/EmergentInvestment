@@ -6,9 +6,9 @@ import { button, newOwner } from "../cms/pages.mts";
 import { record } from "../made.mts";
 import { removeMessages } from "./settings.mts";
 
-const clear = () => {
+const clear = async () => {
   removeMessages();
-  removePeople();
+  await removePeople();
 };
 test.beforeAll(clear);
 test.afterAll(clear);

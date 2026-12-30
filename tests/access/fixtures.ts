@@ -35,6 +35,9 @@ export const admin = adminClient();
 
 export function removeTestData(): void {
   runSql(`
+    -- First: without its item, the record of a PDF cannot be told from a real one.
+    delete from public.pdf_files where publication_id in
+      (select id from public.publications where slug like ${lit(`${slugPrefix}%`)});
     delete from public.publications where slug like ${lit(`${slugPrefix}%`)};
     delete from public.pages where slug like ${lit(`${slugPrefix}%`)};
     delete from public.media where alt like 'TEST access%';

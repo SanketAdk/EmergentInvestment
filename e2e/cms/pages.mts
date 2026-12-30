@@ -56,7 +56,7 @@ export async function cleanUp(browser: Browser): Promise<void> {
     })
     .toEqual([]);
   await page.context().close();
-  removePeople();
+  await removePeople();
 }
 
 export async function refreshSite(owner: Page): Promise<void> {

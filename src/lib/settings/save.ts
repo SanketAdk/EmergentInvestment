@@ -81,6 +81,9 @@ export async function saveSettings(group: Group, opened: string, raw: unknown): 
       return failed("Nothing was saved: this was changed somewhere else after you opened this screen. Load the page again.");
     }
 
+    // Again: somebody else's clean-up may have removed the copy just before the change.
+    if ("mediaId" in value && value.mediaId) await makeImagesPublic([value.mediaId]);
+
     const isPublic = group !== "portal";
     if (isPublic) refreshAll();
     const imagesLeft = group === "logo" && !(await removeUnusedCopies());

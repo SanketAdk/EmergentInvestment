@@ -1,6 +1,7 @@
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { lit, queryRows, runSql, visitorClient } from "../../scripts/local-supabase.mts";
+import { lit, localSupabase, queryRows, runSql, visitorClient } from "../../scripts/local-supabase.mts";
 import { samplePdf } from "../../scripts/sample-pdf.mts";
 import {
   admin,
@@ -202,6 +203,63 @@ describe("an image of exclusive research", () => {
     expect(await mark(free, "public")).toBeUndefined();
     expect(await copyToPublic(free)).toBeNull();
     expect(await publishPage(await newPage("TEST page", free))).toBeUndefined();
+  });
+});
+
+/** Publishes a page in a transaction that stays open until `finish` is called. */
+async function publishSlowly(page: string) {
+  const psql = spawn("psql", [localSupabase().dbUrl, "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1"]);
+  const ended = new Promise<number | null>((done) => psql.on("close", done));
+  const held = new Promise<void>((done, fail) => {
+    psql.stdout.on("data", (text: Buffer) => text.includes("held") && done());
+    void ended.then(() => fail(new Error("The transaction ended too early")));
+  });
+  psql.stdin.write(`
+    begin;
+    update public.pages set status = 'published', published_at = now(), sections = (
+      select content -> 'sections' from public.revisions where page_id = ${lit(page)} order by number desc limit 1
+    ) where id = ${lit(page)};
+    select 'held';
+  `);
+  await held;
+  return {
+    finish: async () => {
+      psql.stdin.end("commit;\n");
+      expect(await ended).toBe(0);
+    },
+  };
+}
+
+describe("two people at the same moment", () => {
+  /** Starts the second one while the first is not finished, and answers how it ended. */
+  async function meanwhile<Answer>(page: string, second: () => PromiseLike<Answer>): Promise<Answer> {
+    const first = await publishSlowly(page);
+    const answer = Promise.resolve(second());
+    await new Promise((done) => setTimeout(done, 700));
+    await first.finish();
+    return answer;
+  }
+
+  test("an image never ends on a page and in published exclusive research", async () => {
+    const image = await addImage();
+    const secret = await newItem("selected", "TEST at once");
+    const page = await newPage("TEST page at once", image);
+    const other = await meanwhile(page, async () => {
+      await saveItem(secret, "TEST at once", image);
+      return publishItem(secret);
+    });
+    expect(other).toBe(sharedImage);
+    expect(kindOf(secret)).toMatchObject({ status: "draft" });
+  });
+
+  test("an item does not become exclusive while a page takes its image", async () => {
+    const image = await addImage();
+    const id = await newItem("public", "TEST moving at once");
+    await saveItem(id, "TEST moving at once", image);
+    const page = await newPage("TEST page meanwhile", image);
+    const answer = await meanwhile(page, () => move(id, false));
+    expect(answer.data).toEqual([{ place: "page", title: "TEST page meanwhile" }]);
+    expect(kindOf(id)).toMatchObject({ visibility: "public" });
   });
 });
 

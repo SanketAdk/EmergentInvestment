@@ -97,3 +97,14 @@ test("security headers are sent on pages and on errors", async ({ request }) => 
 test("the component page does not exist in production", async ({ request }) => {
   expect((await request.get("/dev/components")).status()).toBe(404);
 });
+
+for (const path of [
+  "/no-such-page", "/admin/no-such", "/admin/pages/no/such", "/investors/a/b",
+  "/portal/no-such", "/login/no-such", "/files", "/files/no/such",
+]) {
+  test(`${path} says in words that there is no such page`, async ({ page }) => {
+    const answer = await page.goto(path);
+    expect(answer?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+  });
+}

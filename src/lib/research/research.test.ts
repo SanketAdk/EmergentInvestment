@@ -46,6 +46,15 @@ describe("a draft of research", () => {
     expect(problemsOf(null, false)).toEqual(["item"]);
   });
 
+  it("is never published while it holds a text that still has to be written", () => {
+    const waiting = "[PLACEHOLDER: TEST words]";
+    for (const field of ["title", "summary", "category", "titleNe", "summaryNe"]) {
+      expect(problemsOf({ ...full, [field]: waiting }, false), field).toEqual([]);
+      expect(problemsOf({ ...full, [field]: waiting }, true), field).toEqual(["item"]);
+    }
+    expect(problemsOf({ ...full, tags: [waiting] }, true)).toEqual(["item"]);
+  });
+
   it("reads anything that is stored without breaking", () => {
     for (const stored of [null, "x", [], { title: 1, tags: "x", cover: {}, fileId: "x" }]) {
       expect(readStored(stored)).toEqual(newDraft("", ""));
@@ -87,6 +96,13 @@ describe("an article", () => {
     expect(problemsOf({ ...article, bodyNe, titleNe: "परीक्षण" }, true, "article")).toEqual([]);
     expect(problemsOf({ ...article, body: text(image("")) }, true, "article")).toEqual(["body"]);
     expect(problemsOf({ ...article, body: text(image("TEST")) }, true, "article")).toEqual([]);
+  });
+
+  it("is never published while its text still has to be written", () => {
+    const waiting = text(words("[PLACEHOLDER: TEST words]"));
+    expect(problemsOf({ ...article, body: waiting }, true, "article")).toEqual(["item"]);
+    expect(problemsOf({ ...article, bodyNe: waiting, titleNe: "परीक्षण" }, true, "article")).toEqual(["item"]);
+    expect(problemsOf({ ...article, body: waiting }, false, "article")).toEqual([]);
   });
 
   it("is refused with an unsafe text, also as a draft", () => {

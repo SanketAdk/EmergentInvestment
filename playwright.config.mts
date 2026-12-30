@@ -8,6 +8,8 @@ const { apiUrl, publishableKey, secretKey } = localSupabase();
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.mts",
+  globalTeardown: "./e2e/global-teardown.mts",
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 10_000 },

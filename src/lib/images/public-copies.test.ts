@@ -24,24 +24,35 @@ const remove = vi.fn();
 const exists = vi.fn();
 const mark = vi.fn();
 
+const copy = vi.fn();
+
 /** Answers like the database, with these live pages. */
-function site(...pages: unknown[][]) {
+const site = (...pages: unknown[][]) => siteThatChanges(pages, pages);
+
+/** `after` are the live pages from the second time that somebody looks. */
+function siteThatChanges(before: unknown[][], after: unknown[][]) {
+  let looked = 0;
+  const live = () => ((looked += 1) === 1 ? before : after).map((sections) => ({ sections }));
   const rows: Record<string, unknown[]> = {
     media: [image],
-    pages: pages.map((sections) => ({ sections })),
     site_settings: [],
   };
   const from = (table: string) => {
-    const answer = Promise.resolve({ data: rows[table], error: null });
-    const query = Object.assign(answer, { eq: () => query });
     return {
-      select: () => query,
-      update: (change: unknown) => ({ eq: (_column: string, id: string) => mark(change, id) }),
+      select: () => {
+        const answer = Promise.resolve({ data: table === "pages" ? live() : rows[table], error: null });
+        const query = Object.assign(answer, { eq: () => query, in: () => query });
+        return query;
+      },
+      update: (change: unknown) => ({
+        eq: (_column: string, id: string) => mark(change, id),
+        in: (_column: string, ids: string[]) => mark(change, ...ids),
+      }),
     };
   };
   vi.mocked(userClient).mockResolvedValue({
     from,
-    storage: { from: () => ({ remove, exists }) },
+    storage: { from: () => ({ remove, exists, copy }) },
   } as unknown as Awaited<ReturnType<typeof userClient>>);
 }
 
@@ -51,6 +62,7 @@ beforeEach(() => {
   remove.mockResolvedValue({ data: [{}], error: null });
   exists.mockResolvedValue({ data: false });
   mark.mockResolvedValue({ error: null });
+  copy.mockResolvedValue({ error: null });
 });
 
 describe("removeUnusedCopies", () => {
@@ -85,5 +97,13 @@ describe("removeUnusedCopies", () => {
     remove.mockResolvedValue({ data: [], error: null });
     expect(await removeUnusedCopies()).toBe(true);
     expect(mark).toHaveBeenCalledOnce();
+  });
+
+  it("puts a copy back when a page with that image was published in the meantime", async () => {
+    siteThatChanges([], [[section(false)]]);
+    expect(await removeUnusedCopies()).toBe(true);
+    expect(remove).toHaveBeenCalledOnce();
+    expect(copy).toHaveBeenCalledExactlyOnceWith(image.path, image.path, { destinationBucket: "public-images" });
+    expect(mark).toHaveBeenLastCalledWith({ visibility: "public" }, image.id);
   });
 });
