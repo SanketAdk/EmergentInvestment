@@ -467,6 +467,7 @@ How it is built:
 ### Two people at the same moment
 
 - Whether an image is on the public or the exclusive side is checked under one lock in the database, so a page and an exclusive item can never both take the same image.
+- The form of an account carries the details it was opened with. If somebody else changed them since, nothing is saved and the form says so. An email is also a login, so an old screen must not bring one back.
 
 ## 12. Assumptions to confirm
 

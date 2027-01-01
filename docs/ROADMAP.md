@@ -16,6 +16,7 @@ Status is one of: not started, in progress, "written, not tested yet", done.
 | 8 | Review | written, automatic tests pass, not looked at by Rabin yet | Security and quality review, serious findings fixed |
 | 8b | Roles, activity record, dashboard | all 3 rounds written, automatic tests pass, browser checklist not done yet | Superadmin, owner, employees and investors; a full record of what staff do; a dashboard for managers |
 | 8c | Landing page, memos by year, tests, practice launch | written, automatic tests pass, browser checklist not done yet | New home page with a moving scene, `/insights` and `/documents` by year, `docs/TEST-PLAN.md`, `npm run launch:check` |
+| 8d | Hardening: every screen as every role, uploads, two people at once, other browsers | written, automatic tests pass, browser checklist not done yet | `e2e/attack`, a corrected `docs/DEPLOY.md` |
 | 9 | Launch | not started. The steps are in `docs/DEPLOY.md` | Production Supabase and Vercel, domain, backups with a proven restore |
 
 Results of stage 5, reported by Rabin on 29 December 2026: 253 unit tests, 121 access tests and 64 browser tests pass, and so does the browser checklist, with the menu on a phone.

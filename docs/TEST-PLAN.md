@@ -1,18 +1,19 @@
 # Test plan
 
-Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Automatic" means that a test fails when it breaks. All results are from one laptop with local Supabase, on 30 December 2026, unless it says otherwise.
+Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Automatic" means that a test fails when it breaks. All results are from one laptop with local Supabase, on 2 January 2027, unless it says otherwise.
 
 | Kind | Where | Last result |
 |---|---|---|
-| Unit | next to the code, `npm run test` | 434 pass |
+| Unit | next to the code, `npm run test` | 435 pass |
 | Access: who can read and change what, directly in the database | `tests/access`, `npm run test:access` | 289 pass |
-| Browser, on the production build, in Chromium | `e2e`, `npm run test:e2e` | 140 pass |
+| Browser, on the production build, in Chromium | `e2e`, `npm run test:e2e` | 150 pass. The public tests also in Firefox: 27 of 28, and WebKit: 23 of 24. The other two are limits of the tests there: an answer from the cache, and touch events |
 
 ## Access
 
 | Risk | Test | Kind |
 |---|---|---|
 | A role reads or changes a table, function or file that is not theirs | every role and a visitor against every table, grant, policy and function: `matrix`, `refusals`, `roles`, `safety-net` | automatic, passes |
+| A screen or a file opens for the wrong person, also by a changed, old or expired link | `attack/every-address`: every address for eight kinds of people, in five forms of request. A new screen fails until it is on the list | automatic, passes |
 | A new table or function is added without rules | `safety-net` holds the exact lists | automatic, passes |
 | Other people's ids, direct calls to actions and handlers | `accounts/direct-calls`, `accounts/staff`, "neither area changes the items of the other, also by hand" | automatic, passes |
 | Disabled account, temporary password, missing authenticator, old session | `sessions`, `accounts/entrances`, `accounts/investors` | automatic, passes |
@@ -49,6 +50,8 @@ Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Au
 | Scripts in text, links and names; imports | "pasted scripts, links and event attributes are never stored", import test, unit tests of links and rich text | automatic, passes |
 | Wrong, disguised, damaged or too large files | `cms/images`, `research/pdfs`, unit tests of images and PDF rules | automatic, passes |
 | Empty, huge, repeated posts, and posts from another site | `site/contact`, `accounts/direct-calls` | automatic, passes |
+| Exactly 50 MB and one byte more, a used or changed upload address, odd file names | `attack/uploads` | automatic, passes |
+| False headers, other methods, addresses in capitals | `attack/every-address` | automatic, passes |
 | Extra headers through the contact form | unit tests of the message: line ends are taken out | automatic, passes |
 | Nepali text and emoji | `site/contact`, `research/memos`, `review/every-screen` | automatic, passes |
 
@@ -58,6 +61,8 @@ Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Au
 |---|---|---|
 | Two edit one page, or publish what they have not seen | "a second tab is warned", "of two saves at the same moment, one wins" | automatic, passes |
 | Publishing while another moves an item, with a shared image | `tests/access/moving`, "two people at the same moment" | automatic, passes |
+| Two edit one investor or member of staff | "details of a person that somebody else changed are not put back by an old screen" | automatic, passes |
+| One publishes an article while another makes it exclusive | "never public and exclusive at once" | automatic, passes |
 | A double click | `site/contact` for the form. Accounts have unique names, and saves carry a version | automatic, passes |
 | Connection lost while saving, or the session ended | "a save after the session has ended keeps the text", "what was typed stays when it fails" | automatic, passes. The short account forms are not kept: accepted |
 

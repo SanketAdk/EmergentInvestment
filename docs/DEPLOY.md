@@ -8,9 +8,12 @@ Never paste a key, a password or a database address into a chat, a commit or a s
 
 1. Every automatic check passes on the commit that will be live: `npm run check`, `npm run test:access`, `npm run test:e2e`, one after the other.
 2. The browser checklists are done.
-3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`, `stage-8b-roles`, `stage-8c-landing`. The checks on GitHub are green.
-4. Read Vercel's fair use page. The free Hobby plan is for personal, non-commercial use. A company site may need the paid plan. Decide this before launch.
-5. Have a password manager ready for: the database password, the secret key, the login secret, the Resend key.
+3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`, `stage-8b-roles`, `stage-8c-landing`, `stage-8d-hardening`. The checks on GitHub are green. Never merge `demo-tunnel`: it is only for a demo from a laptop.
+4. Choose the Vercel plan. The free Hobby plan is only for personal or non-commercial use (section 4 of the [Terms](https://vercel.com/legal/terms)), and this is the site of a company. So plan for Pro: 20 dollars a month with one seat, on 1 January 2027. Look at the price again, and set a spending limit.
+5. Decide who owns the two accounts. They belong to the company, so the owner opens them and lets you in. What follows from that:
+   - **Vercel** deploys a commit only if its author belongs to the team. On Hobby the author must own the team, and nobody can work together on a private repository. On Pro the author must be a member. So the GitHub account that makes the commits must be connected to a Vercel account in the team ([source](https://vercel.com/docs/deployments/troubleshoot-project-collaboration)).
+   - **Supabase** gives each person two active free projects, counted over every organization where they are owner or administrator. Paused ones do not count ([source](https://supabase.com/docs/guides/platform/billing-on-supabase)). The second project for the practice restore in step 7 needs one of them.
+6. Have a password manager ready for: the database password, the secret key, the login secret, the Resend key.
 
 ## 2. Supabase
 
@@ -35,8 +38,10 @@ Never run `npm run db:seed` or `db reset` for this project. The seed is fake dat
 
 ## 3. Settings in Vercel
 
+**The first deployment of a new project is always live**, also from another branch and also with `--target=preview`. This holds even if it fails, and again after all deployments were deleted ([source](https://vercel.com/docs/deployments/environments)). So do step 2 of this guide first, and connect the domain last. Until the site may be seen, set **Settings > Deployment Protection** to all deployments.
+
 1. Make a project from the GitHub repository. Leave the build command as it is. Node comes from `package.json`.
-2. **Settings > Functions > Region**: Mumbai (`bom1`), next to the database.
+2. **Settings > Functions > Region**: Mumbai (`bom1`), next to the database in `ap-south-1`. New projects start in Washington (`iad1`), and every click would cross the world twice. Hobby allows one region.
 3. **Settings > Environment Variables**. Add each one for **Production** only. A preview then has no key and cannot reach the real data.
 
 | Name | Where the value comes from | Secret |
@@ -89,7 +94,7 @@ If the superadmin or the owner has lost a password or every authenticator, run `
 
 ## 7. Backups
 
-The free plan of Supabase has none, so you make them: once a week, and before every migration. A backup holds investors' names, contacts, logins and research. Keep it encrypted, outside this repository, in two places.
+The free plan of Supabase has none, and the daily ones of the paid plan hold the database only, **never the files** ([source](https://supabase.com/docs/guides/platform/backups)). So you make them: once a week, and before every migration. A backup holds investors' names, contacts, logins and research. Keep it encrypted, outside this repository, in two places.
 
 1. Make an empty folder outside the repository, with the date as its name, and run in this project:
 
@@ -103,7 +108,7 @@ The free plan of Supabase has none, so you make them: once a week, and before ev
    npx supabase storage cp -r --remote --experimental ss:///public-images "$B/public-images"
    ```
 
-2. Check it: no command ended with an error, no file is empty, `data.sql` has the line `COPY "public"."publications"`, and each folder has as many files as the dashboard shows. If one file cannot be read, the copy of that folder **stops there** and leaves an empty file: find out why, and do not count it as a backup.
+2. Check it: no command ended with an error, no file is empty, `data.sql` has the line `COPY "public"."publications"`, and each folder has as many files as the dashboard shows. If one file cannot be read, the copy of that folder **stops there** and leaves an empty file: find out why, and do not count it as a backup. On a laptop that lost its power, a record may stay without its file. The site removes such a record by itself when nothing uses it, a day later, with the next image or PDF that is added.
 3. Also note the commit that was live, `git rev-parse HEAD`. The restore needs the migrations of that commit.
 
 A backup that was never restored is only a hope. Before launch, prove once that it works:
@@ -137,9 +142,11 @@ A backup that was never restored is only a hope. Before launch, prove once that 
 
 Practised on 30 December 2026 with a throwaway project on this computer: all tables, rules, functions and files came back the same. Not tried yet with a hosted project, where `psql` may be refused some of these rights. Then ask before going on.
 
+Practised again on 2 January 2027 in a shorter way, for this computer only: `pg_dump -Fc` of the local database, restored with `pg_restore` into a second, empty database beside the real one. All 27 tables had the same rows and the same content.
+
 ## 8. The pause of the free plan
 
-Supabase pauses a free project that has too little database activity for about 7 days. It sends an email about a week before. A paused project makes the whole research library, the portal and the login unavailable. It can be resumed in the dashboard for up to a year.
+Supabase pauses a free project that has too little database activity for about 7 days. It sends an email about a week before. A paused project makes the whole research library, the portal and the login unavailable. It can be resumed in the dashboard for up to a year, and not after that ([source](https://supabase.com/docs/guides/platform/free-project-pausing)).
 
 - The home page is stored, so visits to it do not count as activity. `/feed.xml` reads the database on every visit.
 - Set up a free monitor of your choice that opens `https://emergentinvestment.com/feed.xml` once an hour. It also tells you when the site is down.
@@ -148,7 +155,7 @@ Supabase pauses a free project that has too little database activity for about 7
 
 ## 9. Going back to an older version
 
-1. In Vercel, on the project's overview, choose **Instant Rollback**. On the Hobby plan it goes back one deployment. It takes seconds.
+1. In Vercel, on the project's overview, choose **Instant Rollback**. On the Hobby plan it goes back to the previous deployment only. It takes seconds.
 2. It does not change the database, and settings of the old deployment come back with it.
 3. After a rollback Vercel no longer puts new deployments live by itself. When the fix is ready, deploy it, and promote it or undo the rollback.
 4. Undo a change to the database with a new migration, never by editing an old one. Migrations are written so that the version before them still works.
@@ -156,7 +163,7 @@ Supabase pauses a free project that has too little database activity for about 7
 
 ## 10. Last check before you tell anybody
 
-First, with the hosted `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` for a moment, as in step 6: `npm run launch:check`. It only reads, as a visitor. It lists texts that still say PLACEHOLDER or TEST, broken menu links, missing settings, and "Disclaimer" or "Privacy" that are not published.
+First, with the hosted `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local` for a moment, as in step 6: `npm run launch:check`. It only reads, as a visitor. It lists texts that still say PLACEHOLDER, SAMPLE or TEST, broken menu links, missing settings, and "Disclaimer" or "Privacy" that are not published.
 
 Then on the real address, on a computer and on a phone:
 
@@ -169,5 +176,6 @@ Then on the real address, on a computer and on a phone:
 7. Make a test investor and an exclusive article for that investor only. The investor reads it. In a private window, its address and its image give "Page not found". It is not in `/insights`, `/feed.xml` or `/sitemap.xml`.
 8. Disable the test investor: the next click shows the login. Delete the investor and the article.
 9. On a phone with a slow connection, download a PDF of about 40 MB.
-10. A backup was made and restored once.
-11. The log of Vercel shows no errors.
+10. On an iPhone, in Safari: swipe the slides of the home page, log in, and download a PDF.
+11. A backup was made and restored once.
+12. The log of Vercel shows no errors.
