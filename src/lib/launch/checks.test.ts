@@ -32,6 +32,9 @@ describe("the launch check", () => {
     expect(stops(({ pages }) => (pages[0]!.sections = [deep, section("contact")]))).toHaveLength(1);
     expect(stops(({ pages }) => (pages[0]!.sections = [section("text", { heading: "PLACEHOLDER" }, true), section("text"), section("contact")]))).toEqual([]);
     expect(stops(({ research }) => (research[0]!.title = "TEST article"))).toHaveLength(1);
+    // The texts of the demo of 1 January 2027.
+    expect(stops(({ research }) => (research[0]!.title = "SAMPLE: A note"))).toHaveLength(1);
+    expect(stops(({ research }) => (research[0]!.title = "A sample of companies, and Samples"))).toEqual([]);
     expect(stops(({ research }) => (research[0]!.title = "A stress test, CONTEST and latest"))).toEqual([]);
   });
 

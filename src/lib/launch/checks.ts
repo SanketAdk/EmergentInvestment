@@ -13,7 +13,7 @@ export type Seen = {
 export type Finding = { level: "stop" | "look"; text: string };
 
 /** As whole words, and in capitals only: "test" is an ordinary word. */
-const leftover = /\b(PLACEHOLDER|TEST|E2E)\b/;
+const leftover = /\b(PLACEHOLDER|SAMPLE|TEST|E2E)\b/;
 const legal = ["disclaimer", "privacy"];
 const builtIn = new Set(["/insights", "/documents", "/login"]);
 
