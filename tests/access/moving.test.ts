@@ -1,13 +1,14 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { lit, localSupabase, queryRows, runSql, visitorClient } from "../../scripts/local-supabase.mts";
+import { lit, localSupabase, queryRows, visitorClient } from "../../scripts/local-supabase.mts";
 import { samplePdf } from "../../scripts/sample-pdf.mts";
 import {
-  admin,
   type Client,
   createPerson,
   type Person,
+  noteFile,
+  removeFiles,
   removeTestData,
   signIn,
   signInWithAuthenticator,
@@ -20,7 +21,6 @@ const savedElsewhere = "EI409";
 const noSuchItem = "EI404";
 
 const visitor = visitorClient();
-const stored: Record<string, string[]> = { "private-files": [], "private-pdfs": [], "public-images": [] };
 let asOwner: Client;
 let investor: Person;
 let asInvestor: Client;
@@ -41,9 +41,9 @@ const code = async (name: string, args: Record<string, unknown>) =>
 type Image = { id: string; path: string };
 async function addImage(): Promise<Image> {
   const path = `${randomUUID()}.png`;
+  noteFile("private-files", path);
   const put = await asOwner.storage.from("private-files").upload(path, png, { contentType: "image/png" });
   if (put.error) throw put.error;
-  stored["private-files"]?.push(path);
   const { data, error } = await asOwner
     .from("media")
     .insert({ path, alt: "TEST access moving", mime_type: "image/png", width: 1, height: 1 })
@@ -53,10 +53,10 @@ async function addImage(): Promise<Image> {
   return data as Image;
 }
 const copyToPublic = async ({ path }: Image) => {
+  noteFile("public-images", path);
   const { error } = await asOwner.storage
     .from("private-files")
     .copy(path, path, { destinationBucket: "public-images" });
-  if (!error) stored["public-images"]?.push(path);
   return error;
 };
 const mark = async ({ id }: Image, visibility: string) =>
@@ -132,6 +132,7 @@ const sees = async (client: Client, id: string) =>
   (await client.from("publications").select("id").eq("id", id)).data?.length === 1;
 
 beforeAll(async () => {
+  await removeFiles();
   removeTestData();
   investor = await createPerson("investor");
   asInvestor = (await signIn(investor)).reader;
@@ -139,10 +140,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  for (const [bucket, paths] of Object.entries(stored)) {
-    if (paths.length > 0) await admin.storage.from(bucket).remove(paths);
-  }
-  runSql(`delete from public.pdf_files where path in (${stored["private-pdfs"]?.map(lit).join(", ") || "null"});`);
+  await removeFiles();
   removeTestData();
 });
 
@@ -267,11 +265,11 @@ describe("moving", () => {
   test("a public item becomes exclusive for nobody, and its files close at once", async () => {
     const [id, image] = [await newItem("public", "TEST moved"), await addImage()];
     const path = `${randomUUID()}.pdf`;
+    noteFile("private-pdfs", path);
     const put = await asOwner.storage
       .from("private-pdfs")
       .upload(path, samplePdf(), { contentType: "application/pdf" });
     expect(put.error).toBeNull();
-    stored["private-pdfs"]?.push(path);
     const pdf = await asOwner
       .from("pdf_files")
       .insert({ publication_id: id, path, name: "TEST.pdf", size_bytes: 1000 })

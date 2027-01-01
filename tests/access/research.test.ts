@@ -10,6 +10,8 @@ import {
   type ItemName,
   itemNames,
   type Person,
+  noteFile,
+  removeFiles,
   removeTestData,
   signIn,
   signInWithAuthenticator,
@@ -54,6 +56,7 @@ const png = Buffer.from(
 async function put(bucket: Bucket, body: Buffer): Promise<string> {
   const isPdf = bucket === "private-pdfs";
   const path = `${randomUUID()}.${isPdf ? "pdf" : "png"}`;
+  noteFile(bucket, path);
   const { error } = await admin.storage
     .from(bucket)
     .upload(path, body, { contentType: isPdf ? "application/pdf" : "image/png" });
@@ -77,6 +80,7 @@ const canSign = async (client: Client, bucket: Bucket, path: string) =>
   (await client.storage.from(bucket).createSignedUrl(path, 60)).error === null;
 
 beforeAll(async () => {
+  await removeFiles();
   removeTestData();
   granted = await createPerson("investor");
   const notGranted = await createPerson("investor");
@@ -106,11 +110,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  for (const [bucket, paths] of Object.entries(stored)) {
-    if (paths.length > 0) await admin.storage.from(bucket).remove(paths);
-  }
-  const mine = stored["private-pdfs"].map(lit).join(", ") || "null";
-  runSql(`delete from public.pdf_files where path in (${mine});`);
+  await removeFiles();
   removeTestData();
   console.table(seen);
 });
@@ -499,6 +499,7 @@ describe("the storage of PDFs", () => {
     const path = `${randomUUID()}.pdf`;
     const place = await bucket.createSignedUploadUrl(path);
     expect(place.error).toBeNull();
+    noteFile("private-pdfs", path);
     const send = async () => {
       const body = new FormData();
       body.append("", new File([new Uint8Array(samplePdf())], "x.pdf", { type: "application/pdf" }));

@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { changeProfile, lit, localSupabase, queryRows, runSql, visitorClient } from "../../scripts/local-supabase.mts";
 import {
-  admin,
   type Client,
   createItems,
   createPerson,
   type Person,
+  noteFile,
+  removeFiles,
   removeTestData,
   signIn,
   signInWithAuthenticator,
@@ -45,7 +46,6 @@ const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
-const files: Record<string, string[]> = { "private-files": [], "public-images": [] };
 
 const content = (title: string) => ({
   title,
@@ -99,6 +99,7 @@ async function addImage(name: string): Promise<{ id: string; path: string }> {
 }
 
 beforeAll(async () => {
+  await removeFiles();
   removeTestData();
   owner = await createPerson("owner");
   const investor = await createPerson("investor");
@@ -135,9 +136,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  for (const [bucket, paths] of Object.entries(files)) {
-    if (paths.length) await admin.storage.from(bucket).remove(paths);
-  }
+  await removeFiles();
   removeTestData();
 });
 
@@ -539,9 +538,9 @@ describe("files", () => {
 
   beforeAll(async () => {
     path = `${randomUUID()}.png`;
+    noteFile("private-files", path);
     const { error } = await asOwner.storage.from("private-files").upload(path, png, image);
     expect(error).toBeNull();
-    files["private-files"]?.push(path);
   });
 
   test.each(everyoneElse)("%s cannot open, sign, list, add or delete one", async (who) => {
@@ -570,11 +569,11 @@ describe("files", () => {
     expect((await fetch(address("private-files"))).ok).toBe(false);
     expect((await fetch(address("public-images"))).ok).toBe(false);
 
+    noteFile("public-images", path);
     const copied = await asOwner.storage
       .from("private-files")
       .copy(path, path, { destinationBucket: "public-images" });
     expect(copied.error).toBeNull();
-    files["public-images"]?.push(path);
     expect((await fetch(address("public-images"))).ok).toBe(true);
     expect((await fetch(address("private-files"))).ok).toBe(false);
   });

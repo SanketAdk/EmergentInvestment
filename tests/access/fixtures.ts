@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { appendFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname } from "node:path";
 import {
   adminClient,
   insertProfile,
@@ -32,6 +34,38 @@ export type ItemName = keyof typeof titles;
 export const itemNames = Object.keys(titles) as ItemName[];
 
 export const admin = adminClient();
+
+/*
+ * The files that these tests add, one in each line. On disk, so that the next run
+ * also removes what a run left that was stopped: on 30 December 2026 the computer
+ * went off in the middle of one, and two records stayed without their files.
+ */
+const filesList = "playwright/.cache/access-files.txt";
+
+/** Call it before adding the file. */
+export function noteFile(bucket: string, path: string): void {
+  mkdirSync(dirname(filesList), { recursive: true });
+  appendFileSync(filesList, `${bucket} ${path}\n`);
+}
+
+/** Before and after the tests of a file. A record is removed too when its file is gone already. */
+export async function removeFiles(): Promise<void> {
+  let lines: string[];
+  try {
+    lines = readFileSync(filesList, "utf8").split("\n").filter(Boolean);
+  } catch {
+    return;
+  }
+  const paths = lines.map((line) => lit(line.split(" ")[1] ?? "")).join(", ");
+  runSql(`delete from public.pdf_files where path in (${paths || "null"});`);
+  const byBucket = Map.groupBy(lines.map((line) => line.split(" ")), ([bucket]) => bucket ?? "");
+  for (const [bucket, files] of byBucket) {
+    const { error } = await admin.storage.from(bucket).remove(files.map(([, path]) => path ?? ""));
+    // The list stays, for the next try.
+    if (error) throw error;
+  }
+  rmSync(filesList);
+}
 
 export function removeTestData(): void {
   runSql(`
