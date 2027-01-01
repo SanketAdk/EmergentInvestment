@@ -516,6 +516,23 @@ test("nobody else reads the saved versions of research", async () => {
   expect((await reader.from("revisions").select("id")).data).toEqual([]);
 });
 
+/**
+ * The files in the private bucket that somebody may list: the images of published
+ * research that is open to them, whatever is on the site at the moment. Worked out
+ * from the tables, and not by asking the rules that are tested here. Nobody here
+ * has research opened to them by name.
+ */
+function mayBeListed(who: Who): string[] {
+  const open = who === "investor" ? "'public', 'investors'" : "'public'";
+  return queryRows<{ path: string }>(`
+    select distinct m.path
+    from public.publications p
+    join public.media m on m.id = any (p.image_ids)
+    join storage.objects o on o.bucket_id = 'private-files' and o.name = m.path
+    where p.status = 'published' and p.published_at <= now() and p.visibility in (${open})
+  `).map(({ path }) => path).sort();
+}
+
 describe("files", () => {
   const image = { contentType: "image/png" };
   let path: string;
@@ -531,7 +548,11 @@ describe("files", () => {
     const bucket = clients[who].storage.from("private-files");
     expect((await bucket.download(path)).error).not.toBeNull();
     expect((await bucket.createSignedUrl(path, 60)).error).not.toBeNull();
-    expect((await bucket.list()).data ?? []).toEqual([]);
+    const listed = await bucket.list("", { limit: 1000 });
+    expect(listed.error).toBeNull();
+    const names = (listed.data ?? []).map(({ name }) => name).sort();
+    expect(names).not.toContain(path);
+    expect(names).toEqual(mayBeListed(who));
     await bucket.remove([path]);
     expect((await asOwner.storage.from("private-files").download(path)).error).toBeNull();
 

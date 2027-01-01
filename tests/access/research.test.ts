@@ -140,9 +140,11 @@ describe.each(everyone)("%s", (who) => {
 
   test("lists no other file names", async () => {
     const may: readonly ItemName[] = matrix[who];
-    const { data } = await clients[who].storage.from("private-pdfs").list("", { limit: 1000 });
-    const mine = (data ?? []).map(({ name }) => name).filter((name) => stored["private-pdfs"].includes(name));
-    expect(mine.sort()).toEqual(may.map((name) => files[name].pdf).sort());
+    for (const [bucket, file] of [["private-pdfs", "pdf"], ["private-files", "image"]] as const) {
+      const { data } = await clients[who].storage.from(bucket).list("", { limit: 1000 });
+      const mine = (data ?? []).map(({ name }) => name).filter((name) => stored[bucket].includes(name));
+      expect(mine.sort(), bucket).toEqual(may.map((name) => files[name][file]).sort());
+    }
   });
 });
 

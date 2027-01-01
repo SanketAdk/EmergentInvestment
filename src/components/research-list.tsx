@@ -32,7 +32,7 @@ export function ResearchList({
           key={year}
           className="border-t-2 border-ink pt-6 md:grid md:grid-cols-[12rem_1fr] md:gap-8"
         >
-          <h2 className="text-heading font-extrabold">{year}</h2>
+          <h2 className="self-start text-heading font-extrabold">{year}</h2>
           <ul className="mt-6 divide-y divide-line md:mt-0">
             {inYear.map((item) => (
               <li key={item.id} className="py-8 first:pt-2">
