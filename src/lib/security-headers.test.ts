@@ -96,7 +96,11 @@ describe("security headers", () => {
   });
 
   it("gives every address one policy: from the proxy or from the config", () => {
-    expect(config.matcher).toEqual(privatePaths.map((path) => `/${path}/:path*`));
+    const anyCase = (path: string) => [...path].map((letter) => `[${letter}${letter.toUpperCase()}]`).join("");
+    expect(config.matcher).toEqual([
+      ...privatePaths.map((path) => `/${path}/:path*`),
+      `/(${privatePaths.map(anyCase).join("|")})/:path*`,
+    ]);
     const isPublic = (path: string) => new RegExp(`^${publicSource}$`).test(path);
     for (const path of privatePaths) {
       expect(isPublic(`/${path}`)).toBe(false);

@@ -10,6 +10,15 @@ import { visitorAddress } from "@/lib/supabase/visitor-address";
  * requireStaff() itself.
  */
 export async function proxy(request: NextRequest) {
+  // Next.js finds "/Admin" nowhere, but its rules for headers ignore the case, so
+  // that answer would go out without any policy. Phones like to write it so, too.
+  const [, area = ""] = request.nextUrl.pathname.split("/");
+  if (area !== area.toLowerCase()) {
+    const right = request.nextUrl.clone();
+    right.pathname = `/${area.toLowerCase()}${right.pathname.slice(area.length + 1)}`;
+    return NextResponse.redirect(right, { status: 308, headers: { "Cache-Control": "private, no-store" } });
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = privateContentSecurityPolicy(
     nonce,
@@ -62,5 +71,7 @@ export const config = {
     "/admin/:path*",
     "/investors/:path*",
     "/files/:path*",
+    // The same five, in capitals or not.
+    "/([lL][oO][gG][iI][nN]|[pP][oO][rR][tT][aA][lL]|[aA][dD][mM][iI][nN]|[iI][nN][vV][eE][sS][tT][oO][rR][sS]|[fF][iI][lL][eE][sS])/:path*",
   ],
 };
