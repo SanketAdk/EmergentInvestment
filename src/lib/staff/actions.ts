@@ -10,6 +10,7 @@ import {
   resetAccount,
   setAccountStatus,
 } from "@/lib/accounts/change";
+import { changedMeanwhile, isOld } from "@/lib/accounts/as-opened";
 import {
   guarded,
   type IssueState,
@@ -65,6 +66,7 @@ export async function editStaff(_state: FormState, form: FormData): Promise<Form
   return guarded<FormState>(async () => {
     const member = await target(form, findStaff);
     if (!member) return problemState("not-found");
+    if (isOld(form, member)) return { error: changedMeanwhile, values };
     const result = await editStaffAccount(member.id, parsed.data);
     if (result !== "ok") return { ...problemState(result), values };
     refresh();

@@ -9,6 +9,7 @@ import {
   resetAccount,
   setAccountStatus,
 } from "@/lib/accounts/change";
+import { changedMeanwhile, isOld } from "@/lib/accounts/as-opened";
 import {
   guarded,
   type IssueState,
@@ -50,6 +51,7 @@ export async function editInvestor(_state: FormState, form: FormData): Promise<F
   return guarded<FormState>(async () => {
     const investor = await target(form, findInvestor);
     if (!investor) return problemState("not-found");
+    if (isOld(form, investor)) return { error: changedMeanwhile, values };
     const result = await editInvestorAccount(investor.id, parsed.data);
     if (result !== "ok") return { ...problemState(result), values };
     refresh();

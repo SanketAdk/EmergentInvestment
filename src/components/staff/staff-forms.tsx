@@ -7,6 +7,7 @@ import { Button } from "@/components/button";
 import { FormField, SelectField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
 import { TextLink } from "@/components/text-link";
+import { asOpened, openedField } from "@/lib/accounts/as-opened";
 import { addEmployee, addOwner, editStaff, handOver } from "@/lib/staff/actions";
 import { StaffFields } from "./staff-fields";
 
@@ -43,6 +44,7 @@ export function EditStaffForm({ member }: { member: Member }) {
     <form action={action} className="space-y-8">
       <FormMessage state={state} />
       <input type="hidden" name="id" value={member.id} />
+      <input type="hidden" name={openedField} value={asOpened(member)} />
       <StaffFields state={state} current={member} />
       <Button type="submit" working={working}>
         Save
