@@ -19,6 +19,7 @@ import {
 const sharedImage = "EI420";
 const savedElsewhere = "EI409";
 const noSuchItem = "EI404";
+const noPassword = "EI428";
 
 const visitor = visitorClient();
 let asOwner: Client;
@@ -294,6 +295,13 @@ describe("moving", () => {
     const old = { target_publication: id, opened_revision: before };
     expect(await code("publish_publication", old)).toBe(savedElsewhere);
     expect((await move(id, false)).error?.code).toBe(noSuchItem);
+
+    // Its PDF was open to everybody, so it needs a password first.
+    expect(await publishItem(id)).toBe(noPassword);
+    expect(kindOf(id)).toEqual({ visibility: "selected", status: "draft", readers: 0 });
+    for (const client of [visitor, asInvestor]) expect(await opens(client)).toEqual([false, false, false]);
+    const sealed = `v1.${"a".repeat(16)}.${"a".repeat(26)}.${"a".repeat(22)}`;
+    expect(await code("create_pdf_password", { item: id, new_sealed: sealed })).toBeUndefined();
 
     // Published again, it is still for nobody.
     expect(await publishItem(id)).toBeUndefined();
