@@ -31,18 +31,21 @@ export function StaffFields({ state, current }: Props) {
         error={fields?.username}
         required
       />
-      <FormField
-        name="email"
-        label="Email"
-        hint="Not needed. With one, they can log in with either."
-        inputMode="email"
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        maxLength={254}
-        defaultValue={values?.email ?? current?.email ?? ""}
-        error={fields?.email}
-      />
+      {current ? null : (
+        // Later it changes in a form of its own, which asks who is changing it.
+        <FormField
+          name="email"
+          label="Email"
+          hint="Not needed. With one, they can log in with either. They confirm it under “Your account”."
+          inputMode="email"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={254}
+          defaultValue={values?.email ?? ""}
+          error={fields?.email}
+        />
+      )}
     </>
   );
 }

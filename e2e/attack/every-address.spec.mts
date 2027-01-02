@@ -178,6 +178,8 @@ test("each screen opens for exactly the right people, and no answer holds more t
     "/admin": forStaff,
     "/admin/[...missing]": { ...nobody, at: "/admin/no-such" },
     "/admin/account": forStaff,
+    // For whoever cannot log in. It says nothing about any account.
+    "/admin/forgotten": { who: everyone, private: true },
     // Moved to the dashboard.
     "/admin/activity": nobody,
     "/admin/dashboard": forManagers,

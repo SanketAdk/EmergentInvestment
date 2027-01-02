@@ -161,7 +161,15 @@ const forStaff: Record<string, Record<string, unknown>> = {
   storage_used: {},
   add_investor: { new_id: nobody, new_name: "x", new_email: null, new_phone: null },
   edit_investor: { target: nobody, new_name: "x", new_email: null, new_phone: null },
-  edit_staff: { target: nobody, new_name: "x", new_username: "xxx", new_email: null },
+  edit_staff: { target: nobody, new_name: "x", new_username: "xxx" },
+  is_email_confirmed: { target: nobody },
+  start_email_change: { target: nobody, new_email: "x@example.com", change_id: nobody, code_hash: "x" },
+  finish_email_change: { change_id: nobody, code_hash: "x" },
+  create_pdf_password: { item: nobody, new_sealed: "x" },
+  has_pdf_password: { item: nobody },
+  read_pdf_password: { item: nobody, purpose: "shown" },
+  change_pdf_password: { item: nobody, new_sealed: "x" },
+  find_pdf_copy: { copy_number: "x" },
   set_account_status: { target: nobody, new_status: "active" },
   begin_reset: { target: nobody, remove_authenticators: false },
   finish_reset: { target: nobody },
@@ -180,16 +188,25 @@ const forServer: Record<string, Record<string, unknown>> = {
   end_sessions: { user_id: nobody },
   begin_login_attempt: { account_hash: "x", ip_hash: "x" },
   clear_login_attempts: { account_hash: "x", ip_hash: "x" },
+  take_pdf_copy: { copy: nobody },
+  finish_pdf_copy: { copy: nobody, worked: true },
+  note_identity_checked: { person: nobody, session: nobody },
+  start_recovery: { by_kind: "email", by_value: "x", token_hash: "x" },
+  guess_recovery: { token_hash: "x" },
+  use_recovery: { token_hash: "x", used_device: "x" },
+  finish_recovery: { token_hash: "x", worked: true },
   find_login: { by_kind: "id", by_value: nobody },
   password_was_changed: { target: nobody },
   create_superadmin: { new_id: nobody, new_name: "x", new_username: "xxx", new_email: null },
   reset_manager: { target: nobody, remove_authenticators: true, is_second: false },
 };
 
-// send_message is for visitors. The others are in activity.test.ts and dashboard.test.ts.
+// send_message is for visitors, and start_pdf_copy for investors: see
+// pdf-copies.test.ts. The others are in activity.test.ts and dashboard.test.ts.
 const withOwnTests = [
   "send_message", "record_own_change", "record_file_opened",
   "record_visit", "record_download", "record_login", "traffic_report",
+  "start_pdf_copy",
 ];
 
 test("the lists above hold every function there is", () => {
@@ -240,7 +257,7 @@ describe("accounts of others", () => {
         ["finish_reset", { target: target.id }],
         role === "investor"
           ? ["edit_investor", { target: target.id, new_name: "New", new_email: target.loginEmail, new_phone: null }]
-          : ["edit_staff", { target: target.id, new_name: "New", new_username: newUsername(), new_email: null }],
+          : ["edit_staff", { target: target.id, new_name: "New", new_username: newUsername() }],
         ["delete_account", { target: target.id }],
       ] as const;
       for (const [name, args] of calls) {
@@ -256,7 +273,7 @@ describe("accounts of others", () => {
     for (const [name, args] of [
       ["set_account_status", { target: own, new_status: "disabled" }],
       ["begin_reset", { target: own, remove_authenticators: true }],
-      ["edit_staff", { target: own, new_name: "New", new_username: newUsername(), new_email: null }],
+      ["edit_staff", { target: own, new_name: "New", new_username: newUsername() }],
       ["edit_investor", { target: own, new_name: "New", new_email: null, new_phone: null }],
       ["delete_account", { target: own }],
     ] as const) {
@@ -272,7 +289,7 @@ describe("accounts of others", () => {
     });
     expect(asInvestor.error?.code).toBe(noSuchAccount);
     const asStaff = await clients.superadmin.rpc("edit_staff", {
-      target: people.investor.id, new_name: "x", new_username: newUsername(), new_email: null,
+      target: people.investor.id, new_name: "x", new_username: newUsername(),
     });
     expect(asStaff.error?.code).toBe(noSuchAccount);
   });
@@ -498,7 +515,7 @@ test("usernames are unique, tidy, and only for staff", async () => {
   const add = async (username: unknown) =>
     (
       await clients.owner.rpc("edit_staff", {
-        target: (await createPerson("employee")).id, new_name: "x", new_username: username, new_email: null,
+        target: (await createPerson("employee")).id, new_name: "x", new_username: username,
       })
     ).error?.code;
   expect(await add(taken)).toBe("23505");

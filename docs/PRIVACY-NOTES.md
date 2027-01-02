@@ -37,7 +37,8 @@ Plain notes for the owner, to know what is stored and to answer questions. This 
 
 | What | Why | How long | Who sees it |
 |---|---|---|---|
-| Name, username and email | to log in | until the account is deleted | superadmin and owner |
+| Name, username and email, and when it was confirmed | to log in, and to get a code for a forgotten password | until the account is deleted | superadmin and owner |
+| A request for such a code: account, address and time, with a coded form of the value in the browser | so that nobody can guess | until somebody asks for a code more than a day later | nobody |
 | Each login, also failed ones | to notice misuse | 12 months | superadmin and owner |
 | What they add, change, publish and delete, with the time and the kind of device | to know who did what | 24 months, also after the account is deleted | superadmin and owner |
 | When they see, copy or change the password of an exclusive PDF, without the password | the same | 24 months | superadmin and owner |
@@ -60,7 +61,7 @@ The site runs on services that keep records of their own. We cannot switch all o
 
 - **Supabase** keeps the accounts, and with each open session the network address and the browser. It also keeps technical logs of requests for some days, depending on the plan.
 - **Vercel** sees every request, with the network address, and keeps technical logs for a time that depends on the plan. We do not use its visitor statistics.
-- **Resend** carries the emails about new messages, and keeps them for a time.
+- **Resend** carries the emails about new messages and the codes for forgotten passwords, and keeps them for a time.
 - **Backups** hold everything that was in the database on that day. What is deleted on the site stays in older backups until those are deleted too. `docs/DEPLOY.md` says how backups are made: keep them safe, and not longer than needed.
 
 ## If somebody asks for their data to be deleted

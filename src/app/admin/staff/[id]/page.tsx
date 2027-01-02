@@ -4,10 +4,12 @@ import { z } from "zod";
 import { DeleteForm } from "@/components/accounts/delete-form";
 import { IssuePasswordForm } from "@/components/accounts/issue-password-form";
 import { StatusForm } from "@/components/accounts/status-form";
+import { EmailForm } from "@/components/auth/email-form";
 import { PageHeading } from "@/components/page-heading";
 import { EditStaffForm } from "@/components/staff/staff-forms";
 import { StaffShell } from "@/components/staff-shell";
 import { TextLink } from "@/components/text-link";
+import { isEmailConfirmed } from "@/lib/auth/email-change";
 import { requireManager } from "@/lib/auth/session";
 import {
   changeStaffStatus,
@@ -41,6 +43,15 @@ export default async function StaffMemberPage({ params }: { params: Promise<{ id
           <h2 className="text-title font-bold">Details</h2>
           <EditStaffForm
             member={{ id: member.id, name: member.name, username: member.username, email: member.email }}
+          />
+        </section>
+        <section className="space-y-6">
+          <h2 className="text-title font-bold">Email</h2>
+          <EmailForm
+            account={member.id}
+            email={member.email}
+            confirmed={await isEmailConfirmed(member.id)}
+            of={member.name}
           />
         </section>
         <section className="space-y-6">

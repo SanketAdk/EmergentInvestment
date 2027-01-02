@@ -27,6 +27,11 @@ Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Au
 | Guessing passwords, also in parallel or from many addresses | `login-limits` | automatic, passes |
 | Guessing codes, an old code, the same code twice | `codes`, `accounts/direct-calls` | automatic, passes |
 | Finding out which accounts exist | "an unknown account reaches the limit after as many tries as a real one" | automatic, passes |
+| A code for a forgotten password that is guessed, used, replaced, too old, or of somebody else | `accounts/forgotten`, `tests/access/recovery` | automatic, passes |
+| Finding out accounts by the forgotten password, by its words or its time | `accounts/forgotten` | automatic, passes |
+| A code sent to an old, unconfirmed, typed or investor's address | the same two. Every email goes to a catcher on this computer | automatic, passes. A real email: manual, after launch |
+| Staff pages after a new password, without the authenticator | `accounts/forgotten` | automatic, passes |
+| An email of staff changed without password, code or the new mailbox | `accounts/forgotten`, `tests/access/recovery` | automatic, passes |
 | Faked address headers | unit tests of `visitor-address` | automatic, passes. On Vercel: manual, after launch |
 | A redirect to another site | "a changed login, code or logout form leads to no other site" in `accounts/redirects` | automatic, passes |
 | A shown password is sent, kept or logged while it is visible, or the field loses text or cursor | `accounts/show-password` | automatic, passes, also in Firefox. In WebKit all but the steps after logging in: it keeps no secure cookies on a plain http address |

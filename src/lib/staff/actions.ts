@@ -24,7 +24,7 @@ import {
 import { fieldErrors } from "@/lib/auth/new-password";
 import { requireManager } from "@/lib/auth/session";
 import type { FormState } from "@/lib/auth/types";
-import { handoverForm, staffForm } from "./details";
+import { handoverForm, staffEditForm, staffForm } from "./details";
 import { findStaff } from "./list";
 
 /*
@@ -60,7 +60,7 @@ export async function addOwner(_state: IssueState, form: FormData): Promise<Issu
 export async function editStaff(_state: FormState, form: FormData): Promise<FormState> {
   await requireManager();
   const values = typedValues(form, fields);
-  const parsed = staffForm.safeParse(Object.fromEntries(form));
+  const parsed = staffEditForm.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
 
   return guarded<FormState>(async () => {

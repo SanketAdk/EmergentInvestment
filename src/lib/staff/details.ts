@@ -14,12 +14,14 @@ const usernameField = z.string().transform((text, context) => {
   return username;
 });
 
+const nameField = z
+  .string()
+  .transform((text) => text.trim().replace(/\s+/g, " "))
+  .pipe(z.string().min(1, "Enter a name.").max(200, "This name is too long."));
+
 export const staffForm = z
   .object({
-    name: z
-      .string()
-      .transform((text) => text.trim().replace(/\s+/g, " "))
-      .pipe(z.string().min(1, "Enter a name.").max(200, "This name is too long.")),
+    name: nameField,
     username: usernameField,
     email: z.string().transform((text, context) => {
       if (text.trim() === "") return null;
@@ -29,6 +31,11 @@ export const staffForm = z
     }),
   })
   .transform(({ name, username, email }): StaffDetails => ({ full_name: name, username, email }));
+
+/** Without the email, which has a form of its own. */
+export const staffEditForm = z
+  .object({ name: nameField, username: usernameField })
+  .transform(({ name, username }) => ({ full_name: name, username }));
 
 /** The people on both sides, and a username for an owner who has none yet. */
 export const handoverForm = z.object({

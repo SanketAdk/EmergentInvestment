@@ -27,8 +27,12 @@ export default defineConfig({
       SUPABASE_SECRET_KEY: secretKey,
       LOGIN_THROTTLE_SECRET: "FAKE-only-for-tests-on-this-computer",
       PDF_PASSWORD_KEY: Buffer.from("FAKE-key-only-for-tests-32-bytes").toString("base64"),
-      // Empty wins over .env.local, so that a test never sends an email.
-      RESEND_API_KEY: "",
+      // Every email goes to the catcher of e2e/accounts/mail.mts and never out of
+      // this computer. Messages of the contact form have nobody to go to.
+      EMAIL_TEST_CATCHER: "http://127.0.0.1:3097/",
+      RESEND_API_KEY: "FAKE",
+      CONTACT_EMAIL_FROM: "FAKE site <site@example.com>",
+      CONTACT_EMAIL_TO: "",
     },
   },
   projects: [

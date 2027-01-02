@@ -76,7 +76,7 @@ Staff sign-in
 
 Passwords
 - The first sign-in, and the first after a reset, leads only to a change-password screen.
-- There is no self-service reset. The login page says "Forgotten your password? Contact us" with the company's phone and email. Staff press "Issue new password" at `/investors`, and a manager does the same for an employee at `/admin/staff`.
+- Investors have no self-service reset. The login page says "Forgotten your password? Contact us" with the company's phone and email. Staff press "Issue new password" at `/investors`, and a manager does the same for an employee at `/admin/staff`. Staff with a confirmed email and an authenticator can also get a code by email at `/admin/forgotten` (section 11).
 - Every password is typed in `src/components/password-field.tsx`. It is hidden at first, an eye button shows and hides it, and sending the form or leaving the page hides it again.
 - Any signed-in user can change their own password, after their current password is checked. This includes staff replacing a temporary password at first sign-in, before the authenticator step. If they already have an authenticator registered, its code must be passed first.
 
@@ -187,6 +187,7 @@ This overrides the stage prompts.
    - checking a password and refreshing a session, because Supabase accepts the visitor's address only with this key (section 11). Both answer with an ordinary user session, still under Row Level Security;
    - making one marked copy of an exclusive PDF. The database first allows it as the investor and writes the record. Then this key may fetch that one file and its encrypted password, once and within a minute (section 11);
    - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is staff and already has an authenticator registered, the code must be passed first;
+   - giving staff who have forgotten their password a code by email, and setting the new one after Supabase Auth has accepted that code. Nobody is signed in then, so the database decides who may have a code, where it goes and how often (section 11). Also noting that the password and the code of a member of staff were checked just now, before an email changes;
    - two command-line scripts, not reachable from the web: one creates the superadmin, the other resets a lost password or authenticator of the superadmin or the owner (section 11).
 5. **Every server action and route handler** checks the caller itself, validates input with Zod and returns only what the screen needs.
 6. **Private pages are never cached.** Public pages are cached and refreshed on publish, except public research, which is made on every visit (section 11).
@@ -339,7 +340,7 @@ Must change:
 How it is built:
 - The browser sends the form to `/contact/request`. The server checks that it comes from this site, its size and each field, and calls `send_message` in the database as a visitor. The secret key is not used.
 - `send_message` is the only way to write a message. It holds the limits: 5 in an hour and 20 in a day for one network address, and 200 in a day for everyone, so that nobody can fill the database. The address is kept only as an HMAC, for a day.
-- The email is sent after the answer to the visitor, with one `fetch` to Resend. It needs `RESEND_API_KEY`, `CONTACT_EMAIL_FROM` and `CONTACT_EMAIL_TO`. The log gets a status, never what was written.
+- The email is sent after the answer to the visitor, with one `fetch` to Resend. It is sent by `src/lib/email/send.ts`. It needs `RESEND_API_KEY`, `CONTACT_EMAIL_FROM` and `CONTACT_EMAIL_TO`. The log gets a status, never what was written.
 - `CONTACT_EMAIL_TO` is never written in this repository, and is not the private address used to sign in, unless Rabin chooses that.
 - The map: the address, a button "Show map" and a link "Open in Google Maps". Google's map is loaded only after the button is pressed, in a box that has its size from the start, and a line beside it says that Google can then see the visit. It needs no key. Only public pages have the button: the login, the portal and the staff areas have the link at most.
 - The policy of public pages allows one frame, `https://www.google.com/maps/embed`. A link from a private page to a public one is a full page load, because the browser otherwise keeps the policy of the private page.
@@ -435,9 +436,22 @@ How it is built:
 - A lost authenticator always means a new temporary password too, shown once and never logged. Without this, the old password alone would be enough to register a new authenticator.
 - At the next sign-in they replace the temporary password, then register a new authenticator.
 - It must ask for confirmation before touching a remote project.
-- There is no recovery link on the website.
+- A forgotten password alone: see "Forgotten password of staff". A lost authenticator is never reset by email.
 - The owner can register a second authenticator as a backup.
 - Adding a backup or removing one needs a session that has passed the code. The last one cannot be removed on the site.
+
+**Forgotten password of staff (stage 8h)**
+- "Forgotten your password?" on the staff login leads to `/admin/forgotten`. Investors have no such page.
+- Supabase Auth makes the code and checks it (its recovery by email code). Our server sends it with Resend, because Supabase knows most staff only by an internal address, and its free plan neither writes to everybody nor lets us change its texts.
+- The code goes only to the confirmed email of an active superadmin, owner or employee. What is typed finds the account, and the address is read from there. Nobody else gets an email: investors, unknown, unconfirmed and disabled accounts.
+- The answer is the same for everybody, and as fast: the account is looked up after the answer has gone out. Every refusal of a code takes 2 seconds and has one text.
+- A code works once, for 10 minutes, for 5 guesses, and only in the browser that asked. A new one ends the one before. An account can ask 3 times in an hour and 10 times in a day. A stranger who knows a username can use these up: then the owner gives a new password.
+- It changes only the password. It logs nobody in: every session ends, and the normal login follows with the new password and the authenticator code.
+- **An account without an authenticator gets no code.** Its mailbox alone would then be enough to set a password, register an authenticator and open everything. The owner gives such a person a new password at `/admin/staff`, and the superadmin does it for the owner.
+- Afterwards the person gets an email, and the activity record says so, without the code.
+- An email counts as confirmed when a code sent there came back. Under "Your account" staff confirm or change their own, and managers do it for those below them at `/admin/staff`. Each time it needs the password and a new authenticator code of the person who makes the change. The database accepts it only within a minute of that check, once. Until the new address is confirmed nothing changes. Then the old address is told, and codes that are on their way stop working.
+- Name and username change without this, and that form has no email any more. An email cannot be removed, only replaced.
+- Logging in with an email that is not confirmed works as before.
 
 **Temporary passwords (stage 4)**
 - Four groups of four characters, about 77 bits, in lower case and without characters that look alike.

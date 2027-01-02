@@ -113,6 +113,72 @@ export async function recordLogin(
   }
 }
 
+// ---------------------------------------------------------------------------
+// A forgotten password of staff. Nobody is signed in, so the database decides:
+// it knows who may have a code, where it goes, and how often. See
+// src/lib/auth/recovery.ts, the only caller.
+// ---------------------------------------------------------------------------
+
+/**
+ * A code from Supabase Auth, and the confirmed address of the account to send it
+ * to. Null for everybody who may not have one: the visitor must not learn that.
+ */
+export async function startRecovery(
+  by: "email" | "username",
+  value: string,
+  key: string,
+): Promise<{ to: string; code: string } | null> {
+  const client = secretClient();
+  const { data, error } = await client
+    .rpc("start_recovery", { by_kind: by, by_value: value, token_hash: key })
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  // Makes a code and sends nothing. A new one ends the one before.
+  const made = await client.auth.admin.generateLink({ type: "recovery", email: data.login_address });
+  if (made.error) throw made.error;
+  return { to: data.email, code: made.data.properties.email_otp };
+}
+
+/** Counts a guess. Null when there is nothing left to guess. */
+export async function guessRecovery(key: string): Promise<string | null> {
+  const { data, error } = await secretClient().rpc("guess_recovery", { token_hash: key });
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Sets the password of the account of this recovery, after Supabase Auth has
+ * accepted its code. The database lets that happen once, records it first, and
+ * ends every session before and after.
+ */
+export async function completeRecovery(
+  key: string,
+  password: string,
+  device: string,
+): Promise<{ to: string } | null> {
+  const client = secretClient();
+  const used = await client.rpc("use_recovery", { token_hash: key, used_device: device }).maybeSingle();
+  if (used.error) throw used.error;
+  if (!used.data) return null;
+  const { account, email } = used.data;
+  const changed = await client.auth.admin.updateUserById(account, { password });
+  const worked = !changed.error;
+  const finished = await client.rpc("finish_recovery", { token_hash: key, worked });
+  if (changed.error) throw changed.error;
+  if (finished.error) throw finished.error;
+  return { to: email };
+}
+
+/**
+ * Only after the password and the authenticator code of the caller were checked
+ * a moment ago, in this session. The change itself runs as that person.
+ */
+export async function noteIdentityChecked(staff: ReadyStaff, session: string): Promise<void> {
+  const { error } = await secretClient().rpc("note_identity_checked", { person: staff.id, session });
+  if (error) throw error;
+}
+
 /** Only for the caller's own id, taken from their session, after their new password is set. */
 export async function clearMustChangePassword(ownId: string): Promise<void> {
   const { error } = await secretClient().rpc("password_was_changed", { target: ownId });

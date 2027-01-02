@@ -5,6 +5,7 @@ import { Button } from "@/components/button";
 import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
 import { PasswordField } from "@/components/password-field";
+import { TextLink } from "@/components/text-link";
 import { signInInvestor, signInStaff } from "@/lib/auth/actions";
 import type { StaffArea } from "@/lib/auth/types";
 
@@ -35,6 +36,11 @@ export function LoginForm({ area }: { area?: StaffArea }) {
       <Button type="submit" working={working}>
         Log in
       </Button>
+      {area ? (
+        <p>
+          <TextLink href="/admin/forgotten">Forgotten your password?</TextLink>
+        </p>
+      ) : null}
     </form>
   );
 }

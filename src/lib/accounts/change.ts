@@ -106,13 +106,13 @@ export const addStaffAccount = (
     }),
   );
 
-export const editStaffAccount = (id: string, details: StaffDetails) =>
+/** Not the email: see src/lib/auth/email-change.ts. */
+export const editStaffAccount = (id: string, details: Omit<StaffDetails, "email">) =>
   change("A staff account was not changed", (client) =>
     client.rpc("edit_staff", {
       target: id,
       new_name: details.full_name,
       new_username: details.username,
-      new_email: orNull(details.email),
     }),
   );
 

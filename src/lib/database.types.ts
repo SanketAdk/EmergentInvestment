@@ -284,7 +284,7 @@ isOneToOne: false
 { Args: { "new_email": string,"new_name": string,"new_phone": string,"target": string }; Returns: undefined
                            },
 "edit_staff":
-{ Args: { "new_email": string,"new_name": string,"new_username": string,"target": string }; Returns: undefined
+{ Args: { "new_name": string,"new_username": string,"target": string }; Returns: undefined
                            },
 "end_sessions":
 { Args: { "user_id": string }; Returns: undefined
@@ -304,11 +304,22 @@ isOneToOne: false
               "account_exists": boolean,"investor_id": string,"investor_name": string,"number": string,"publication_id": string,"started_at": string,"status": string,"title": string
             }[]
                            },
+"finish_email_change":
+{ Args: { "change_id": string,"code_hash": string }; Returns: {
+              "new_email": string,"old_email": string,"result": string
+            }[]
+                           },
 "finish_pdf_copy":
 { Args: { "copy": string,"worked": boolean }; Returns: boolean
                            },
+"finish_recovery":
+{ Args: { "token_hash": string,"worked": boolean }; Returns: boolean
+                           },
 "finish_reset":
 { Args: { "target": string }; Returns: undefined
+                           },
+"guess_recovery":
+{ Args: { "token_hash": string }; Returns: string
                            },
 "hand_over_ownership":
 { Args: { "new_owner": string,"old_owner": string,"old_owner_username": string }; Returns: undefined
@@ -321,10 +332,16 @@ isOneToOne: false
               "image": string,"item": string,"place": string,"title": string
             }[]
                            },
+"is_email_confirmed":
+{ Args: { "target": string }; Returns: boolean
+                           },
 "move_publication":
 { Args: { "target_publication": string,"to_public": boolean }; Returns: {
               "place": string,"title": string
             }[]
+                           },
+"note_identity_checked":
+{ Args: { "person": string,"session": string }; Returns: undefined
                            },
 "password_was_changed":
 { Args: { "target": string }; Returns: undefined
@@ -380,8 +397,16 @@ isOneToOne: false
 "set_publication_readers":
 { Args: { "new_everyone": boolean,"new_investors": (string)[],"opened_everyone": boolean,"opened_investors": (string)[],"target_publication": string }; Returns: undefined
                            },
+"start_email_change":
+{ Args: { "change_id": string,"code_hash": string,"new_email": string,"target": string }; Returns: undefined
+                           },
 "start_pdf_copy":
 { Args: { "item": string }; Returns: string
+                           },
+"start_recovery":
+{ Args: { "by_kind": string,"by_value": string,"token_hash": string }; Returns: {
+              "email": string,"login_address": string
+            }[]
                            },
 "storage_used":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -399,6 +424,11 @@ isOneToOne: false
                            },
 "unpublish_publication":
 { Args: { "target_publication": string }; Returns: undefined
+                           },
+"use_recovery":
+{ Args: { "token_hash": string,"used_device": string }; Returns: {
+              "account": string,"email": string
+            }[]
                            }
           }
           Enums: {

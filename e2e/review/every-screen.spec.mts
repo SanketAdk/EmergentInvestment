@@ -182,7 +182,7 @@ test("every screen: names, headings, contrast, sizes, and nothing private is sto
     ["/", "/insights", `/insights/${article}`, "/documents", `/documents/${open}`, "/no-such-page"],
     false,
   );
-  await check(await newVisitor(browser), ["/login", "/admin", "/investors"], true);
+  await check(await newVisitor(browser), ["/login", "/admin", "/investors", "/admin/forgotten"], true);
   await check(
     await investorPage(browser, investor),
     ["/portal", `/portal/research/${open}`, "/portal/account", "/portal/research/no-such-item"],

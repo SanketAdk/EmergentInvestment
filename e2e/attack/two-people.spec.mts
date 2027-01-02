@@ -76,35 +76,35 @@ test("details of a person that somebody else changed are not put back by an old 
   const one = await ownerPage(browser, manager);
   const two = await ownerPage(browser, await createPerson("superadmin"));
   const people = [
-    { person: await createPerson("investor"), at: "/investors", other: "Mobile number", value: fakeContact().phone },
-    { person: await createPerson("employee"), at: "/admin/staff", other: "Name", value: "E2E Person 000001" },
+    { person: await createPerson("investor"), at: "/investors", first: "Email", column: "email", other: "Mobile number", value: fakeContact().phone },
+    { person: await createPerson("employee"), at: "/admin/staff", first: "Username", column: "username", other: "Name", value: "E2E Person 000001" },
   ];
-  for (const { person, at, other, value } of people) {
+  for (const { person, at, first, column, other, value } of people) {
     const path = `${at}/${person.id}`;
     await one.goto(path, { waitUntil: "networkidle" });
     await two.goto(path, { waitUntil: "networkidle" });
-    const { email } = fakeContact();
-    await one.getByLabel("Email").fill(email);
+    const changed = column === "email" ? fakeContact().email : `e2e${randomUUID().replaceAll("-", "").slice(0, 20)}`;
+    await one.getByLabel(first, { exact: true }).fill(changed);
     await button(one, "Save").click();
     await expect(one.getByText("Saved.", { exact: true })).toBeVisible();
 
-    // The second screen still holds the old email.
+    // The second screen still holds the old value.
     await two.getByLabel(other, { exact: true }).fill(value);
     await button(two, "Save").click();
     await expect(two.getByText(/^Somebody else changed these details/)).toBeVisible();
     // What was typed is still there, and nothing was saved.
     await expect(two.getByLabel(other, { exact: true })).toHaveValue(value);
     const stored = () =>
-      queryRows<{ email: string; full_name: string; phone: string | null }>(
-        `select email, full_name, phone from public.profiles where id = ${lit(person.id)}`,
+      queryRows<{ changed: string; full_name: string; phone: string | null }>(
+        `select ${column} as changed, full_name, phone from public.profiles where id = ${lit(person.id)}`,
       )[0];
-    expect(stored()?.email).toBe(email);
+    expect(stored()?.changed).toBe(changed);
 
     await two.reload({ waitUntil: "networkidle" });
     await two.getByLabel(other, { exact: true }).fill(value);
     await button(two, "Save").click();
     await expect(two.getByText("Saved.", { exact: true })).toBeVisible();
-    expect(stored()?.email).toBe(email);
+    expect(stored()?.changed).toBe(changed);
     expect([stored()?.full_name, stored()?.phone]).toContain(value);
     // And once more from the same screen.
     await two.getByLabel("Name", { exact: true }).fill("E2E Person 000002");

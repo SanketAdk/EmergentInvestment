@@ -11,6 +11,8 @@ The local database takes these from `supabase/config.jsonc`. The hosted project 
 | Minimum password length | 12 | `auth.minimum_password_length` |
 | Password requirements | letters and digits | `auth.password_requirements` |
 | Require current password when changing it | on | `auth.email.require_current_password` |
+| Email OTP expiration: how long a code for a forgotten password lives | 600 seconds. Our database ends it after 10 minutes too, if this is forgotten | `auth.email.otp_expiry` |
+| Emails of Supabase itself: SMTP and texts | leave as they are. Our server sends every email | `auth.email.smtp` |
 | Authenticator app (TOTP): enrol and verify | on | `auth.mfa.totp` |
 | Phone provider | off | `auth.sms.enabled` |
 | Phone and WebAuthn as a second factor | off | `auth.mfa.phone`, `auth.mfa.web_authn` |

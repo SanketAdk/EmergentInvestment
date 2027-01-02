@@ -25,6 +25,11 @@ describe("the activity log", () => {
       expect(copies).toContain("'research.pdf-password-' || purpose");
       written.push(`research.pdf-password-${purpose}`);
     }
+    const recovery = readFileSync("supabase/migrations/20270102110000_forgotten_passwords.sql", "utf8");
+    for (const name of ["own.password-reset", "own.email-confirmed", "staff.email-confirmed"]) {
+      expect(recovery).toContain(`'${name}'`);
+      written.push(name);
+    }
     const before = ["created", "password-changed", "authenticator-added", "authenticator-removed", "authenticator-reset"];
     for (const name of before) written.push(`owner.${name}`);
     expect([...new Set(written)].sort()).toEqual(Object.keys(actionLabels).sort());
