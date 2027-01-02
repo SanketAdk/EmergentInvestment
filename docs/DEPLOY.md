@@ -8,12 +8,30 @@ Never paste a key, a password or a database address into a chat, a commit or a s
 
 1. Every automatic check passes on the commit that will be live: `npm run check`, `npm run test:access`, `npm run test:e2e`, one after the other.
 2. The browser checklists are done.
-3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`, `stage-8b-roles`, `stage-8c-landing`, `stage-8d-hardening`, `stage-8e-map`. The checks on GitHub are green. Never merge `demo-tunnel`: it is only for a demo from a laptop.
-4. Choose the Vercel plan. The free Hobby plan is only for personal or non-commercial use (section 4 of the [Terms](https://vercel.com/legal/terms)), and this is the site of a company. So plan for Pro: 20 dollars a month with one seat, on 1 January 2027. Look at the price again, and set a spending limit.
-5. Decide who owns the two accounts. They belong to the company, so the owner opens them and lets you in. What follows from that:
-   - **Vercel** deploys a commit only if its author belongs to the team. On Hobby the author must own the team, and nobody can work together on a private repository. On Pro the author must be a member. So the GitHub account that makes the commits must be connected to a Vercel account in the team ([source](https://vercel.com/docs/deployments/troubleshoot-project-collaboration)).
+3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`, `stage-8b-roles`, `stage-8c-landing`, `stage-8d-hardening`, `stage-8e-map`, `stage-8f-show-password`, `stage-8g-locked-pdfs`, `stage-8h-forgot-password`. The checks on GitHub are green. Never merge `demo-tunnel`: it is only for a demo from a laptop.
+4. We launch on the free plans: **Vercel Hobby** and **Supabase Free**. Hobby is only for "personal or non-commercial use" (section 4 of the [Terms](https://vercel.com/legal/terms)). The Terms do not say where commercial begins. Rabin decided that this is a non-commercial project. Look at it again when the company earns money with the site: then it needs Pro.
+5. Decide who owns the two accounts. Read "Who deploys" below first.
    - **Supabase** gives each person two active free projects, counted over every organization where they are owner or administrator. Paused ones do not count ([source](https://supabase.com/docs/guides/platform/billing-on-supabase)). The second project for the practice restore in step 7 needs one of them.
-6. Have a password manager ready for: the database password, the secret key, the login secret, the Resend key.
+6. Have a password manager ready for: the database password, the secret key, the login secret, the key for the PDF passwords, the Resend key.
+
+### Who deploys, when the owner has the Hobby team and Rabin writes the code
+
+What Vercel says, read on 2 January 2027:
+
+- "To deploy a commit to a project on a Hobby team, the commit author must own that team." It compares the GitHub account of the author with the login connections of the team owner. The same page says "Collaboration is free for public repositories", and does not say what that means for commits of somebody else on Hobby ([source](https://vercel.com/docs/deployments/troubleshoot-project-collaboration)). Our repository is public, so a push by Rabin may work. Do not count on it: try it.
+- A collaborator on a personal repository cannot connect it to Vercel. Only the account that owns the repository on GitHub can ([source](https://vercel.com/docs/git/vercel-for-github)).
+- Hobby cannot connect a repository of a GitHub organization ([source](https://vercel.com/docs/limits)).
+
+So choose one:
+
+| Way | What to do | Good to know |
+|---|---|---|
+| **A. Rabin owns the Hobby team** (simplest) | Rabin connects their own repository. Every push to `main` goes live | The owner of the company depends on Rabin for the site. Write down who gets access if Rabin is away |
+| **B. The owner owns the Hobby team** | Move the repository to the personal GitHub account of the owner, and add Rabin as a collaborator. The owner connects it. Rabin pushes branches and opens a pull request. The owner presses **Create a merge commit** | The newest commit on `main` is then written by the owner. Not "Squash" or "Rebase": those keep Rabin as the author. Vercel does not describe this case, so prove it with a small change before launch |
+
+If a commit is not deployed, GitHub shows a failed or skipped check beside it, and the page above says why. In way B the owner can then try **Deployments > Create Deployment** with the name `main`, or **Redeploy** in the menu of a deployment. Vercel does not say whether these look at the author too. Never share a login, and never write commits in the name of somebody else, to get around this. Pro is the clean way for two people.
+
+Moving a repository changes its address. Afterwards run `git remote set-url origin <new address>`.
 
 ## 2. Supabase
 
@@ -38,7 +56,7 @@ Never run `npm run db:seed` or `db reset` for this project. The seed is fake dat
 
 ## 3. Settings in Vercel
 
-**The first deployment of a new project is always live**, also from another branch and also with `--target=preview`. This holds even if it fails, and again after all deployments were deleted ([source](https://vercel.com/docs/deployments/environments)). So do step 2 of this guide first, and connect the domain last. Until the site may be seen, set **Settings > Deployment Protection** to all deployments.
+**The first deployment of a new project is always live**, also from another branch and also with `--target=preview`. This holds even if it fails, and again after all deployments were deleted ([source](https://vercel.com/docs/deployments/environments)). So do step 2 of this guide first, and connect the domain last. Look at **Settings > Deployment Protection**: if your plan offers it for all deployments, switch it on until the site may be seen. If not, whoever knows the address can open the site, so put nothing exclusive in it before launch.
 
 1. Make a project from the GitHub repository. Leave the build command as it is. Node comes from `package.json`.
 2. **Settings > Functions > Region**: Mumbai (`bom1`), next to the database in `ap-south-1`. New projects start in Washington (`iad1`), and every click would cross the world twice. Hobby allows one region.
@@ -51,13 +69,17 @@ Never run `npm run db:seed` or `db reset` for this project. The seed is fake dat
 | `SUPABASE_SECRET_KEY` | Supabase, API keys, starts with `sb_secret_`. Not the old `service_role` key | yes |
 | `LOGIN_THROTTLE_SECRET` | make a new one: `openssl rand -base64 32` | yes |
 | `PDF_PASSWORD_KEY` | make a new one: `openssl rand -base64 32`. Keep it in the password manager, apart from the backups, and never change it | yes |
-| `RESEND_API_KEY` | Resend, step 5. The site works without it | yes |
-| `CONTACT_EMAIL_FROM` | an address on the domain, step 5 | no |
+| `RESEND_API_KEY` | Resend, step 5. Without it there are no emails: none about messages, and no codes for forgotten passwords | yes |
+| `CONTACT_EMAIL_FROM` | an address on the domain, step 5. Codes for forgotten passwords come from it too | no |
 | `CONTACT_EMAIL_TO` | where you want to read the messages. Better not the address you sign in with | private |
 
-Mark the secret ones as **Sensitive**. To check them, look that each name is there. You need not see a value again.
+Mark the secret ones as **Secret** (before: Sensitive), so that nobody can read them again. Never set `EMAIL_TEST_CATCHER`: it is for tests only. To check them, look that each name is there. You need not see a value again.
 
 A change to a setting works only after a new deployment.
+
+**If `PDF_PASSWORD_KEY` is lost or changed**, the stored passwords cannot be read. Investors get "Your copy could not be made" until staff press "New password" for every exclusive PDF. Copies that are downloaded already still open with the old passwords. If `LOGIN_THROTTLE_SECRET` is changed, only codes and limits that are running end.
+
+What Hobby gives in a month, among others: 10 GB from functions, 4 hours of processor time, and at most 300 seconds for one answer ([source](https://vercel.com/docs/plans/hobby)). Every copy of an exclusive PDF goes through a function: 10 GB are about 500 copies of 20 MB. When a limit is passed Vercel can pause the whole team, and it does not start again by itself. Look at **Usage** once a week at first.
 
 4. Deploy `main`. Open the address that Vercel gives: the home page and `/insights` load.
 
@@ -78,7 +100,9 @@ A change to a setting works only after a new deployment.
 4. When Resend says that the domain is verified, make an API key with **Sending access** only, for this domain only.
 5. Put the three settings in Vercel and deploy again.
 6. Send yourself a message with the form. It is at `/admin/messages` and in your mailbox. Press Reply: it goes to the visitor's address. If only the email is missing, look in the log of Vercel for "A message was saved, but its email".
-7. Look at the limits of the free plan. When one is reached, messages are still saved.
+7. The free plan sends 100 emails a day and 3,000 a month ([source](https://resend.com/pricing)). When that is reached, messages are still saved, but a code for a forgotten password does not arrive.
+
+The emails of Supabase itself are not used, so nothing has to be set up there. Its built-in service writes only to members of the project, 2 emails an hour, and new free projects cannot change its texts ([source](https://supabase.com/docs/guides/auth/auth-smtp)). Supabase makes the code, and our server sends it with Resend.
 
 ## 6. The superadmin, then the owner
 
@@ -89,13 +113,23 @@ The script works on the project named in `.env.local`.
 3. Put the local values back at once.
 4. Open `https://emergentinvestment.com/admin`, log in with the username and the temporary password, choose a new one, and register the authenticator.
 5. Register a second authenticator under "Your account", on another device.
-6. Under "Staff", add the owner and give them the temporary password in person. The owner or you add the employees, three at most.
+6. Under "Your account > Email", enter your email, your password and a code of the app, then the code that arrives. Only a confirmed email can get a code for a forgotten password. Everybody on the staff does this once.
+7. Under "Staff", add the owner and give them the temporary password in person. The owner or you add the employees, three at most.
 
-If the superadmin or the owner has lost a password or every authenticator, run `npm run staff:reset` in the same way as above. The superadmin can also reset the owner under "Staff". Employees are always reset there.
+What to do when something is lost:
+
+| Lost | Who | How |
+|---|---|---|
+| Password | staff with a confirmed email and an authenticator | "Forgotten your password?" on the staff login |
+| Password | staff without one of these | the owner for an employee, the superadmin for the owner, under "Staff" |
+| Authenticator | employee | the owner, under "Staff" |
+| Authenticator | owner | the superadmin, under "Staff" |
+| Authenticator, or password without a confirmed email | superadmin | only in the terminal: `npm run staff:reset`, in the same way as above |
+| Password | investor | any member of the staff, under "Investors" |
 
 ## 7. Backups
 
-The free plan of Supabase has none, and the daily ones of the paid plan hold the database only, **never the files** ([source](https://supabase.com/docs/guides/platform/backups)). So you make them: once a week, and before every migration. A backup holds investors' names, contacts, logins and research. Keep it encrypted, outside this repository, in two places.
+The free plan of Supabase has none, and the daily ones of the paid plan hold the database only, **never the files** ([source](https://supabase.com/docs/guides/platform/backups)). So you make them: once a week, and before every migration. A backup holds investors' names, contacts, logins and research. Keep it encrypted, outside this repository, in two places. It also holds the passwords of the exclusive PDFs, encrypted. So never keep `PDF_PASSWORD_KEY` beside it: with the backup alone nobody can read them, and without the key neither can you.
 
 1. Make an empty folder outside the repository, with the date as its name, and run in this project:
 
@@ -139,7 +173,7 @@ A backup that was never restored is only a hope. Before launch, prove once that 
 
    It is one step: with an error, nothing is changed.
 4. Link the command line to the new project, and put the files back: `npx supabase storage cp -r --remote --experimental "$B/private-files" ss:///`, and the same for `private-pdfs` and `public-images`. Link it to the live project again afterwards.
-5. Compare the numbers of rows, open one PDF and log in. Then delete the second project.
+5. Compare the numbers of rows, open one PDF and log in. With the same `PDF_PASSWORD_KEY`, "Show password" on an exclusive PDF shows the password it had. Then delete the second project.
 
 Practised on 30 December 2026 with a throwaway project on this computer: all tables, rules, functions and files came back the same. Not tried yet with a hosted project, where `psql` may be refused some of these rights. Then ask before going on.
 
@@ -147,8 +181,13 @@ Practised again on 2 January 2027 in a shorter way, for this computer only: `pg_
 
 ## 8. The pause of the free plan
 
-Supabase pauses a free project that has too little database activity for about 7 days. It sends an email about a week before. A paused project makes the whole research library, the portal and the login unavailable. It can be resumed in the dashboard for up to a year, and not after that ([source](https://supabase.com/docs/guides/platform/free-project-pausing)).
+Supabase pauses a free project that has too little database activity for about 7 days. It sends an email about a week before. A paused project makes the whole research library, the portal and the login unavailable. Its data, files and settings come back when it is resumed in the dashboard. That is possible for up to a year ([source](https://supabase.com/docs/guides/platform/free-project-pausing)).
 
+**When it is paused:** log in to the Supabase dashboard, open the organization and the project, and press **Resume project**. Wait until it says that the project is healthy. Then open `/feed.xml`, log in to `/admin`, and open one PDF. Nothing has to be deployed again. Make a backup on the same day.
+
+To keep it from happening:
+
+- "A few user requests to the database each day" are usually enough, as Supabase says.
 - The home page is stored, so visits to it do not count as activity. `/feed.xml` reads the database on every visit.
 - Set up a free monitor of your choice that opens `https://emergentinvestment.com/feed.xml` once an hour. It also tells you when the site is down.
 - Or pay for Supabase Pro. That has no pause, and daily backups that are kept for 7 days.
@@ -176,7 +215,8 @@ Then on the real address, on a computer and on a phone:
 6. The owner logs in to `/admin` and `/investors`, with the code.
 7. Make a test investor and an exclusive article for that investor only. The investor reads it. In a private window, its address and its image give "Page not found". It is not in `/insights`, `/feed.xml` or `/sitemap.xml`.
 8. Disable the test investor: the next click shows the login. Delete the investor and the article.
-9. On a phone with a slow connection, download a PDF of about 40 MB.
-10. On an iPhone, in Safari: swipe the slides of the home page, log in, and download a PDF.
-11. A backup was made and restored once.
-12. The log of Vercel shows no errors.
+9. On a phone with a slow connection, download a public PDF of about 40 MB, and as an investor an exclusive one of nearly 20 MB. That one is made on Vercel while you wait: it must arrive whole, open with its password, and show the name on every page. Open it in Adobe Reader too.
+10. Press "Forgotten your password?" on the staff login for your own account. The code arrives within a minute, also look in the spam folder. After the new password the site still asks for the code of the app.
+11. On an iPhone, in Safari: swipe the slides of the home page, log in, and download a PDF.
+12. A backup was made and restored once.
+13. The log of Vercel shows no errors.
