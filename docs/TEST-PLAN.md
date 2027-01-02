@@ -53,6 +53,9 @@ Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Au
 | Wrong, disguised, damaged or too large files | `cms/images`, `research/pdfs`, unit tests of images and PDF rules | automatic, passes |
 | Empty, huge, repeated posts, and posts from another site | `site/contact`, `accounts/direct-calls` | automatic, passes |
 | Exactly 50 MB and one byte more, a used or changed upload address, odd file names | `attack/uploads` | automatic, passes |
+| An exclusive PDF without its lock or mark, for anybody but staff | `research/copies`, `attack/every-address`, `tests/access/pdf-copies` | automatic, passes |
+| The password of a PDF by hand, by the wrong person, or with an old code | `research/copies`, `tests/access/pdf-copies` | automatic, passes |
+| Locked, cut off, signed, turned, cropped, scanned PDFs and Nepali names in a copy | `src/lib/pdf-copies/copy.test.ts`, judged by Poppler, another PDF program. It needs `pdfinfo` | automatic, passes |
 | False headers, other methods, addresses in capitals | `attack/every-address` | automatic, passes |
 | Extra headers through the contact form | unit tests of the message: line ends are taken out | automatic, passes |
 | Nepali text and emoji | `site/contact`, `research/memos`, `review/every-screen` | automatic, passes |
@@ -93,6 +96,7 @@ Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Au
 | Ugly or cut off, though no rule is broken | `SCREENSHOTS=<folder> npx playwright test e2e/review`, and look | manual, done |
 | Firefox | the public pages, contact form and logins were run once: 42 tests | manual, passes |
 | Safari | WebKit needs system packages that only an administrator can install | **not tried**: use a real iPhone |
+| A locked copy in Adobe Reader, on an iPhone and on an Android phone; a real signed PDF; a copy made on Vercel | | **not tried**: manual, before launch |
 | A real screen reader and a real phone | | **not tried**: manual, before launch |
 
 ## Speed

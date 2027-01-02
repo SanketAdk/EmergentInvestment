@@ -68,7 +68,7 @@ export function ResearchList({
                 </p>
                 {item.pdfHref ? (
                   <p className="mt-4">
-                    <PdfLink href={item.pdfHref} title={item.title} />
+                    <PdfLink href={item.pdfHref} title={item.title} note={item.pdfNote} />
                   </p>
                 ) : null}
               </li>

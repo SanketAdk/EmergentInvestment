@@ -37,11 +37,11 @@ Staff are the superadmin, the owner and up to three employees. Managers are the 
 1. The database decides. RLS on every table, no access unless a policy grants it. The server checks too. Hiding a button is never protection.
 2. Roles live in `profiles`, never in user metadata.
 3. The browser never talks to Supabase Auth or the database. Both keys are server-only: no `NEXT_PUBLIC_` key. Cookies are httpOnly, secure, sameSite lax. From browser to Supabase go only signed file links, signed uploads by staff, and images from the public image bucket. The CSP allows only that Supabase address, for images everywhere and for uploads in `/admin` and `/investors`.
-4. The secret key lives in one server-only module and is used only after the caller is confirmed as staff, or as a manager for staff accounts. It cannot write to `profiles`: accounts change only through database functions that run as the signed-in person and compare both roles. Exceptions: login lookup and throttling, and noting a login for the dashboard; checking a password and refreshing a session, only to forward the visitor's address; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if a member of staff has an authenticator registered); two command-line scripts, to create the superadmin and to reset the superadmin or the owner.
+4. The secret key lives in one server-only module and is used only after the caller is confirmed as staff, or as a manager for staff accounts. It cannot write to `profiles`: accounts change only through database functions that run as the signed-in person and compare both roles. Exceptions: login lookup and throttling, and noting a login for the dashboard; checking a password and refreshing a session, only to forward the visitor's address; making one marked copy of an exclusive PDF that the database has allowed the investor a moment before; any signed-in user changing their own password (own account only, after the current password is checked, and after the code if a member of staff has an authenticator registered); two command-line scripts, to create the superadmin and to reset the superadmin or the owner.
 5. Every server action and route handler checks the caller itself, validates input with Zod and returns only what the screen needs.
 6. Private pages are never cached. Public pages are cached and refreshed on publish, except public research (`/insights`, `/documents`), which is made on every visit.
-7. PDFs, public ones included, and images in research or in drafts live in private buckets. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404. PDFs are always sent as a download, named after the title: SPEC section 11 says why.
-8. A PDF viewer is not copy protection. Never claim it is.
+7. PDFs, public ones included, and images in research or in drafts live in private buckets. They open only through `/files/[id]`: look up and sign as the current user, redirect to a 60-second link, otherwise 404. An exclusive PDF is different: an investor never gets a link to the original, only a copy with their name on it, locked with a password and made in memory. PDFs are always sent as a download, named after the title: SPEC section 11 says why.
+8. Neither a PDF viewer nor a locked, marked copy is copy protection. Never claim it is.
 9. This repository is PUBLIC. Never commit secrets, `.env` files, the Word document, `.private/`, real investor names, contacts or numbers of clients, exclusive research, or database dumps. Test data is obviously fake.
 
 ## Commands
@@ -84,7 +84,7 @@ This overrides any stage prompt that says otherwise. Details: section 9 of `docs
 - Keep interface, business logic and data access apart.
 - Every database change is a new migration file.
 - The app must run with plain `next build` and `next start`. Never write files at runtime.
-- Large files go straight from the browser to Storage by signed upload link, never through the app server.
+- Large files go straight from the browser to Storage by signed upload link, never through the app server. The one exception is the copy of an exclusive PDF, up to 20 MB, that an investor downloads.
 - Black and white design. Never invent figures, client numbers, regulatory status, testimonials, people or achievements. Mark missing copy as a gap and tell Rabin.
 - Plain, simple English in the interface and docs.
 

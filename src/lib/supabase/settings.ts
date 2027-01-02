@@ -27,6 +27,11 @@ const rules = {
     ok: (value: string) => value.length >= 32,
     rule: "must have at least 32 characters",
   },
+  PDF_PASSWORD_KEY: {
+    ok: (value: string) =>
+      /^[A-Za-z0-9+/_-]{43}=?$/.test(value) && Buffer.from(value, "base64").length === 32,
+    rule: "must be 32 random bytes in base64",
+  },
 };
 
 export function setting(name: keyof typeof rules): string {

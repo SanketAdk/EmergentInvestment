@@ -111,14 +111,14 @@ isOneToOne: false
                   ]
                 },"pdf_files": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"path": string,"publication_id": string | null,"size_bytes": number
+                    "copy_tried_at": string | null,"created_at": string,"id": string,"name": string,"path": string,"publication_id": string | null,"size_bytes": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"path": string,"publication_id"?: string | null,"size_bytes": number
+                    "copy_tried_at"?: string | null,"created_at"?: string,"id"?: string,"name": string,"path": string,"publication_id"?: string | null,"size_bytes": number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"path"?: string,"publication_id"?: string | null,"size_bytes"?: number
+                    "copy_tried_at"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"path"?: string,"publication_id"?: string | null,"size_bytes"?: number
                   }
                   Relationships: [
                     {
@@ -259,11 +259,17 @@ isOneToOne: false
 "begin_reset":
 { Args: { "remove_authenticators": boolean,"target": string }; Returns: undefined
                            },
+"change_pdf_password":
+{ Args: { "item": string,"new_sealed": string }; Returns: undefined
+                           },
 "clear_login_attempts":
 { Args: { "account_hash": string,"ip_hash": string }; Returns: undefined
                            },
 "create_page":
 { Args: { "new_slug": string,"new_title": string,"show_in_menu"?: boolean }; Returns: string
+                           },
+"create_pdf_password":
+{ Args: { "item": string,"new_sealed": string }; Returns: boolean
                            },
 "create_publication":
 { Args: { "new_content": Json,"new_kind": string,"new_slug": string,"new_visibility": string }; Returns: string
@@ -293,11 +299,22 @@ isOneToOne: false
               "id": string,"login_address": string,"role": string,"status": string
             }[]
                            },
+"find_pdf_copy":
+{ Args: { "copy_number": string }; Returns: {
+              "account_exists": boolean,"investor_id": string,"investor_name": string,"number": string,"publication_id": string,"started_at": string,"status": string,"title": string
+            }[]
+                           },
+"finish_pdf_copy":
+{ Args: { "copy": string,"worked": boolean }; Returns: boolean
+                           },
 "finish_reset":
 { Args: { "target": string }; Returns: undefined
                            },
 "hand_over_ownership":
 { Args: { "new_owner": string,"old_owner": string,"old_owner_username": string }; Returns: undefined
+                           },
+"has_pdf_password":
+{ Args: { "item": string }; Returns: boolean
                            },
 "image_uses":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -317,6 +334,9 @@ isOneToOne: false
                            },
 "publish_publication":
 { Args: { "opened_revision": string,"target_publication": string }; Returns: undefined
+                           },
+"read_pdf_password":
+{ Args: { "item": string,"purpose": string }; Returns: string
                            },
 "record_download":
 { Args: { "address_hash": string,"item": string }; Returns: undefined
@@ -360,8 +380,16 @@ isOneToOne: false
 "set_publication_readers":
 { Args: { "new_everyone": boolean,"new_investors": (string)[],"opened_everyone": boolean,"opened_investors": (string)[],"target_publication": string }; Returns: undefined
                            },
+"start_pdf_copy":
+{ Args: { "item": string }; Returns: string
+                           },
 "storage_used":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"take_pdf_copy":
+{ Args: { "copy": string }; Returns: {
+              "file_path": string,"investor_name": string,"number": string,"publication_id": string,"sealed": string,"size_bytes": number,"started_at": string,"title": string
+            }[]
                            },
 "traffic_report":
 { Args: Record<PropertyKey, never>; Returns: Json

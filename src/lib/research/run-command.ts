@@ -5,6 +5,8 @@ import { exclusiveImageMessage, exclusiveImageProblem, sharedImageCode } from "@
 import { removeUnusedCopies } from "@/lib/images/public-copies";
 import { addressProblem } from "@/lib/pages/address";
 import { formatFullDate } from "@/lib/research-list";
+import { refusalTexts } from "@/lib/pdf-copies/problems";
+import { copyProblem } from "@/lib/pdf-copies/staff";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
 import { type Area, areas, readingPath } from "./area";
@@ -33,7 +35,14 @@ const imageIsPublic =
 const pdfGone = { file: "This PDF no longer exists. Upload it again." };
 
 // From the functions in the database.
-const codes = { noSuchItem: "EI404", savedElsewhere: "EI409", taken: "23505" } as const;
+const codes = {
+  noSuchItem: "EI404",
+  savedElsewhere: "EI409",
+  tooLarge: "EI413",
+  noPassword: "EI428",
+  taken: "23505",
+} as const;
+const needsPassword = "Its PDF has no password yet. Press “Create password” under the PDF, then publish again.";
 
 function failed(what: string, error: unknown): Reply {
   console.error(`${what} failed:`, safeReason(error));
@@ -111,6 +120,9 @@ async function publish(area: Area, request: Extract<Command, { do: "publish" }>)
   if (area === "public") {
     const problem = await exclusiveImageProblem(imagesOf(draft).map(({ mediaId }) => mediaId));
     if (problem) return notPublished(problem);
+  } else if (draft.fileId) {
+    const problem = await copyProblem(draft.fileId);
+    if (problem) return notPublished(problem);
   }
   const { error } = await (await userClient()).rpc("publish_publication", {
     target_publication: item.id,
@@ -120,6 +132,8 @@ async function publish(area: Area, request: Extract<Command, { do: "publish" }>)
     const now = await findItem(area, item.id);
     return now ? { result: "saved-elsewhere", version: now.version } : gone;
   }
+  if (error?.code === codes.noPassword) return notPublished(needsPassword);
+  if (error?.code === codes.tooLarge) return notPublished(refusalTexts.large);
   if (error?.code === sharedImageCode) {
     return notPublished(area === "public" ? exclusiveImageMessage([]) : imageIsPublic);
   }

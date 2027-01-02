@@ -16,6 +16,7 @@ import type { PdfFile } from "@/lib/research/pdf-rules";
 import type { ItemState } from "@/lib/research/state";
 import { ArticleText } from "./article-text";
 import { PdfField } from "./pdf-field";
+import { PdfPassword } from "./pdf-password";
 import { send } from "./send";
 
 type Props = {
@@ -27,6 +28,8 @@ type Props = {
   version: Version;
   item: ItemDraft;
   pdf: PdfFile | null;
+  /** Exclusive items only. */
+  hasPdfPassword: boolean;
   /** A saved text could not be read, and is missing here. */
   isDamaged: boolean;
   categories: readonly string[];
@@ -55,6 +58,7 @@ export function ItemEditor(props: Props) {
     tags: props.item.tags.join(", "),
   }));
   const [pdf, setPdf] = useState(props.pdf);
+  const [locked, setLocked] = useState(props.hasPdfPassword);
   const [state, setState] = useState(props.state);
   const [version, setVersion] = useState(props.version);
   const [saved, setSaved] = useState(() => JSON.stringify(props.item));
@@ -302,8 +306,13 @@ export function ItemEditor(props: Props) {
           onChange={(file) => {
             setPdf(file);
             set({ fileId: file.id });
+            // The server makes the first one together with the upload.
+            if (area === "exclusive") setLocked(true);
           }}
         />
+        {area === "exclusive" && pdf ? (
+          <PdfPassword item={id} file={pdf.id} exists={locked} onMade={() => setLocked(true)} />
+        ) : null}
       </section>
 
       <section className="space-y-6">

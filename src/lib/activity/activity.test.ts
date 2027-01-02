@@ -19,6 +19,12 @@ describe("the activity log", () => {
       expect(text).toContain(`'${name}'`);
       written.push(`own.${name}`);
     }
+    const copies = readFileSync("supabase/migrations/20270102100000_pdf_copies.sql", "utf8");
+    for (const [, name] of copies.matchAll(/private\.record\('research\.([a-z-]*[a-z])'/g)) written.push(`research.${name}`);
+    for (const purpose of ["shown", "copied"]) {
+      expect(copies).toContain("'research.pdf-password-' || purpose");
+      written.push(`research.pdf-password-${purpose}`);
+    }
     const before = ["created", "password-changed", "authenticator-added", "authenticator-removed", "authenticator-reset"];
     for (const name of before) written.push(`owner.${name}`);
     expect([...new Set(written)].sort()).toEqual(Object.keys(actionLabels).sort());

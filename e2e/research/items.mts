@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
@@ -56,10 +57,35 @@ export async function upload(page: Page, words: string): Promise<void> {
 export const status = async (who: Page, path: string) =>
   (await who.request.get(path, { maxRedirects: 0 })).status();
 
+/** What the password box of the editor asks the server, by hand. */
+export const askPassword = (who: Page, body: object) =>
+  who.evaluate(async (text) => {
+    const response = await fetch("/investors/research/password", { method: "POST", body: text });
+    const reply = (await response.json().catch(() => ({}))) as { result?: string; password?: string };
+    return { status: response.status, ...reply };
+  }, JSON.stringify(body));
+
+/** As staff who passed the code in the last ten minutes. */
+export async function pdfPassword(staff: Page, item: string): Promise<string> {
+  const { password } = await askPassword(staff, { do: "show", item });
+  if (!password) throw new Error("There is no password");
+  return password;
+}
+
+/** What Poppler, another PDF program, finds in a file. `text` is empty when it does not open. */
+export function readPdf(bytes: Buffer, password?: string): { opens: boolean; text: string; info: string } {
+  const secret = password ? ["-upw", password] : [];
+  const run = (program: string, ...more: string[]) =>
+    spawnSync(program, [...secret, "-", ...more], { input: bytes, encoding: "utf8" });
+  const info = run("pdfinfo");
+  return { opens: info.status === 0, text: run("pdftotext", "-").stdout, info: info.stdout };
+}
+
 /** Clicks a link to a PDF, and answers the name and the content that arrive. */
 export async function download(page: Page, link: ReturnType<Page["getByRole"]>) {
   const arriving = page.waitForEvent("download");
   await link.click();
   const file = await arriving;
-  return { name: file.suggestedFilename(), text: readFileSync(await file.path(), "latin1") };
+  const bytes = readFileSync(await file.path());
+  return { name: file.suggestedFilename(), text: bytes.toString("latin1"), bytes };
 }

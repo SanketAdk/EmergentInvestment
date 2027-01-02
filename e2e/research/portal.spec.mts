@@ -11,7 +11,7 @@ import {
 import { button, newOwner } from "../cms/pages.mts";
 import { removeImages, storedImage } from "../cms/stored-images.mts";
 import { record } from "../made.mts";
-import { addItem, address, download, removeResearch, status, upload } from "./items.mts";
+import { addItem, address, download, pdfPassword, readPdf, removeResearch, status, upload } from "./items.mts";
 
 test.beforeAll(async () => {
   await removeResearch();
@@ -84,7 +84,10 @@ test("an investor finds, reads and downloads what is theirs, until it is taken a
   await expect(button(reader, "Copy link")).toHaveCount(0);
   const file = await download(reader, reader.getByRole("link", { name: /^Download PDF/ }));
   expect(file.name).toBe(`${title}.pdf`);
-  expect(file.text).toContain("E2E portal PDF");
+  const password = await pdfPassword(page, id);
+  expect(readPdf(file.bytes, password).text).toContain("E2E portal PDF");
+  await expect(reader.getByText("This PDF needs a password. Ask us for it.")).toBeVisible();
+  expect(await reader.content()).not.toContain(password);
 
   // The other investor learns nothing, not even that it exists.
   const never = await status(other, `/portal/research/${address("never")}`);

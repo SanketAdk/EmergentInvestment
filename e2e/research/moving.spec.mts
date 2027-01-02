@@ -89,6 +89,12 @@ test("a public PDF is made exclusive: it leaves the site everywhere, for everybo
   await page.getByRole("link", { name: "Open the item there" }).click();
   await expect(page).toHaveURL(`/investors/research/${id}`);
   await expect(page.getByText(/^Nobody can read it yet\. A change here/)).toBeVisible();
+  // Until now its PDF was open to everybody, so it has no password.
+  await button(page, "Publish").click();
+  await expect(page.getByText(/Its PDF has no password yet\./)).toBeVisible();
+  await nowhere();
+  await button(page, "Create password").click();
+  await expect(button(page, "Show password")).toBeVisible();
   await button(page, "Publish").click();
   await expect(page.getByText(/^Published, but nobody can read it yet\./)).toBeVisible();
   await nowhere();
@@ -103,6 +109,7 @@ test("a public PDF is made exclusive: it leaves the site everywhere, for everybo
     "research.added",
     "research.published",
     "research.made-exclusive",
+    "research.pdf-password-made",
     "research.published",
     "research.made-public",
   ]);

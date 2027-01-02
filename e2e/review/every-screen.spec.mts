@@ -199,6 +199,7 @@ test("every screen: names, headings, contrast, sizes, and nothing private is sto
       "/admin/research", "/admin/research/new", `/admin/research/${id}`, `/admin/research/${id}/settings`,
       `/admin/research/${id}/history`, `/admin/research/${id}/preview`,
       "/investors", "/investors/new", `/investors/${investor.id}`, "/investors/research", "/investors/research/new",
+      "/investors/copies", "/investors/copies?number=ABCD-2345",
     ],
     true,
   );

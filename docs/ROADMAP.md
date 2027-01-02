@@ -19,6 +19,7 @@ Status is one of: not started, in progress, "written, not tested yet", done.
 | 8d | Hardening: every screen as every role, uploads, two people at once, other browsers | written, automatic tests pass, browser checklist not done yet | `e2e/attack`, a corrected `docs/DEPLOY.md` |
 | 8e | Office map in the footer | written, automatic tests pass, browser checklist not done yet | "Show map" on public pages, a checked link in the settings |
 | 8f | Show and hide passwords | written, automatic tests pass, browser checklist not done yet | One shared field with an eye button, in every password form |
+| 8g | Personal, locked copies of exclusive PDFs | written, automatic tests pass, browser checklist not done yet | Name and number on every page, a password for each PDF, a look-up for staff |
 | 9 | Launch | not started. The steps are in `docs/DEPLOY.md` | Production Supabase and Vercel, domain, backups with a proven restore |
 
 Results of stage 5, reported by Rabin on 29 December 2026: 253 unit tests, 121 access tests and 64 browser tests pass, and so does the browser checklist, with the menu on a phone.

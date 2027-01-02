@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
   // In development Next.js prints the arguments of server actions, and ours
   // include passwords.
   logging: { serverFunctions: false },
+  // They load files of their own, and run as they are.
+  serverExternalPackages: ["harfbuzzjs", "@cantoo/pdf-lib"],
+  // The letters for the mark on a copy. Without this line a host that ships only
+  // the traced files, as Vercel does, would leave the font out.
+  outputFileTracingIncludes: {
+    // The brackets of "[id]" would be read as a pattern.
+    "/files/*": ["./src/lib/pdf-copies/font/*"],
+    "/investors/research/**": ["./src/lib/pdf-copies/font/*"],
+  },
   turbopack: {
     rules: {
       "*.css": {

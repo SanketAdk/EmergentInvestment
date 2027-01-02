@@ -53,7 +53,14 @@ describe("the launch check", () => {
 
   it("names missing settings, and never a value", () => {
     const found = checkEnvironment({ SUPABASE_URL: "FAKE-value", SUPABASE_SECRET_KEY: " " });
-    expect(found.filter(({ level }) => level === "stop")).toHaveLength(3);
+    expect(found.filter(({ level }) => level === "stop")).toHaveLength(4);
     expect(JSON.stringify(found)).not.toContain("FAKE-value");
+  });
+
+  it("stops at a key for the PDF passwords that is not 32 bytes, without showing it", () => {
+    const about = (value: string) => JSON.stringify(checkEnvironment({ PDF_PASSWORD_KEY: value }));
+    expect(about("FAKE-value")).toContain("PDF_PASSWORD_KEY must be 32 random bytes");
+    expect(about("FAKE-value")).not.toContain("FAKE-value");
+    expect(about(Buffer.alloc(32).toString("base64"))).not.toContain("PDF_PASSWORD_KEY");
   });
 });

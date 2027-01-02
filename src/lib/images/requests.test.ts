@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/admin/images/request/route";
-import { GET } from "@/app/files/[id]/route";
+import { GET, HEAD } from "@/app/files/[id]/route";
 import { staffGate } from "@/lib/auth/session";
+import { copyForInvestor } from "@/lib/pdf-copies/give";
 import { userClient } from "@/lib/supabase/user-client";
 import { countDownload } from "@/lib/traffic/count";
 import { runImageRequest } from "./upload";
@@ -11,6 +12,7 @@ const after = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({ after }));
 vi.mock("@/lib/auth/session", () => ({ staffGate: vi.fn() }));
 vi.mock("@/lib/supabase/user-client", () => ({ userClient: vi.fn() }));
+vi.mock("@/lib/pdf-copies/give", () => ({ copyForInvestor: vi.fn() }));
 vi.mock("@/lib/traffic/count", () => ({ countDownload: vi.fn() }));
 vi.mock("./upload", () => ({ runImageRequest: vi.fn() }));
 vi.mock("./clean-up", () => ({ cleanUpImages: vi.fn() }));
@@ -123,7 +125,7 @@ describe("opening a private file", () => {
 
   it("sends a PDF as a download named after its title, to a visitor too", async () => {
     gate.mockResolvedValue({ step: "login" } as Gate);
-    found({ publications: { title: "TEST: Banks / Nepal", file_path: "TEST.pdf" } });
+    found({ publications: { title: "TEST: Banks / Nepal", visibility: "public", file_path: "TEST.pdf" } });
     sign.mockResolvedValue(signed);
     expect((await open(randomUUID())).status).toBe(302);
     expect(bucket).toHaveBeenCalledExactlyOnceWith("private-pdfs");
@@ -137,6 +139,61 @@ describe("opening a private file", () => {
     gate.mockResolvedValue({ step: "ready" } as Gate);
     expect((await open(randomUUID())).status).toBe(302);
     expect(after).toHaveBeenCalledOnce();
+  });
+
+  describe("the PDF of an exclusive item", () => {
+    const copy = vi.mocked(copyForInvestor);
+    const give = (visibility: unknown) =>
+      found({ publications: { title: "TEST", slug: "test", visibility, file_path: "TEST.pdf" } });
+    beforeEach(() => {
+      gate.mockResolvedValue({ step: "login" } as Gate);
+      sign.mockResolvedValue(signed);
+      copy.mockResolvedValue({ copy: Buffer.from("TEST copy") });
+    });
+
+    // An unknown value counts as exclusive too.
+    it.each(["selected", "investors", undefined])("is a copy for a reader, never a link (%s)", async (visibility) => {
+      give(visibility);
+      const response = await open(randomUUID());
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("TEST copy");
+      expect(Object.fromEntries(response.headers)).toMatchObject({
+        "cache-control": "private, no-store",
+        "content-disposition": expect.stringMatching(/^attachment; filename="TEST\.pdf"/),
+        "content-length": "9",
+        "x-content-type-options": "nosniff",
+      });
+      expect(sign).not.toHaveBeenCalled();
+      expect(after).toHaveBeenCalledOnce();
+    });
+
+    it("goes back to the page with a reason, without a file or a count, when there is no copy", async () => {
+      give("selected");
+      copy.mockResolvedValue({ problem: "failed" });
+      const response = await open(randomUUID());
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe("/portal/research/test?copy=failed");
+      expect(await response.text()).toBe("");
+      copy.mockResolvedValue("not theirs");
+      expect((await open(randomUUID())).status).toBe(404);
+      expect(sign).not.toHaveBeenCalled();
+      expect(after).not.toHaveBeenCalled();
+    });
+
+    it("makes no copy for a request that only asks whether it is there", async () => {
+      give("selected");
+      const params = Promise.resolve({ id: randomUUID() });
+      expect((await HEAD(new Request("http://localhost:3000/files/x"), { params })).status).toBe(200);
+      expect(copy).not.toHaveBeenCalled();
+      expect(sign).not.toHaveBeenCalled();
+    });
+
+    it("is the original for staff only", async () => {
+      give("selected");
+      gate.mockResolvedValue({ step: "ready" } as Gate);
+      expect((await open(randomUUID())).status).toBe(302);
+      expect(copy).not.toHaveBeenCalled();
+    });
   });
 
   it("opens an uploaded PDF by its own id for the owner only", async () => {
@@ -163,7 +220,7 @@ describe("opening a private file", () => {
     found({ media: { path: "TEST.png" } });
     sign.mockResolvedValue({ data: null, error: new Error("TEST") });
     answers.push(await open(randomUUID()));
-    found({ publications: { title: "TEST", file_path: "TEST.pdf" } });
+    found({ publications: { title: "TEST", visibility: "public", file_path: "TEST.pdf" } });
     answers.push(await open(randomUUID()));
     for (const answer of answers) {
       expect(answer.status).toBe(404);

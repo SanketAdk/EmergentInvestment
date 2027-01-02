@@ -21,6 +21,7 @@ type Props = {
   bodyNe: RichTextDoc | null;
   images: ImageSources;
   pdfHref?: string;
+  pdfNote?: string;
   /** Back to where the reader came from. */
   list: { href: string; label: string };
   /** The full public address. Only for a public item: an exclusive one is never shared. */
@@ -54,7 +55,7 @@ export function ReadingView(item: Props) {
         <ul className="flex flex-wrap gap-x-6 gap-y-2 lg:flex-col">
           {item.pdfHref ? (
             <li>
-              <PdfLink href={item.pdfHref} title={item.title} />
+              <PdfLink href={item.pdfHref} title={item.title} note={item.pdfNote} />
             </li>
           ) : null}
           {hasNepali ? (

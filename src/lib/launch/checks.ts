@@ -101,14 +101,20 @@ export function checkSite(seen: Seen): Finding[] {
   return findings;
 }
 
-const needed = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "LOGIN_THROTTLE_SECRET"];
+const needed = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "LOGIN_THROTTLE_SECRET", "PDF_PASSWORD_KEY"];
 const forEmail = ["RESEND_API_KEY", "CONTACT_EMAIL_FROM", "CONTACT_EMAIL_TO"];
 
 /** Names only. A value is never given back. */
+const isPdfKey = (value: string) =>
+  /^[A-Za-z0-9+/_-]{43}=?$/.test(value) && Buffer.from(value, "base64").length === 32;
+
 export function checkEnvironment(values: Record<string, string | undefined>): Finding[] {
   const isMissing = (name: string) => !values[name]?.trim();
   return [
     ...needed.filter(isMissing).map((name): Finding => ({ level: "stop", text: `${name} is not set.` })),
+    ...(values.PDF_PASSWORD_KEY?.trim() && !isPdfKey(values.PDF_PASSWORD_KEY)
+      ? [{ level: "stop", text: "PDF_PASSWORD_KEY must be 32 random bytes in base64: openssl rand -base64 32." } as const]
+      : []),
     ...forEmail
       .filter(isMissing)
       .map((name): Finding => ({ level: "look", text: `${name} is not set, so no email is sent about a message.` })),

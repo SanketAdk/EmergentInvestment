@@ -10,7 +10,7 @@ import {
   removePeople,
 } from "../accounts/people.mts";
 import { button, newOwner } from "../cms/pages.mts";
-import { addItem, address, removeResearch, status, upload } from "./items.mts";
+import { addItem, address, pdfPassword, readPdf, removeResearch, status, upload } from "./items.mts";
 
 test.beforeAll(async () => {
   await removeResearch();
@@ -48,13 +48,14 @@ test("only the chosen investors open an exclusive PDF, until the next click afte
   await choice(page, one).check();
   await saveReaders(page);
   await expect(page.getByText("Saved. 1 investor can read it.", { exact: true })).toBeVisible();
-  expect(await status(chosen, file)).toBe(302);
+  expect(await status(chosen, file)).toBe(200);
   expect(await status(other, file)).toBe(404);
   expect(await status(visitor, file)).toBe(404);
 
-  // It really is the file.
+  // It really is the file, and it is locked.
   const arrived = await (await chosen.request.get(file)).body();
-  expect(arrived.toString("latin1")).toContain("E2E exclusive PDF");
+  expect(readPdf(arrived).opens).toBe(false);
+  expect(readPdf(arrived, await pdfPassword(page, id)).text).toContain("E2E exclusive PDF");
 
   // Nothing public, and nothing in /admin, knows it.
   for (const path of ["/", "/documents", "/insights"]) {
@@ -84,8 +85,8 @@ test("only the chosen investors open an exclusive PDF, until the next click afte
   await page.getByLabel("All investors", { exact: true }).check();
   await saveReaders(page);
   await expect(page.getByText("Saved. All investors can read it.", { exact: true })).toBeVisible();
-  expect(await status(chosen, file)).toBe(302);
-  expect(await status(other, file)).toBe(302);
+  expect(await status(chosen, file)).toBe(200);
+  expect(await status(other, file)).toBe(200);
   expect(await status(visitor, file)).toBe(404);
 
   await button(page, "Take out of the portal").click();
@@ -106,8 +107,11 @@ test("only the chosen investors open an exclusive PDF, until the next click afte
   await expect(page.getByText("Last published by")).toBeVisible();
   expect(loggedActions(id)).toEqual([
     "research.added",
+    "research.pdf-password-made",
     "research.published",
-    ...Array(3).fill("research.readers-changed"),
+    "research.readers-changed",
+    "research.pdf-password-shown",
+    ...Array(2).fill("research.readers-changed"),
     "research.unpublished",
   ]);
 });

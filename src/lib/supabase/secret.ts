@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Entrance, ReadyStaff } from "@/lib/auth/types";
 import type { Database } from "@/lib/database.types";
 import type { LoginOutcome } from "@/lib/logins/record";
+import { mostExclusivePdfBytes } from "@/lib/research/pdf-rules";
 import { safeReason } from "./safe-reason";
 import { setting } from "./settings";
 
@@ -116,6 +117,56 @@ export async function recordLogin(
 export async function clearMustChangePassword(ownId: string): Promise<void> {
   const { error } = await secretClient().rpc("password_was_changed", { target: ownId });
   if (error) throw error;
+}
+
+// ---------------------------------------------------------------------------
+// One marked copy of an exclusive PDF, for an investor. Investors cannot open the
+// original, so only this key can fetch it. The database has allowed this one copy
+// just now, as the investor, and says which file it is. It answers once.
+// ---------------------------------------------------------------------------
+
+declare const allowedCopy: unique symbol;
+/** Only startCopy() in src/lib/pdf-copies/give.ts makes one. */
+export type StartedCopy = { id: string; readonly [allowedCopy]: true };
+
+export type TakenCopy = {
+  item: string;
+  title: string;
+  number: string;
+  investorName: string;
+  startedAt: string;
+  /** Still encrypted. */
+  sealedPassword: string;
+  original: Uint8Array;
+};
+
+/** Null when the copy was taken before, is older than a minute, or is too large. */
+export async function takeCopy(copy: StartedCopy): Promise<TakenCopy | null> {
+  const client = secretClient();
+  const { data, error } = await client.rpc("take_pdf_copy", { copy: copy.id }).maybeSingle();
+  if (error) throw error;
+  if (!data || data.size_bytes > mostExclusivePdfBytes) return null;
+  // With a signal Next.js keeps no second copy of the answer in memory.
+  const file = await client.storage
+    .from("private-pdfs")
+    .download(data.file_path, {}, { signal: AbortSignal.timeout(60_000) });
+  if (file.error) throw file.error;
+  return {
+    item: data.publication_id,
+    title: data.title,
+    number: data.number,
+    investorName: data.investor_name,
+    startedAt: data.started_at,
+    sealedPassword: data.sealed,
+    original: new Uint8Array(await file.data.arrayBuffer()),
+  };
+}
+
+/** False when it could not be noted. Then the copy must not be given out. */
+export async function finishCopy(copy: StartedCopy, worked: boolean): Promise<boolean> {
+  const { data, error } = await secretClient().rpc("finish_pdf_copy", { copy: copy.id, worked });
+  if (error) console.error("The end of a copy was not noted:", safeReason(error));
+  return data === true;
 }
 
 // ---------------------------------------------------------------------------

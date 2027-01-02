@@ -16,7 +16,7 @@ import {
 import { address as pageAddress, removePages } from "../cms/pages.mts";
 import { removeImages } from "../cms/stored-images.mts";
 import { record } from "../made.mts";
-import { address, removeResearch } from "../research/items.mts";
+import { address, askPassword, removeResearch } from "../research/items.mts";
 import { removeMessages } from "../site/settings.mts";
 
 /*
@@ -199,6 +199,7 @@ test("each screen opens for exactly the right people, and no answer holds more t
     "/investors": forStaff,
     "/investors/[...missing]": { ...nobody, at: "/investors/no/such" },
     "/investors/new": forStaff,
+    "/investors/copies": forStaff,
     "/investors/[id]": { ...forStaff, at: `/investors/${people.a.id}` },
     "/investors/research": forStaff,
     "/investors/research/new": forStaff,
@@ -206,7 +207,8 @@ test("each screen opens for exactly the right people, and no answer holds more t
   };
   /** These take requests and show nothing. Asking for them with GET is not allowed. */
   const handlers = ["/admin/images/request", "/admin/pages/request", "/admin/research/request", "/admin/research/upload",
-    "/admin/settings/request", "/investors/research/request", "/investors/research/upload", "/contact/request", "/count.json"];
+    "/admin/settings/request", "/investors/research/request", "/investors/research/upload",
+    "/investors/research/password", "/contact/request", "/count.json"];
   expect(patterns.filter((pattern) => !rules[pattern] && !handlers.includes(pattern))).toEqual([]);
 
   const all = { ...secret, "name of an investor": people.a.name, "contact of an investor": people.a.email, "name of an employee": people.employee.name };
@@ -254,10 +256,12 @@ test("a private file opens for its readers only, however its address is written"
   const draft = await item("files-draft", "public", "draft", secret.draft);
   const later = await item("files-later", "public", "published", secret.draft, "now() + interval '1 day'");
   const open = await item("files-open", "public", "published", word("open"));
+  const made = await askPassword(pages.owner, { do: "create", item: exclusive.id, file: exclusive.pdfId });
+  expect(made.result).toBe("done");
 
   const ask = async (role: Role, at: string) => {
     const answer = await pages[role].request.get(at, { maxRedirects: 0 });
-    return { status: answer.status(), to: answer.headers().location ?? "", text: await answer.text() };
+    return { status: answer.status(), to: answer.headers().location ?? "", text: (await answer.body()).toString("latin1") };
   };
   const expected = (role: Role): Record<string, boolean> => ({
     [exclusive.id]: role === "investor A" || staff.includes(role),
@@ -280,8 +284,12 @@ test("a private file opens for its readers only, however its address is written"
     for (const id of Object.keys(expected(role))) {
       const answer = await ask(role, `/files/${id}`);
       // Staff open the item itself also before its date.
-      seen[role][id] = id === draft.id && staff.includes(role) ? false : answer.status === 302;
-      if (answer.status !== 302) refusals.add(`${answer.status} ${answer.text}`);
+      const isCopy = role === "investor A" && id === exclusive.id;
+      // An investor gets a locked copy and no link to the original.
+      if (isCopy) expect([answer.status, answer.to, answer.text.includes(secret.exclusive)]).toEqual([200, "", false]);
+      const opened = isCopy || answer.status === 302;
+      seen[role][id] = id === draft.id && staff.includes(role) ? false : opened;
+      if (!opened) refusals.add(`${answer.status} ${answer.text}`);
     }
   }
   expect(seen).toEqual(wanted);
@@ -304,9 +312,11 @@ test("a private file opens for its readers only, however its address is written"
 
   // The storage service itself, without a link and with a link for another file.
   const { apiUrl } = localSupabase();
-  const link = (await ask("investor A", `/files/${id}`)).to;
-  expect((await fetch(link)).status).toBe(200);
-  const token = new URL(link).searchParams.get("token") ?? "";
+  const link = (await ask("investor A", `/files/${exclusive.imageId}`)).to;
+  const staffLink = (await ask("owner", `/files/${id}`)).to;
+  for (const one of [link, staffLink]) expect((await fetch(one)).status).toBe(200);
+  const imageToken = new URL(link).searchParams.get("token") ?? "";
+  const token = new URL(staffLink).searchParams.get("token") ?? "";
   for (const at of [
     `/storage/v1/object/private-pdfs/${exclusive.pdf}`,
     `/storage/v1/object/public/private-pdfs/${exclusive.pdf}`,
@@ -314,23 +324,24 @@ test("a private file opens for its readers only, however its address is written"
     `/storage/v1/object/sign/private-pdfs/${exclusive.pdf}`,
     `/storage/v1/object/sign/private-pdfs/${draft.pdf}?token=${token}`,
     `/storage/v1/object/sign/private-files/${exclusive.image}?token=${token}`,
+    `/storage/v1/object/sign/private-pdfs/${exclusive.pdf}?token=${imageToken}`,
     `/storage/v1/object/sign/private-pdfs/${exclusive.pdf}?token=${token.slice(0, -3)}AAA`,
     `/storage/v1/object/sign/private-pdfs/x/../${draft.pdf}?token=${token}`,
     `/storage/v1/render/image/sign/private-files/${exclusive.image}?token=${token}`,
   ]) {
     const answer = await fetch(`${apiUrl}${at}`);
-    expect(answer.ok, at.replace(token, "…")).toBe(false);
+    expect(answer.ok, at.replace(/token=.*/, "…")).toBe(false);
   }
 
   // Taken away: the next click is refused, and the link from before ends within a minute.
   readers(id);
   expect((await ask("investor A", `/files/${id}`)).status).toBe(404);
   await new Promise((resolve) => setTimeout(resolve, 61_500));
-  expect((await fetch(link)).ok).toBe(false);
+  for (const one of [link, staffLink]) expect((await fetch(one)).ok).toBe(false);
 
   // Disabled while the portal is open.
   readers(id, people.a);
-  expect((await ask("investor A", `/files/${id}`)).status).toBe(302);
+  expect((await ask("investor A", `/files/${id}`)).status).toBe(200);
   changeProfile(people.a.id, { status: "disabled" });
   expect((await ask("investor A", `/files/${id}`)).status).toBe(404);
   expect((await ask("investor A", `/portal/research/${exclusive.slug}`)).status).not.toBe(200);

@@ -25,11 +25,13 @@ Plain notes for the owner, to know what is stored and to answer questions. This 
 
 | What | Why | How long | Who sees it |
 |---|---|---|---|
+| Each copy of an exclusive PDF they download: name, which PDF, time, copy number, and whether it was sent | to find out whose copy was passed on | 24 months, also after the account is deleted | all staff, by typing a copy number |
 | Name, email, mobile number, and what was opened to them | to give access | until the account is deleted | all staff |
 | The time of the last login | to see whether the account is used | until the account is deleted | all staff |
 | Each login, also failed ones: name, time, result and kind of device | to notice misuse | 12 months, also after the account is deleted | superadmin and owner |
 
-- What an investor reads is not recorded for that person. A PDF download adds one to the number of that PDF, without a name.
+- What an investor reads on the site is not recorded for that person. Downloads of exclusive PDFs are. A public PDF adds one to the number of that PDF, without a name.
+- The name of the investor, the date and the number are also printed on every page of their copy. **The owner has not agreed to the 24 months yet.** The privacy page must mention this record and the name on the copies.
 
 ## Staff
 
@@ -38,6 +40,7 @@ Plain notes for the owner, to know what is stored and to answer questions. This 
 | Name, username and email | to log in | until the account is deleted | superadmin and owner |
 | Each login, also failed ones | to notice misuse | 12 months | superadmin and owner |
 | What they add, change, publish and delete, with the time and the kind of device | to know who did what | 24 months, also after the account is deleted | superadmin and owner |
+| When they see, copy or change the password of an exclusive PDF, without the password | the same | 24 months | superadmin and owner |
 | Which exclusive PDFs they open, each time, and of which exclusive items they see images, once a day | to protect exclusive research | 24 months | superadmin and owner |
 | Who made each page and item, and who last published it | the same | until the item is deleted | superadmin and owner |
 
@@ -62,4 +65,4 @@ The site runs on services that keep records of their own. We cannot switch all o
 
 ## If somebody asks for their data to be deleted
 
-Delete the investor at `/investors`, or the message at `/admin/messages`. The name then stays in the record of logins for up to 12 months and in the activity record for up to 24 months, and in backups.
+Delete the investor at `/investors`, or the message at `/admin/messages`. The name then stays in the record of logins for up to 12 months, in the record of PDF copies and in the activity record for up to 24 months, and in backups.

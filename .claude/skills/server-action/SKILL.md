@@ -26,6 +26,7 @@ Use it only through its one server-only module, and only after the caller is con
 
 - login lookup and login throttling;
 - checking a password and refreshing a session, through `forwardingFetch` only, so that Supabase sees the visitor's address;
+- making one marked copy of an exclusive PDF, in `src/lib/pdf-copies/give.ts`. Only with the id that `start_pdf_copy()` answered to the investor in the same request, never with an id or a path from outside;
 - any signed-in user changing their own password. Take the account id from the session, never from input. Check the current password first. If a member of staff already has an authenticator registered, the code must be passed first;
 - two command-line scripts, never reachable from the web: one creates the superadmin, the other resets the superadmin or the owner. Both ask for confirmation before touching a remote project.
 

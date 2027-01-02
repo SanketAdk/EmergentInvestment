@@ -1,6 +1,7 @@
 import { type Area, uploadAddress } from "@/lib/research/area";
 import {
-  mostPdfBytes,
+  limitText,
+  mostBytesIn,
   type PdfFile,
   type PdfReply,
   type PdfRequest,
@@ -8,7 +9,7 @@ import {
 } from "@/lib/research/pdf-rules";
 
 export type UploadAnswer =
-  | { result: "added"; file: PdfFile }
+  | { result: "added"; file: PdfFile; note?: string }
   /** `sent` is where the file is, if it had arrived. A new try then only has to finish. */
   | { result: "interrupted"; sent?: string }
   | { result: "signed-out"; sent?: string }
@@ -30,8 +31,10 @@ type Options = {
 export const quietLimit = 60_000;
 
 /** What is wrong with a file before anything is sent, or null. */
-export async function problemWith(file: File): Promise<string | null> {
-  if (file.size > mostPdfBytes) return "This PDF is larger than 50 MB. Make it smaller first.";
+export async function problemWith(area: Area, file: File): Promise<string | null> {
+  if (file.size > mostBytesIn(area)) {
+    return `This PDF is larger than ${limitText(area)}. Make it smaller first.`;
+  }
   try {
     const start = new Uint8Array(await file.slice(0, 5).arrayBuffer());
     return startsLikePdf(start) ? null : "This file is not a PDF. Choose another one.";

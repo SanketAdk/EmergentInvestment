@@ -43,6 +43,7 @@ export async function removePeople(): Promise<void> {
   const people = `select id from public.profiles where email in (${sqlList(made().people)})`;
   runSql(`
     delete from public.login_records where account in (${people}) or name like 'E2E Person %';
+    delete from private.pdf_copies where investor_name like 'E2E Person %';
     delete from public.activity_log
       where actor in (${people}) or target_id in (select id::text from (${people}) p);
     delete from auth.users where id in (${people});

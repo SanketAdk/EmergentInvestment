@@ -50,6 +50,7 @@ Never run `npm run db:seed` or `db reset` for this project. The seed is fake dat
 | `SUPABASE_PUBLISHABLE_KEY` | Supabase, API keys, starts with `sb_publishable_` | no |
 | `SUPABASE_SECRET_KEY` | Supabase, API keys, starts with `sb_secret_`. Not the old `service_role` key | yes |
 | `LOGIN_THROTTLE_SECRET` | make a new one: `openssl rand -base64 32` | yes |
+| `PDF_PASSWORD_KEY` | make a new one: `openssl rand -base64 32`. Keep it in the password manager, apart from the backups, and never change it | yes |
 | `RESEND_API_KEY` | Resend, step 5. The site works without it | yes |
 | `CONTACT_EMAIL_FROM` | an address on the domain, step 5 | no |
 | `CONTACT_EMAIL_TO` | where you want to read the messages. Better not the address you sign in with | private |

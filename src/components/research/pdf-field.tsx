@@ -8,7 +8,7 @@ import { Notice } from "@/components/notice";
 import { LoggedOut } from "@/components/pages/logged-out";
 import { privateFile } from "@/lib/images/private-file";
 import type { Area } from "@/lib/research/area";
-import { megabytes, type PdfFile } from "@/lib/research/pdf-rules";
+import { limitText, megabytes, type PdfFile } from "@/lib/research/pdf-rules";
 import { problemWith, uploadPdf } from "./upload-pdf";
 
 type Props = {
@@ -31,6 +31,7 @@ export function PdfField({ area, item, value, error, onChange, onBusy }: Props) 
   const [trouble, setTrouble] = useState<Trouble>(null);
   const [wrong, setWrong] = useState<string | undefined>();
   const [replacing, setReplacing] = useState(false);
+  const [note, setNote] = useState<string | undefined>();
   const sent = useRef<string | undefined>(undefined);
   const running = useRef<AbortController | null>(null);
 
@@ -43,7 +44,8 @@ export function PdfField({ area, item, value, error, onChange, onBusy }: Props) 
     if (!file) return setWrong("Choose a PDF first.");
     setTrouble(null);
     setWrong(undefined);
-    const problem = await problemWith(file);
+    setNote(undefined);
+    const problem = await problemWith(area, file);
     if (problem) return setWrong(problem);
 
     const control = new AbortController();
@@ -66,6 +68,7 @@ export function PdfField({ area, item, value, error, onChange, onBusy }: Props) 
       case "added":
         setFile(null);
         setReplacing(false);
+        setNote(answer.note);
         return onChange(answer.file);
       case "refused":
         return setWrong(answer.message);
@@ -94,6 +97,7 @@ export function PdfField({ area, item, value, error, onChange, onBusy }: Props) 
             </a>
           </p>
         ) : null}
+        {note ? <Notice title={note} /> : null}
         {isChoosing ? (
           <>
             <FormField
@@ -102,7 +106,7 @@ export function PdfField({ area, item, value, error, onChange, onBusy }: Props) 
               type="file"
               accept="application/pdf,.pdf"
               label={value ? "New PDF file" : "PDF file"}
-              hint="Up to 50 MB. Readers get it under the title of this item, not under this file’s name."
+              hint={`Up to ${limitText(area)}. Readers get it under the title of this item, not under this file’s name.`}
               disabled={!hydrated || working}
               onChange={(event) => {
                 setFile(event.target.files?.[0] ?? null);

@@ -12,7 +12,7 @@ const publicationRead = [
   "tags", "title_ne", "summary_ne", "body_ne", "published_at", "created_at", "updated_at",
   "cover", "image_ids",
 ];
-const pdfAdd = ["publication_id", "path", "name", "size_bytes"];
+const pdfAdd = ["publication_id", "path", "name", "size_bytes", "copy_tried_at"];
 
 const pageChange = ["slug", "hidden", "in_menu"];
 const mediaVisitor = [
@@ -98,6 +98,7 @@ test("column grants are exactly these", () => {
       ...columns("anon", "SELECT", "publications", publicationRead),
       ...columns("authenticated", "SELECT", "publications", publicationRead),
       ...columns("authenticated", "INSERT", "pdf_files", pdfAdd),
+      ...columns("authenticated", "UPDATE", "pdf_files", ["copy_tried_at"]),
       ...columns("authenticated", "INSERT", "publication_access", ["publication_id", "investor_id"]),
       ...columns("authenticated", "UPDATE", "pages", pageChange),
       ...columns("anon", "SELECT", "media", mediaVisitor),
@@ -127,6 +128,15 @@ test("our functions can be run by exactly these roles", () => {
       "authenticated private.has_live_session",
       "authenticated private.has_grant",
       "authenticated private.is_exclusive_image",
+      "authenticated private.begin_pdf_copy",
+      "authenticated public.start_pdf_copy",
+      "authenticated public.create_pdf_password",
+      "authenticated public.has_pdf_password",
+      "authenticated public.read_pdf_password",
+      "authenticated public.change_pdf_password",
+      "authenticated public.find_pdf_copy",
+      "service_role public.take_pdf_copy",
+      "service_role public.finish_pdf_copy",
       "authenticated public.create_page",
       "authenticated public.save_page_draft",
       "authenticated public.publish_page",
@@ -196,6 +206,7 @@ test("our tables are guarded by exactly these policies", () => {
       "pdf_files DELETE authenticated: Staff delete PDF files",
       "pdf_files INSERT authenticated: Staff add PDF files",
       "pdf_files SELECT authenticated: Staff read PDF files",
+      "pdf_files UPDATE authenticated: Staff note that a PDF can be copied",
       "profiles SELECT authenticated: People read their own profile",
       "profiles SELECT authenticated: Managers read all profiles",
       "profiles SELECT authenticated: Staff read investors",

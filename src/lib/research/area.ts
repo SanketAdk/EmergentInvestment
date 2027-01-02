@@ -45,7 +45,7 @@ export const areas = {
       to: "exclusive",
       action: "Make exclusive",
       warning:
-        "The item goes off the site at once, and so do its files. Nobody can read it, not even your investors, until you choose who may read it and publish it again. Copies that someone already downloaded, and copies kept by search engines and other sites, cannot be called back. A file link opened just before works for up to one more minute.",
+        "The item goes off the site at once, and so do its files. Nobody can read it, not even your investors, until you choose who may read it and publish it again. Copies that someone already downloaded, and copies kept by search engines and other sites, cannot be called back. A file link opened just before works for up to one more minute. Its PDF then needs a password, and may have at most 20 MB.",
       confirm: "I understand that copies already made of this item cannot be called back",
       done: "It is exclusive now, as a draft that nobody can read. Choose who may read it, then publish it again.",
     },
@@ -67,7 +67,7 @@ export const areas = {
       to: "public",
       action: "Make public",
       warning:
-        "Once you publish it again, everyone in the world can read this item and download its files, and that cannot be undone. The investors you chose lose their access now. Read the whole item first, with its images, its PDF and any Nepali text.",
+        "Once you publish it again, everyone in the world can read this item and download its files, and that cannot be undone. The investors you chose lose their access now. Its PDF loses its password: everyone gets the original, without a name on it. Read the whole item first, with its images, its PDF and any Nepali text.",
       confirm: "I have checked it, and everyone may read this item",
       done: "It is with the public research now, as a draft. Investors cannot read it any more. Nobody sees it until you publish it.",
     },

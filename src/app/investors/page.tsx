@@ -25,6 +25,9 @@ export default async function InvestorsPage() {
         <ButtonLink href="/investors/research" variant="outline">
           Exclusive research
         </ButtonLink>
+        <ButtonLink href="/investors/copies" variant="outline">
+          Look up a copy
+        </ButtonLink>
       </div>
       {investors.length === 0 ? (
         <p className="mt-16 text-muted">No investors yet.</p>

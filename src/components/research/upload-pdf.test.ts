@@ -117,8 +117,10 @@ describe("uploading a PDF", () => {
 });
 
 it("refuses a file that is not a PDF or is too large before sending it", async () => {
-  expect(await problemWith(file)).toBeNull();
-  expect(await problemWith(new File(["<html>"], "x.pdf"))).toMatch(/not a PDF/);
+  expect(await problemWith("public", file)).toBeNull();
+  expect(await problemWith("public", new File(["<html>"], "x.pdf"))).toMatch(/not a PDF/);
   const large = { size: 51 * 1024 * 1024 } as File;
-  expect(await problemWith(large)).toMatch(/larger than 50 MB/);
+  expect(await problemWith("public", large)).toMatch(/larger than 50 MB/);
+  const middle = { size: 21 * 1024 * 1024 } as File;
+  expect(await problemWith("exclusive", middle)).toMatch(/larger than 20 MB/);
 });

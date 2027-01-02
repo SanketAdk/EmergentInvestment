@@ -8,6 +8,7 @@ import { StorageNotice } from "@/components/research/storage-notice";
 import { TextLink } from "@/components/text-link";
 import { requireStaff } from "@/lib/auth/session";
 import { listInvestors } from "@/lib/investors/list";
+import { hasPdfPassword } from "@/lib/pdf-copies/staff";
 import { type Area, areas, readingPath } from "@/lib/research/area";
 import { hasDamagedText, readStored } from "@/lib/research/draft";
 import { warnFromBytes } from "@/lib/research/pdf-rules";
@@ -36,11 +37,12 @@ export async function EditItemScreen({ area, params }: Props) {
   if (!found) notFound();
 
   const item = readStored(found.content);
-  const [pdf, categories, used, people] = await Promise.all([
+  const [pdf, categories, used, people, hasPassword] = await Promise.all([
     findPdf(found.id, item.fileId),
     usedCategories(area),
     storageUsed(),
     area === "exclusive" ? possibleReaders() : [],
+    area === "exclusive" && hasPdfPassword(found.id),
   ]);
   return (
     <StaffShell area={shell} current={owner} logOutTo={owner}>
@@ -64,6 +66,7 @@ export async function EditItemScreen({ area, params }: Props) {
         version={found.version}
         item={item}
         pdf={pdf}
+        hasPdfPassword={hasPassword}
         categories={categories}
       />
     </StaffShell>

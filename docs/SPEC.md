@@ -148,7 +148,7 @@ Supabase, free plan
 - It has no backups, and it pauses a project after about a week with too little activity. Stage 9 deals with both.
 
 Uploads
-- Large files never pass through the app server. The browser uploads them straight to Supabase Storage with a short-lived signed upload link, which the server issues after checking the caller is the owner.
+- Large files never pass through the app server. The browser uploads them straight to Supabase Storage with a short-lived signed upload link, which the server issues after checking the caller is the owner. The one exception is the locked copy of an exclusive PDF, up to 20 MB, that an investor downloads (section 11).
 
 Cache Components
 
@@ -185,12 +185,13 @@ This overrides the stage prompts.
 4. **The secret key is used in one server-only module**, and only after the caller is confirmed as staff, or as a manager for staff accounts. It makes logins and sets passwords, which only Supabase Auth keeps. It cannot write to `profiles`: accounts change only through database functions that run as the signed-in person and compare both roles. The exceptions are:
    - the login lookup and login throttling, and noting each login for the dashboard;
    - checking a password and refreshing a session, because Supabase accepts the visitor's address only with this key (section 11). Both answer with an ordinary user session, still under Row Level Security;
+   - making one marked copy of an exclusive PDF. The database first allows it as the investor and writes the record. Then this key may fetch that one file and its encrypted password, once and within a minute (section 11);
    - any signed-in user changing their own password, to clear `must_change_password` and end their other sessions. It acts on the caller's own account only, taken from the session and never from input, after the current password is checked. If the caller is staff and already has an authenticator registered, the code must be passed first;
    - two command-line scripts, not reachable from the web: one creates the superadmin, the other resets a lost password or authenticator of the superadmin or the owner (section 11).
 5. **Every server action and route handler** checks the caller itself, validates input with Zod and returns only what the screen needs.
 6. **Private pages are never cached.** Public pages are cached and refreshed on publish, except public research, which is made on every visit (section 11).
-7. **Private files.** PDFs, public ones included, and images used in research or in drafts live in private buckets. They open only through `/files/[id]`, which looks the item up as the current user, then redirects to a signed link valid for 60 seconds. If the lookup finds nothing, answer 404. The link is also signed as the current user, not with the secret key, so the bucket needs its own read policies that match the rules for the item.
-8. **A PDF viewer is not copy protection.** Never claim it is.
+7. **Private files.** PDFs, public ones included, and images used in research or in drafts live in private buckets. They open only through `/files/[id]`, which looks the item up as the current user, then redirects to a signed link valid for 60 seconds. If the lookup finds nothing, answer 404. The link is also signed as the current user, not with the secret key, so the bucket needs its own read policies that match the rules for the item. Investors cannot open the original of an exclusive PDF at all, only a copy made for them (section 11).
+8. **Neither a PDF viewer nor a locked, marked copy is copy protection.** Never claim it is.
 9. **The GitHub repository is public.** Never commit secrets, `.env` files, the Word document, `.private/`, real investor names or contacts, exclusive research, or database dumps. Test data is obviously fake.
 
 ## 11. Settled decisions for later stages
@@ -260,10 +261,25 @@ This overrides the stage prompts.
 - `/files/[id of the item]` gives the live PDF, and stays the same when the PDF is replaced. `/files/[id of the upload]` is for the owner only.
 - A PDF is always sent as a download, never shown in the browser tab. Supabase checks a signed link on every request. A browser that shows a PDF asks for more pieces of it later, and those fail once the link is older than 60 seconds. A download is one request, checked only at its start, so a large file on a slow phone arrives complete. If the connection breaks, the reader presses the link on our page again.
 - Supabase can give a file a readable name only when it is a download. The name comes from the title of the item.
-- PDFs have a private bucket of their own, `private-pdfs`, for PDF files of up to 50 MB. A row in `pdf_files` means that the server checked the size and the first bytes, `%PDF-`. It reads only the start of the file.
+- PDFs have a private bucket of their own, `private-pdfs`, for PDF files of up to 50 MB, and 20 MB for exclusive research. A row in `pdf_files` means that the server checked the size and the first bytes, `%PDF-`. It reads only the start of the file.
 - PDFs of older versions stay, so that they can be restored. Deleting an item deletes its PDFs. An upload that no saved version uses goes after 7 days, and an unfinished one after a day.
 - From 800 MB of files the owner gets a warning.
 - An upload with no progress for a minute counts as interrupted. The form and the chosen file stay, and "Try again" does not send a file again that had already arrived.
+
+**Personal, locked copies of exclusive PDFs (stage 8g)**
+- For exclusive PDFs only, also those of exclusive articles. Public PDFs do not change, and staff download the original, which is recorded.
+- An investor opens the same address as before, `/files/[id]`, and gets a copy made for them: a line below every page and a pale slanted text over it, with their name, the date and a copy number. It is locked with AES-256. Everything happens in the memory of the server, so there is nothing to delete later. How the mark looks is set in `src/lib/pdf-copies/look.ts`.
+- The order: the database checks the investor, applies the limits and writes the record. Only then is the file fetched, marked, locked and checked, the end is noted, and the copy is sent. If any step fails there is no file, and the page of the item says why. The original is never the answer.
+- Limits for each investor: one copy at a time, 10 in an hour, 30 in a day. Each running server makes one copy at a time, and three others wait for up to 20 seconds. Then "try again in a minute".
+- An exclusive PDF may have 20 MB, and making a copy may take 10 seconds. A trial copy at the upload finds locked, damaged and slow files. A PDF that came from the public side is tried when it is published. Signed PDFs are accepted with a warning, because the mark breaks the signature in the copies.
+- Printing and screen readers are allowed. Copying text and changing the file are not, but a PDF program may ignore that.
+- One password for each item, the same for all its readers, made by the server with the first upload: four groups of four, and the dashes are part of it. Replacing the PDF keeps it. An exclusive item with a PDF cannot be published without one, and making the item public deletes it.
+- The database keeps the password encrypted with AES-256-GCM, tied to its item. The key, `PDF_PASSWORD_KEY`, is only on our server. If the key is lost, every exclusive PDF needs a new password.
+- All active staff may show, copy and change a password. The database asks for a code from the authenticator app of the last 10 minutes and records each time, without the password. It is hidden again after 30 seconds.
+- The time of the last code is `updated_at` of the `totp` entry in `auth.mfa_amr_claims`. Refreshing a session does not change it. This is a table of Supabase Auth: `tests/access/pdf-copies.test.ts` notices if an update changes it.
+- Each copy is recorded: number, investor, item, time, and whether it was sent. Staff look a number up at `/investors/copies`. The records stay 24 months, also after the account or the item is deleted. One function holds that time, `private.pdf_copies_kept_for()`. **Open: the owner has not agreed to the 24 months yet.**
+- It cannot prevent: sharing the file together with its password, screenshots, and removing the lock or the mark with other software. The shared password does not say who passed it on. "Sent" does not mean read. It discourages, and helps to find out where a copy came from.
+- Packages: `@cantoo/pdf-lib` and `harfbuzzjs`, for Nepali letters. The font is Noto Sans Devanagari, with its licence beside it. Approved on 2 January 2027.
 
 **Publishing research (stage 6)**
 - An item changes only through the functions of the database, also for the owner: `create_publication`, `save_publication_draft`, `publish_publication`, `unpublish_publication` and `set_publication_address`. The owner's direct insert and update were taken away.

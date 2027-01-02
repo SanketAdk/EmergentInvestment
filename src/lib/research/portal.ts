@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { privateFile } from "@/lib/images/private-file";
+import { copyNote } from "@/lib/pdf-copies/problems";
 import { allRows } from "@/lib/supabase/all-rows";
 import { userClient } from "@/lib/supabase/user-client";
 import { portalPath } from "./area";
@@ -14,6 +15,9 @@ import type { SearchableItem } from "./search";
  * visit. Nothing here filters by reader, so nothing here can get that wrong.
  * Call requireInvestor() first.
  */
+
+const noteFor = (row: { visibility: string; file_path: string | null }) =>
+  row.file_path && row.visibility !== "public" ? copyNote : undefined;
 
 export async function listReadableItems(): Promise<SearchableItem[]> {
   const client = await userClient();
@@ -42,23 +46,25 @@ export async function listReadableItems(): Promise<SearchableItem[]> {
       .join(", "),
     href: portalPath(row.slug),
     pdfHref: row.file_path ? privateFile(row.id) : undefined,
+    pdfNote: noteFor(row),
   }));
 }
 
 /** Null for an item that is not theirs, exactly as for one that never existed. */
-export const readReadableItem = cache(async (slug: string): Promise<LiveItem | null> => {
+export const readReadableItem = cache(async (slug: string): Promise<(LiveItem & { pdfNote?: string }) | null> => {
   if (!slugShape.safeParse(slug).success) return null;
   const client = await userClient();
   const { data, error } = await client
     .from("publications")
-    .select(liveColumns)
+    .select(`${liveColumns}, visibility`)
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  return toLiveItem(data, async (ids) => {
+  const item = await toLiveItem(data, async (ids) => {
     const found = await client.from("media").select("id, width, height").in("id", ids);
     if (found.error) throw found.error;
     return found.data;
   });
+  return { ...item, pdfNote: noteFor(data) };
 });

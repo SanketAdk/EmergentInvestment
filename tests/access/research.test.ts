@@ -35,6 +35,10 @@ const matrix = {
   "owner without the authenticator step": ["public"],
   "owner with the authenticator step": itemNames,
 } satisfies Record<string, readonly ItemName[]>;
+// But never the original of an exclusive PDF. An investor gets a copy made for
+// them: see pdf-copies.test.ts.
+const opensPdf = (who: Who, name: ItemName) =>
+  who === "owner with the authenticator step" || (name === "public" && matrix[who].length > 0);
 type Who = keyof typeof matrix;
 const everyone = Object.keys(matrix) as Who[];
 const everyoneElse = everyone.filter((who) => who !== "owner with the authenticator step");
@@ -116,7 +120,7 @@ afterAll(async () => {
 });
 
 describe.each(everyone)("%s", (who) => {
-  test("opens the PDF and the image of exactly the items they may read", async () => {
+  test("opens the image of exactly the items they may read, and the PDF only of public ones", async () => {
     const opened = await Promise.all(
       itemNames.map(async (name) => {
         const { pdf, image, imageId } = files[name];
@@ -130,11 +134,14 @@ describe.each(everyone)("%s", (who) => {
       }),
     );
     seen[who] = Object.fromEntries(
-      opened.map(({ name, answers }) => [name, answers.every(Boolean) ? "yes" : "-"]),
+      opened.map(({ name, answers }) => [name, answers[0] ? "yes" : answers[1] ? "image" : "-"]),
     );
     const may: readonly ItemName[] = matrix[who];
     expect(opened).toEqual(
-      itemNames.map((name) => ({ name, answers: Array(3).fill(may.includes(name)) })),
+      itemNames.map((name) => ({
+        name,
+        answers: [opensPdf(who, name), may.includes(name), may.includes(name)],
+      })),
     );
   });
 
@@ -143,7 +150,8 @@ describe.each(everyone)("%s", (who) => {
     for (const [bucket, file] of [["private-pdfs", "pdf"], ["private-files", "image"]] as const) {
       const { data } = await clients[who].storage.from(bucket).list("", { limit: 1000 });
       const mine = (data ?? []).map(({ name }) => name).filter((name) => stored[bucket].includes(name));
-      expect(mine.sort(), bucket).toEqual(may.map((name) => files[name][file]).sort());
+      const shown = may.filter((name) => file === "image" || opensPdf(who, name));
+      expect(mine.sort(), bucket).toEqual(shown.map((name) => files[name][file]).sort());
     }
   });
 });
@@ -201,13 +209,18 @@ test("removing access closes the files at once, in a session that is open", asyn
   const investor = clients["investor with a grant"];
   const { pdf, image } = files.selected;
   const row = { publication_id: items.selected, investor_id: granted.id };
-  expect(await canSign(investor, "private-pdfs", pdf)).toBe(true);
+  const sees = async () =>
+    (await investor.from("publications").select("id").eq("id", items.selected)).data?.length === 1;
+  expect(await canSign(investor, "private-files", image)).toBe(true);
+  expect(await sees()).toBe(true);
   const removed = await asOwner.from("publication_access").delete().match(row).select("investor_id");
   expect(removed.data).toHaveLength(1);
-  expect(await canSign(investor, "private-pdfs", pdf)).toBe(false);
   expect(await canSign(investor, "private-files", image)).toBe(false);
+  expect(await sees()).toBe(false);
   expect((await asOwner.from("publication_access").insert(row)).error).toBeNull();
-  expect(await canSign(investor, "private-pdfs", pdf)).toBe(true);
+  expect(await canSign(investor, "private-files", image)).toBe(true);
+  // The original stays closed the whole time.
+  expect(await canSign(investor, "private-pdfs", pdf)).toBe(false);
 });
 
 describe("choosing the readers of an exclusive item", () => {
@@ -228,7 +241,7 @@ describe("choosing the readers of an exclusive item", () => {
         new_investors: next.investors,
       })
     ).error?.code;
-  /** The item, its PDF and its image, for one reader. All three or none. */
+  /** The item and its image, for one reader. Both or none, and never the original PDF. */
   const reads = async (client: Client) => {
     const answers = await Promise.all([
       client
@@ -236,9 +249,9 @@ describe("choosing the readers of an exclusive item", () => {
         .select("id")
         .eq("id", items.selected)
         .then(({ data }) => data?.length === 1),
-      canSign(client, "private-pdfs", files.selected.pdf),
       canSign(client, "private-files", files.selected.image),
     ]);
+    expect(await canSign(client, "private-pdfs", files.selected.pdf)).toBe(false);
     expect(new Set(answers).size).toBe(1);
     return answers[0];
   };

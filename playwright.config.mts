@@ -26,6 +26,7 @@ export default defineConfig({
       SUPABASE_PUBLISHABLE_KEY: publishableKey,
       SUPABASE_SECRET_KEY: secretKey,
       LOGIN_THROTTLE_SECRET: "FAKE-only-for-tests-on-this-computer",
+      PDF_PASSWORD_KEY: Buffer.from("FAKE-key-only-for-tests-32-bytes").toString("base64"),
       // Empty wins over .env.local, so that a test never sends an email.
       RESEND_API_KEY: "",
     },

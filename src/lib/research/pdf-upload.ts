@@ -1,10 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { createPdfPassword } from "@/lib/pdf-copies/staff";
+import { refusalTexts, signedNote } from "@/lib/pdf-copies/problems";
+import { tryStoredPdf } from "@/lib/pdf-copies/trial";
 import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
 import type { Area } from "./area";
 import { firstBytes } from "./first-bytes";
-import { mostPdfBytes, type PdfReply, type pdfRequest, startsLikePdf } from "./pdf-rules";
+import { limitText, mostBytesIn, type PdfReply, type pdfRequest, startsLikePdf } from "./pdf-rules";
 import { findItem } from "./read";
 import type { z } from "zod";
 
@@ -18,7 +21,7 @@ export async function runPdfRequest(area: Area, request: Request): Promise<PdfRe
     if (!(await findItem(area, request.item))) {
       return { result: "refused", message: "This item no longer exists." };
     }
-    return request.do === "start" ? await start() : await finish(request);
+    return request.do === "start" ? await start() : await finish(area, request);
   } catch (error) {
     console.error("A PDF request failed:", safeReason(error));
     return { result: "failed", message: again };
@@ -36,11 +39,10 @@ async function start(): Promise<PdfReply> {
 }
 
 /** Checks the file that arrived. Only then can an item use it. */
-async function finish({
-  item,
-  path,
-  name,
-}: Extract<Request, { do: "finish" }>): Promise<PdfReply> {
+async function finish(
+  area: Area,
+  { item, path, name }: Extract<Request, { do: "finish" }>,
+): Promise<PdfReply> {
   const client = await userClient();
   // The answer to an earlier try may have been lost on the way.
   const before = await client
@@ -56,12 +58,20 @@ async function finish({
   const { data: info, error } = await files.info(path);
   if (error) throw error;
   const bytes = info.size ?? 0;
-  const problem =
-    bytes > mostPdfBytes
-      ? "This PDF is larger than 50 MB. Make it smaller and choose it again."
+  let problem =
+    bytes > mostBytesIn(area)
+      ? `This PDF is larger than ${limitText(area)}. Make it smaller and choose it again.`
       : bytes === 0 || !startsLikePdf(await startOf(path))
         ? "This file is not a PDF. Choose another one."
         : null;
+  let note: string | undefined;
+  if (!problem && area === "exclusive") {
+    const tried = await tryStoredPdf(path, bytes);
+    if ("signed" in tried) note = tried.signed ? signedNote : undefined;
+    // The file may be fine. "Try again" does not send it a second time.
+    else if (tried.refused === "busy") return { result: "failed", message: refusalTexts.busy };
+    else problem = refusalTexts[tried.refused];
+  }
   if (problem) {
     const removed = await files.remove([path]);
     // Then the clean-up finds it later.
@@ -71,15 +81,23 @@ async function finish({
 
   const row = await client
     .from("pdf_files")
-    .insert({ publication_id: item, path, name, size_bytes: bytes })
+    .insert({
+      publication_id: item,
+      path,
+      name,
+      size_bytes: bytes,
+      ...(area === "exclusive" ? { copy_tried_at: new Date().toISOString() } : {}),
+    })
     .select("id, name, size_bytes")
     .single();
   if (row.error) throw row.error;
-  return added(row.data);
+  // The first password comes by itself. If that fails, the editor has a button for it.
+  if (area === "exclusive") await createPdfPassword(item);
+  return { ...added(row.data), note };
 }
 
-const added = (row: { id: string; name: string; size_bytes: number }): PdfReply => ({
-  result: "added",
+const added = (row: { id: string; name: string; size_bytes: number }) => ({
+  result: "added" as const,
   file: { id: row.id, name: row.name, bytes: row.size_bytes },
 });
 
