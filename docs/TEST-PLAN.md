@@ -29,6 +29,7 @@ Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Au
 | Finding out which accounts exist | "an unknown account reaches the limit after as many tries as a real one" | automatic, passes |
 | Faked address headers | unit tests of `visitor-address` | automatic, passes. On Vercel: manual, after launch |
 | A redirect to another site | "a changed login, code or logout form leads to no other site" in `accounts/redirects` | automatic, passes |
+| A shown password is sent, kept or logged while it is visible, or the field loses text or cursor | `accounts/show-password` | automatic, passes, also in Firefox. In WebKit all but the steps after logging in: it keeps no secure cookies on a plain http address |
 | Logout everywhere, handing over the owner role | `sessions`, `accounts/entrances`, `roles` | automatic, passes |
 
 ## Leaks

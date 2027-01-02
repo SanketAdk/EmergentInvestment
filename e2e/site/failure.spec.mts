@@ -69,7 +69,7 @@ test("lists for programs and files fail plainly, and are not kept", async ({ req
 test("a login says that it did not work and keeps the name", async ({ page }) => {
   await page.goto(`${site}/login`);
   await page.getByLabel("Email or mobile number").fill("e2e@example.com");
-  await page.getByLabel("Password").fill("FAKE password 1234");
+  await page.getByLabel("Password", { exact: true }).fill("FAKE password 1234");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   expect(await page.getByRole("main").innerText()).not.toMatch(internals);

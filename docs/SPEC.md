@@ -77,6 +77,7 @@ Staff sign-in
 Passwords
 - The first sign-in, and the first after a reset, leads only to a change-password screen.
 - There is no self-service reset. The login page says "Forgotten your password? Contact us" with the company's phone and email. Staff press "Issue new password" at `/investors`, and a manager does the same for an employee at `/admin/staff`.
+- Every password is typed in `src/components/password-field.tsx`. It is hidden at first, an eye button shows and hides it, and sending the form or leaving the page hides it again.
 - Any signed-in user can change their own password, after their current password is checked. This includes staff replacing a temporary password at first sign-in, before the authenticator step. If they already have an authenticator registered, its code must be passed first.
 
 ## 5. Publishing

@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/button";
-import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
+import { PasswordField } from "@/components/password-field";
 import { changeInvestorPassword, changeStaffPassword } from "@/lib/auth/actions";
 import { passwordHint } from "@/lib/auth/new-password";
 import type { StaffArea } from "@/lib/auth/types";
@@ -24,28 +24,25 @@ export function ChangePasswordForm({ area, temporary = false }: Props) {
     <form action={action} className="space-y-8">
       <FormMessage state={state} />
       {area ? <input type="hidden" name="area" value={area} /> : null}
-      <FormField
+      <PasswordField
         name="current"
         label={temporary ? "Temporary password" : "Current password"}
-        type="password"
         autoComplete="current-password"
         maxLength={200}
         error={state.fields?.current}
         required
       />
-      <FormField
+      <PasswordField
         name="next"
         label="New password"
         hint={passwordHint}
-        type="password"
         autoComplete="new-password"
         error={state.fields?.next}
         required
       />
-      <FormField
+      <PasswordField
         name="repeat"
         label="New password again"
-        type="password"
         autoComplete="new-password"
         error={state.fields?.repeat}
         required

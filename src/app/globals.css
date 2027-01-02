@@ -169,3 +169,8 @@ body:has(main #contact) .footer-contact {
 :lang(ne) {
   line-height: 1.6;
 }
+
+/* Edge has an eye of its own. Ours is in every browser, and two would be one too many. */
+.password-field::-ms-reveal {
+  display: none;
+}

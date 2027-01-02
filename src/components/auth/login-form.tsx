@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/button";
 import { FormField } from "@/components/form-field";
 import { FormMessage } from "@/components/form-message";
+import { PasswordField } from "@/components/password-field";
 import { signInInvestor, signInStaff } from "@/lib/auth/actions";
 import type { StaffArea } from "@/lib/auth/types";
 
@@ -24,10 +25,9 @@ export function LoginForm({ area }: { area?: StaffArea }) {
         defaultValue={state.values?.identifier}
         required
       />
-      <FormField
+      <PasswordField
         name="password"
         label="Password"
-        type="password"
         autoComplete="current-password"
         maxLength={200}
         required
