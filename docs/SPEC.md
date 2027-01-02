@@ -324,7 +324,10 @@ How it is built:
 - `send_message` is the only way to write a message. It holds the limits: 5 in an hour and 20 in a day for one network address, and 200 in a day for everyone, so that nobody can fill the database. The address is kept only as an HMAC, for a day.
 - The email is sent after the answer to the visitor, with one `fetch` to Resend. It needs `RESEND_API_KEY`, `CONTACT_EMAIL_FROM` and `CONTACT_EMAIL_TO`. The log gets a status, never what was written.
 - `CONTACT_EMAIL_TO` is never written in this repository, and is not the private address used to sign in, unless Rabin chooses that.
-- The map is a plain link, to an address that the owner chose or to a search for the address. No map is loaded, so no other site is told who visits.
+- The map: the address, a button "Show map" and a link "Open in Google Maps". Google's map is loaded only after the button is pressed, in a box that has its size from the start, and a line beside it says that Google can then see the visit. It needs no key. Only public pages have the button: the login, the portal and the staff areas have the link at most.
+- The policy of public pages allows one frame, `https://www.google.com/maps/embed`. A link from a private page to a public one is a full page load, because the browser otherwise keeps the policy of the private page.
+- Staff choose the place with "Link to the map", which takes addresses of Google Maps only, never HTML. When a new link is saved, the server follows it, at most five steps and eight seconds, and checks each address before asking for it: https, and the exact hosts in `src/lib/settings/map-link.ts`. It keeps the place beside the link as `mapPlace`. Without a link, both search for the address.
+- Google describes this frame only for addresses copied from its own "Embed a map" window. If it ever stops, the link still works.
 - The place name of the section is always `#contact`, also when the owner makes it again.
 
 **Images of exclusive research (stage 6)**

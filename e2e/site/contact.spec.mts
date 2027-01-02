@@ -124,7 +124,7 @@ test("the form can be used on a phone, and loads nothing from other sites", asyn
   await visitor.goto("/#contact");
   const box = await visitor.getByLabel("Message", { exact: true }).boundingBox();
   expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(375);
-  await expect(visitor.getByRole("main").getByRole("link", { name: "Open the map (new tab)" })).toHaveAttribute(
+  await expect(visitor.getByRole("main").getByRole("link", { name: "Open in Google Maps (new tab)" })).toHaveAttribute(
     "href",
     /^https:\/\//,
   );

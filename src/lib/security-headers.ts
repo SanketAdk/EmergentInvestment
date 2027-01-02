@@ -1,3 +1,5 @@
+import { mapFrame } from "./settings/map-link";
+
 /**
  * Two Content Security Policies.
  *
@@ -49,7 +51,7 @@ const editors = "/(?:admin/pages|admin/research|investors/research)/[^/]+";
 const isFramed = (path: string) => new RegExp(`^${editors}/frame/?$`).test(path);
 const isPreview = (path: string) => new RegExp(`^${editors}/preview/?$`).test(path);
 
-type Allowed = { images?: string; uploads?: string; frames?: boolean; framed?: boolean };
+type Allowed = { images?: string; uploads?: string; frames?: string; framed?: boolean };
 
 function policy(scripts: string, isDev: boolean, allowed: Allowed = {}): string {
   return [
@@ -61,7 +63,7 @@ function policy(scripts: string, isDev: boolean, allowed: Allowed = {}): string 
     "font-src 'self'",
     `connect-src 'self'${allowed.uploads ? ` ${allowed.uploads}` : ""}`,
     "object-src 'none'",
-    `frame-src ${allowed.frames ? "'self'" : "'none'"}`,
+    `frame-src ${allowed.frames ?? "'none'"}`,
     `frame-ancestors ${allowed.framed ? "'self'" : "'none'"}`,
     "base-uri 'self'",
     "form-action 'self'",
@@ -69,7 +71,8 @@ function policy(scripts: string, isDev: boolean, allowed: Allowed = {}): string 
 }
 
 export function publicContentSecurityPolicy(isDev: boolean, images?: string): string {
-  return policy("'unsafe-inline'", isDev, { images });
+  // The map of the office, after a click. This exact address and nothing else of Google.
+  return policy("'unsafe-inline'", isDev, { images, frames: mapFrame });
 }
 
 export function privateContentSecurityPolicy(
@@ -84,7 +87,7 @@ export function privateContentSecurityPolicy(
   return policy(`'nonce-${nonce}' 'strict-dynamic'`, isDev, {
     images: showsImages ? files?.read : undefined,
     uploads: isOwners ? files?.upload : undefined,
-    frames: isPreview(path),
+    frames: isPreview(path) ? "'self'" : undefined,
     framed: isFramed(path),
   });
 }

@@ -6,13 +6,14 @@ import { safeReason } from "@/lib/supabase/safe-reason";
 import { userClient } from "@/lib/supabase/user-client";
 import type { Group, SettingsReply, StoredSettings } from "./commands";
 import { builtInDetails } from "./live";
+import { findPlace } from "./map-link";
 import { type Setting, settingSchemas } from "./schema";
 
 const help: Record<string, string> = {
   address: "Enter an address of at most 300 characters.",
   email: "Enter a full email address, such as name@example.com.",
   phone: "Enter a phone number with digits, spaces and a + only.",
-  mapLink: "Use a full address that starts with https://, or leave it empty.",
+  mapLink: "Use a link from Google Maps that starts with https://, or leave it empty. Do not paste HTML.",
   facebook: "Use a full address that starts with https://, or leave it empty.",
   linkedin: "Use a full address that starts with https://, or leave it empty.",
   instagram: "Use a full address that starts with https://, or leave it empty.",
@@ -44,6 +45,14 @@ export async function readSettings(): Promise<StoredSettings> {
   };
 }
 
+/** Google is asked only when the link is a new one, so that the rest can always be saved. */
+async function placeOf(mapLink: string): Promise<string | null> {
+  if (mapLink === "") return "";
+  const { company } = await readSettings();
+  const isSame = company.value.mapLink === mapLink && company.value.mapPlace !== "";
+  return isSame ? company.value.mapPlace : findPlace(mapLink);
+}
+
 /** Saves one group as the signed-in owner. The caller has already been confirmed. */
 export async function saveSettings(group: Group, opened: string, raw: unknown): Promise<SettingsReply> {
   try {
@@ -57,6 +66,16 @@ export async function saveSettings(group: Group, opened: string, raw: unknown): 
       return { result: "problems", problems };
     }
     const value = checked.data;
+    if ("mapLink" in value) {
+      const place = await placeOf(value.mapLink);
+      if (place === null) {
+        return {
+          result: "problems",
+          problems: { mapLink: "No place was found behind this link. Copy it again from Google Maps, or try again later." },
+        };
+      }
+      value.mapPlace = place;
+    }
     if ("mediaId" in value && value.mediaId) {
       const problem = await exclusiveImageProblem([value.mediaId]);
       if (problem) return failed(problem);

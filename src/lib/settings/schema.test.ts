@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contactPlace } from "@/sections/contact/schema";
-import { mapAddress, phoneLink } from "./details";
+import { mapAddress, mapInPage, phoneLink } from "./details";
 import { type SettingKey, settingSchemas } from "./schema";
 
 const migration = readFileSync("supabase/migrations/20261229110200_site_settings.sql", "utf8");
@@ -37,7 +37,10 @@ describe("site settings", () => {
     expect(mapAddress({ ...company, address: "TEST road 1 & 2" })).toBe(
       "https://www.google.com/maps/search/?api=1&query=TEST+road+1+%26+2",
     );
-    expect(mapAddress({ ...company, mapLink: "https://example.com/map" })).toBe("https://example.com/map");
+    const own = { ...company, mapLink: "https://maps.app.goo.gl/TEST", mapPlace: "TEST House" };
+    expect(mapAddress(own)).toBe("https://maps.app.goo.gl/TEST");
+    expect(mapInPage(own)).toContain("TEST+House");
+    expect(mapInPage({ ...company, address: "TEST road 1" })).toContain("TEST+road+1");
     expect(phoneLink("+977 (01) 555-0100")).toBe("tel:+977015550100");
   });
 
@@ -46,7 +49,9 @@ describe("site settings", () => {
     expect(settingSchemas.menu.safeParse({ items, login: "x" }).success).toBe(false);
     const social = { facebook: "javascript:alert(1)", instagram: "", linkedin: "" };
     expect(settingSchemas.social.safeParse(social).success).toBe(false);
-    const company = { ...(stored.company as object), mapLink: "javascript:alert(1)" };
-    expect(settingSchemas.company.safeParse(company).success).toBe(false);
+    for (const mapLink of ["javascript:alert(1)", "https://example.com/maps", "<iframe></iframe>"]) {
+      const company = { ...(stored.company as object), mapLink };
+      expect(settingSchemas.company.safeParse(company).success, mapLink).toBe(false);
+    }
   });
 });

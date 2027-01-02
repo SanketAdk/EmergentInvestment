@@ -12,7 +12,7 @@ export async function LiveShell({ children }: { children: ReactNode }) {
   return (
     <SiteShell
       header={<SiteHeader menu={menu} details={details} />}
-      footer={<SiteFooter details={details} />}
+      footer={<SiteFooter details={{ ...details, withMap: true }} />}
     >
       {children}
     </SiteShell>

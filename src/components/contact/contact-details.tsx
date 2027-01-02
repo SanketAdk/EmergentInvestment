@@ -1,15 +1,22 @@
 import { TextLink } from "@/components/text-link";
-import { mapAddress, phoneLink } from "@/lib/settings/details";
+import { mapAddress, mapInPage, phoneLink } from "@/lib/settings/details";
 import type { Setting } from "@/lib/settings/schema";
+import { OfficeMap } from "./office-map";
 
-export function ContactDetails({ company }: { company: Setting<"company"> }) {
+type Props = {
+  company: Setting<"company">;
+  /** Only on public pages: the policy of the others allows no map. */
+  withMap?: boolean;
+};
+
+export function ContactDetails({ company, withMap = false }: Props) {
   return (
     <address className="space-y-2 not-italic">
-      <p>{company.address}</p>
+      <p className="wrap-break-word">{company.address}</p>
+      {withMap ? <OfficeMap address={mapInPage(company)} /> : null}
       <p>
-        {/* A plain link. No map is loaded here, so nobody is told who visits. */}
         <TextLink href={mapAddress(company)} target="_blank" rel="noopener noreferrer">
-          Open the map (new tab)
+          Open in Google Maps (new tab)
         </TextLink>
       </p>
       <p>

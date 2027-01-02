@@ -150,7 +150,7 @@ export function SettingsForms({ company, social, footer, portal, logo }: StoredS
             <FormField
               name="mapLink"
               label="Link to the map"
-              hint="Leave it empty to search for the address on Google Maps."
+              hint="In Google Maps, open the place, press Share and copy the link. Leave it empty to search for the address."
               value={value.mapLink}
               onChange={(event) => set({ mapLink: event.target.value })}
               error={problems.mapLink}

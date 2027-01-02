@@ -27,7 +27,7 @@ export function SiteFooter({ details = builtInDetails }: { details?: SiteDetails
         </div>
         {/* Hidden below the contact section, which shows the same. See globals.css. */}
         <div className="footer-contact space-y-6">
-          <ContactDetails company={company} />
+          <ContactDetails company={company} withMap={details.withMap} />
           <SocialLinks social={social} />
         </div>
       </div>

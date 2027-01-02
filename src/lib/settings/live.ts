@@ -17,6 +17,7 @@ export const builtInDetails: SiteDetails = {
     email: site.email,
     phone: site.phone,
     mapLink: "",
+    mapPlace: "",
   },
   social: { facebook: "", linkedin: "", instagram: "" },
   footer: { note: "" },

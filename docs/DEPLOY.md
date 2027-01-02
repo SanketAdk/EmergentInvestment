@@ -8,7 +8,7 @@ Never paste a key, a password or a database address into a chat, a commit or a s
 
 1. Every automatic check passes on the commit that will be live: `npm run check`, `npm run test:access`, `npm run test:e2e`, one after the other.
 2. The browser checklists are done.
-3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`, `stage-8b-roles`, `stage-8c-landing`, `stage-8d-hardening`. The checks on GitHub are green. Never merge `demo-tunnel`: it is only for a demo from a laptop.
+3. The branches are merged into `main`, oldest first: `stage-6-research`, `stage-7-public-site`, `stage-8-review`, `stage-8b-roles`, `stage-8c-landing`, `stage-8d-hardening`, `stage-8e-map`. The checks on GitHub are green. Never merge `demo-tunnel`: it is only for a demo from a laptop.
 4. Choose the Vercel plan. The free Hobby plan is only for personal or non-commercial use (section 4 of the [Terms](https://vercel.com/legal/terms)), and this is the site of a company. So plan for Pro: 20 dollars a month with one seat, on 1 January 2027. Look at the price again, and set a spending limit.
 5. Decide who owns the two accounts. They belong to the company, so the owner opens them and lets you in. What follows from that:
    - **Vercel** deploys a commit only if its author belongs to the team. On Hobby the author must own the team, and nobody can work together on a private repository. On Pro the author must be a member. So the GitHub account that makes the commits must be connected to a Vercel account in the team ([source](https://vercel.com/docs/deployments/troubleshoot-project-collaboration)).

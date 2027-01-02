@@ -16,7 +16,7 @@ export function ContactDisplay({ section, headingId, details }: DisplayProps<"co
         {heading ? <SectionHeading id={headingId}>{heading}</SectionHeading> : null}
         {intro ? <p className="mt-6 max-w-text whitespace-pre-line">{intro}</p> : null}
         <div className="mt-10 space-y-8">
-          <ContactDetails company={details.company} />
+          <ContactDetails company={details.company} withMap={details.withMap} />
           <SocialLinks social={details.social} />
         </div>
       </div>

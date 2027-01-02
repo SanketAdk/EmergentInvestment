@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CmsPage({ params }: Props) {
   const { slug, page } = await findPage(params);
-  const details = await readDetails();
+  const details = { ...(await readDetails()), withMap: true };
   const { company, social } = details;
   return (
     <>

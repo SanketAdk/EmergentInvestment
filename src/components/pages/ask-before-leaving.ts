@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { leavesPrivateArea } from "@/components/full-load";
 
 const question = "You have changes that are not saved. Leave this page and lose them?";
 
@@ -18,6 +19,8 @@ export function useAskBeforeLeaving(unsaved: boolean): void {
       if (!(link instanceof HTMLAnchorElement) || link.target === "_blank") return;
       if (link.closest(".rich-editor") || link.getAttribute("href")?.startsWith("#")) return;
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+      // A full page load: the browser itself asks.
+      if (leavesPrivateArea(link)) return;
       if (!window.confirm(question)) stop(event);
     };
     // Logging out is a form. One that saves without leaving says so: `data-stays-here`.

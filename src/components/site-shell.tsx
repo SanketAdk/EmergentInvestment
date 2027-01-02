@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FullLoad } from "./full-load";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -23,6 +24,7 @@ export function SiteShell({
         {children}
       </main>
       {footer}
+      <FullLoad />
     </>
   );
 }

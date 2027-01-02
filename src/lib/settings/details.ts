@@ -1,3 +1,4 @@
+import { mapFrameAddress } from "./map-link";
 import type { Setting } from "./schema";
 
 /** Pages that the footer links to while they are on the site. */
@@ -12,6 +13,8 @@ export type SiteDetails = {
   logo: { src: string; width: number; height: number } | null;
   /** The pages about terms that are on the site now. */
   legal: { label: string; href: string }[];
+  /** True on public pages, which may show the map of the office. */
+  withMap?: boolean;
 };
 
 export const phoneLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
@@ -20,3 +23,6 @@ export const phoneLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}
 export const mapAddress = ({ mapLink, address }: Setting<"company">) =>
   mapLink ||
   `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: address })}`;
+
+/** The same place, for the map in the page. */
+export const mapInPage = ({ mapPlace, address }: Setting<"company">) => mapFrameAddress(mapPlace || address);

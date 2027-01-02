@@ -19,14 +19,17 @@ const policies = {
 const scriptsOf = (policy: string) =>
   policy.split("; ").find((part) => part.startsWith("script-src")) ?? "";
 
-describe.each(Object.entries(policies))("the %s policy", (_name, policy) => {
+describe.each(Object.entries(policies))("the %s policy", (name, policy) => {
   it("allows eval in development only", () => {
     expect(policy(true)).toContain("'unsafe-eval'");
     expect(policy(false)).not.toContain("'unsafe-eval'");
   });
 
   it("allows nothing from other sites", () => {
-    expect(policy(false)).not.toMatch(/https?:|\*/);
+    // The map of the office is the one exception, and only on public pages.
+    const map = "frame-src https://www.google.com/maps/embed;";
+    expect(policy(false).includes(map)).toBe(name === "public");
+    expect(policy(false).replace(map, "")).not.toMatch(/https?:|\*|google/);
     expect(policy(false)).toContain("default-src 'self'");
     expect(policy(false)).toContain("frame-ancestors 'none'");
     expect(policy(false)).toContain("object-src 'none'");

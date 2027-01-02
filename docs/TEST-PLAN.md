@@ -4,9 +4,9 @@ Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Au
 
 | Kind | Where | Last result |
 |---|---|---|
-| Unit | next to the code, `npm run test` | 435 pass |
+| Unit | next to the code, `npm run test` | 441 pass |
 | Access: who can read and change what, directly in the database | `tests/access`, `npm run test:access` | 289 pass |
-| Browser, on the production build, in Chromium | `e2e`, `npm run test:e2e` | 150 pass. The public tests also in Firefox: 27 of 28, and WebKit: 23 of 24. The other two are limits of the tests there: an answer from the cache, and touch events |
+| Browser, on the production build, in Chromium | `e2e`, `npm run test:e2e` | 156 pass. The public tests also in Firefox: 27 of 28, and WebKit: 23 of 24. The other two are limits of the tests there: an answer from the cache, and touch events |
 
 ## Access
 
@@ -39,6 +39,7 @@ Each risk, what covers it, and the last result. Commands are in `CLAUDE.md`. "Au
 | Exclusive items and drafts in Memos, their counts or years | `research/memos` | automatic, passes |
 | Staff names or ids in public pages | `site/leaks` | automatic, passes |
 | Keys in the files for the browser | `site/leaks` | automatic, passes |
+| Google learns of a visit before "Show map" is pressed, or a map link leads the server elsewhere | `site/map`, unit tests of `map-link` | automatic, passes |
 | Private pages stored by a browser or cache | `accounts/entrances`, `review/every-screen` | automatic, passes |
 | Internal words in errors | `site/failure` | automatic, passes |
 | Private words in logs | unit tests of `safe-reason` and the contact email | automatic, passes |
